@@ -1,0 +1,183 @@
+# Pocket Brain – project description
+
+A catch-all web app for solving geocaching multis and mysteries. Built mainly for the owner, but open to any geocacher who finds it.
+
+Status: planning (2026-11-28). No code yet. Work is tracked in [BACKLOG.md](../BACKLOG.md); the current state is in [HANDOFF.md](../HANDOFF.md).
+
+## 1. Goals and principles
+
+- **Everything in one place**: coordinates, ciphers, number tricks, symbol alphabets, word tools and a workspace for multis.
+- **Mobile first**, but it must work and look good on desktop too.
+- **Web app (PWA)**: easy to update, installable on the phone, works **offline** in the forest.
+- **Runs entirely in the browser.** No account, no server, nothing the user types is sent anywhere. No AI key is needed: all parsing and solving is rule-based.
+- **English and Swedish** decoding from the start (Swedish alphabet with Å, Ä, Ö = 29 letters as an option in every alphabet-based tool). Other languages can be added later.
+- **Project language**: product text (UI) and README in English.
+- **Spoiler guard**: answers are hidden until the user taps, with a "just a hint" option. On by default, can be turned off in Settings.
+- **Own work**: [geocachingtoolbox.com](https://www.geocachingtoolbox.com/) is used only as a checklist of which tools exist. All code and text are written for this project.
+
+## 2. Navigation
+
+Mobile: bottom bar with five tabs, close to the thumb. Desktop: the same five as a side menu, with input on the left and results on the right.
+
+| Tab | What it holds |
+|---|---|
+| **Solve** | One big "paste anything" field and the auto-solver |
+| **Tools** | All tools grouped by "I have…", with search, cheat sheets and recently used |
+| **Map** | Coordinates on a map and field tools (projection, midpoint, crossing, distance) |
+| **Caches** | The user's cache folders, each with notes, values, photos and the final |
+| **More** | Settings (spoiler guard, decode languages, theme), backup, about |
+
+## 3. Auto-solver (Solve tab)
+
+The user pastes or types anything; the app tries to find the method.
+
+1. **Recognise the characters** (cheap and reliable): only 0/1 → binary; dots and dashes → Morse; 0–9 + A–F → hex; numbers 1–26 → A1Z26; numbers 32–126 → ASCII; letters only → text ciphers, and so on.
+2. **Try everything simple and score the result**: all Caesar shifts, ROT13/ROT47, Atbash, reverse, A1Z26, number bases, T9 and more run at once. Each result is scored on how much it looks like English or Swedish (word lists and letter frequencies). Best matches on top with a percentage.
+3. **Geocaching boost**: results containing something that looks like a coordinate ("N 59", "NORTH", "FEMTIONIO", number words) get extra points and a "coordinate words found" tag.
+4. **Later (v3)**: harder ciphers without a key, e.g. Vigenère and general substitution, solved automatically.
+
+Each result shows method, score and the answer behind the spoiler guard, with buttons for a hint, reveal and "use in formula". Input can also come from the camera (photo saved to a cache folder) and the microphone (Morse or tones).
+
+## 4. Cache folders and the formula workspace (Caches tab)
+
+- **One folder per cache**: GC code, name, type, status (in progress / solved / found), notes, values, photos, recordings and the final coordinate. Saved on the device, works offline, with a one-file backup (export/import).
+- **Formula, "Fill in" mode**: write the formula once, e.g. `N 59° 51.(A+B)(C)(D-2) E 017° 38.(E)(F)(A)`. Values A, B, C… get a short label and can be grouped per stage. The final coordinate updates as values are filled in.
+  - A **missing value** shows all candidate points (e.g. "F missing → 10 possible points") – the same as an "incomplete coordinates" tool.
+  - **Sanity check**: distance from the previous stage or the listed start, with a note when it looks unlikely.
+  - **Warnings** when a calculation gives two digits where only one fits (e.g. A+C = 12).
+  - **Show working**: each step of the calculation can be expanded.
+- **Formula, "Paste text" mode**: paste or type notes in any form. Rule-based parsing finds:
+  - the formula: text that looks like a coordinate with letters or brackets in it, in common notations (`N 59° 5A.BCD`, `N59 5A.BCD`, `N 59 5A.(B+C)…`, `[A+B]`);
+  - values: `A = 4`, `A=4`, `A: 4`, `A is 4`, `A är 4`, `A → 4`;
+  - recognised parts are highlighted and listed as chips so the user can check them. Nothing leaves the device.
+
+## 5. Field tools (Map tab)
+
+- Projection ("120 m at 245° from here"), midpoint, crossing of lines/circles, distance and bearing, antipode.
+- **Live navigation** to a point: arrow and distance using the phone's GPS and compass, with GPS accuracy shown. A shared, proven GPS/compass module can be reused here if one exists.
+- Map view of a cache's stages and final.
+
+## 6. Tool catalogue
+
+Grouped the way users think: by what they have in front of them. Each line is a checklist item with its planned version. Items marked (GT) are on geocachingtoolbox.com; the rest are our own additions.
+
+### 6.1 Text
+- [ ] v1 Caesar shift, all shifts at once, ROT13 (GT)
+- [ ] v1 ROT47
+- [ ] v1 Atbash (GT)
+- [ ] v1 Reverse text (GT)
+- [ ] v1 Vigenère with key (GT)
+- [ ] v1 Text analysis: letter frequency, counts (GT)
+- [ ] v2 Affine (GT)
+- [ ] v2 Bacon (GT)
+- [ ] v2 Rail fence (GT)
+- [ ] v2 Playfair (GT)
+- [ ] v2 Gronsfeld (GT)
+- [ ] v2 Kamasutra (GT)
+- [ ] v2 Kenny code (GT)
+- [ ] v2 Substitution helper (manual, with frequency hints) (GT)
+- [ ] v3 Vigenère decoder without key (GT)
+- [ ] v3 Automatic substitution solver
+- [ ] v3 ADFGX / ADFGVX (GT)
+- [ ] v3 Bifid (GT)
+- [ ] v3 Trifid (GT)
+- [ ] v3 Four-square (GT)
+- [ ] v3 One-time pad (GT)
+- [ ] v3 Burrows–Wheeler transform (GT)
+
+### 6.2 Numbers
+- [ ] v1 Numbers ↔ letters (A=1), with Swedish alphabet option (GT)
+- [ ] v1 ASCII / Unicode (GT)
+- [ ] v1 Base conversion: binary, octal, hex, any base (GT)
+- [ ] v1 Roman numerals (GT)
+- [ ] v1 Digit sum and digital root (GT, as word value)
+- [ ] v1 Phone keypad / T9 and vanity code (GT)
+- [ ] v1 Prime numbers: check, nth prime, factors (GT)
+- [ ] v1 Number words ↔ digits in English and Swedish ("forty-two", "fyrtiotvå" → 42)
+- [ ] v2 Angle unit conversion (GT)
+- [ ] v2 Digits of π, e, φ, γ: digit at position n, search (GT)
+- [ ] v2 Fibonacci and Lucas numbers (GT)
+- [ ] v2 Dates: day of year, weekday, Julian date
+- [ ] v3 Sudoku solver (GT)
+
+### 6.3 Symbols and alphabets
+Picked by tapping the symbol you see; v2 adds **search by appearance**.
+- [ ] v1 Morse, text in and out (GT)
+- [ ] v1 NATO phonetic alphabet
+- [ ] v2 Braille (GT)
+- [ ] v2 Semaphore flags (GT)
+- [ ] v2 Signal flags (GT)
+- [ ] v2 Pigpen
+- [ ] v2 Hexahue (GT)
+- [ ] v2 Segment display (GT)
+- [ ] v2 Resistor colour code (GT)
+- [ ] v2 Colour conversion: hex, RGB, names (GT)
+- [ ] v2 Keyboard layouts, e.g. Dvorak shift (GT)
+- [ ] v2 Runes
+- [ ] v2–v3 Code table library (GT has 67), grown over time
+- [ ] v3 Brainfuck and Ook! (GT)
+
+### 6.4 Image and audio
+- [ ] v3 Image information / EXIF (GT)
+- [ ] v3 Colour layers, contrast and hidden text (steganography) (GT)
+- [ ] v3 QR code and barcode reader (GT)
+- [ ] v3 Spectrogram for audio files
+- [ ] v3 DTMF tones
+- [ ] v3 Morse from audio or microphone
+
+### 6.5 Coordinates
+- [ ] v1 Coordinate notation parser: understands any common way of writing a coordinate (GT)
+- [ ] v1 Conversion: DD, DMM, DMS, UTM, SWEREF 99 TM, RT90 (GT)
+- [ ] v1 Projection (GT)
+- [ ] v1 Distance, bearing and midpoint (GT)
+- [ ] v1 Incomplete coordinates, as part of the formula workspace (GT)
+- [ ] v2 Antipodes (GT)
+- [ ] v2 Intersection of lines (GT)
+- [ ] v2 Intersection of circles (GT)
+- [ ] v2 GC code ↔ GC ID (GT)
+- [ ] v3 Dutch grid (RD) conversion (GT)
+- [ ] v3 what3words conversion – needs their service, see open questions (GT)
+
+### 6.6 Words
+- [ ] v1 Word value (A=1 for whole words) (GT)
+- [ ] v2 Pattern search with wildcards, e.g. `S?L??`, English and Swedish
+- [ ] v2 Anagrams, English and Swedish
+
+### 6.7 Cheat sheets
+- [ ] v1 Morse, NATO, Roman numerals, phone keypad
+- [ ] v2 Periodic table, Braille, semaphore
+
+### 6.8 Other
+- [ ] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)
+- [ ] v3 QR code generator (GT)
+- [ ] v3 Log sheet generator (GT)
+- Not planned: event calendar, track builder (GT) – not solving tools.
+
+## 7. Versions
+
+| Version | Scope |
+|---|---|
+| **v1** | App shell (PWA, offline, navigation, theme), auto-solver layers 1–3, spoiler guard, cache folders with backup, formula workspace (both modes), coordinate basics, v1 tools above, tools page with search |
+| **v2** | Symbol alphabets with search by appearance, more ciphers, chains, live field navigation, word tools, more coordinate tools |
+| **v3** | Image and audio tools, hard ciphers and automatic solvers, extras |
+
+## 8. Design: "Field notebook"
+
+Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe) (row A).
+
+- **Look**: paper background, ink-dark text, faint topographic contour rings (perfect circles, always behind content), forest green and orange accents, hard offset shadow on cards.
+- **Colours**: paper `#F3EEE2`, card `#FBF8F0`, ink `#1E2A22`, muted text `#545C4E`, green `#2F5D3A`, orange accent `#C4621D` (orange text `#9A4A12`), lines `#B9B09A` / `#D9D1BE`.
+- **Type**: Bitter (headings), Inter (body), IBM Plex Mono (codes, coordinates; 0/O and 1/l must be easy to tell apart). All three are open-licence fonts.
+- **Usability outdoors**: touch targets at least 44 px, strong contrast in sunlight, a dark mode for night caching.
+- **Web basics** from the shared agent rules (WEB.md): no blue tap highlight, focus ring only for keyboard users, own pressed state, own SVG arrow in dropdowns.
+
+## 9. Data, privacy and law (to confirm)
+
+- Cache folders and settings are stored only on the device (browser storage). This is needed for the app to work; whether a notice is needed should be checked against PTS guidance on cookies and similar storage.
+- Location (GPS) is used only on the device and never sent anywhere.
+- Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google, what3words. See open questions.
+- Word lists and code tables must have licences that allow use; credit them on the About page.
+
+## 10. Open questions
+
+Tracked with recommendations in the run proposal in [BACKLOG.md](../BACKLOG.md).
