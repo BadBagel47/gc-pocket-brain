@@ -30,7 +30,7 @@ Parked: none.
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-001 | App shell: PWA, offline, five tabs (bottom bar on mobile, side menu on desktop), Field notebook theme, WEB.md basics, Settings | High | v1 |
+| F-001 | App shell: PWA, offline, five tabs (bottom bar on mobile, side menu on desktop), Field notebook theme, WEB.md basics, Settings (In progress 2026-11-28, cloud session) | High | v1 |
 | F-002 | Auto-solver: character detection, try all simple methods, English/Swedish scoring, coordinate boost, spoiler guard with hint (setting) | High | v1 |
 | F-003 | Cache folders: device storage, status, notes, photos, backup export/import | High | v1 |
 | F-004 | Formula workspace, fill-in mode: stages, missing-value candidates, sanity distance, two-digit warning, show working | High | v1 |

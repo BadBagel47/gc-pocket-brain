@@ -29,6 +29,8 @@ Project language: English (product text and README)
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
+- 2026-11-28: The repo is public and is published with GitHub Pages (nothing secret in this project).
+- 2026-11-28: Font files are hosted in the repo, not loaded from Google (privacy).
 
 ## Environment notes
 - 2026-11-28 (cloud session): can push to the repo; GitHub GraphQL and some REST paths (e.g. Pages settings) are blocked through the session proxy, so repo settings may need manual steps.
