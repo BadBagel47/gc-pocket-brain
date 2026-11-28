@@ -7,7 +7,7 @@ Project language: English (product text and README)
 ## Current state
 - Planning only. No app code yet.
 - Project description, tool catalogue and version plan: [docs/PROJECT.md](docs/PROJECT.md).
-- Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style.
+- Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point and a desktop layout.
 
 ## Next steps
 - The user picks runs from "Proposed runs" in [BACKLOG.md](BACKLOG.md) and answers the open questions there.

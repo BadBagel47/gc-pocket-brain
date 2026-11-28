@@ -47,10 +47,10 @@ Parked: none.
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
-| D-002 | Design: Field notebook versions of Tools, paste-text and Go to a point, plus a desktop layout (In progress 2026-11-28, design canvas session) | High | – |
 
 ## Done
 
 | ID | Title | Done |
 |---|---|---|
 | D-001 | Project description, tool catalogue, version plan and design direction (docs/PROJECT.md) | 2026-11-28 |
+| D-002 | Design: Field notebook versions of Tools, paste-text and Go to a point, plus a desktop layout (design canvas, row A) | 2026-11-28 |
