@@ -5,16 +5,19 @@ Inventory: 2026-11-28
 Project language: English (product text and README)
 
 ## Current state
-- Planning only. No app code yet.
+- App shell (F-001, version 0.1.0) is built: five tabs, Field notebook theme (light/dark/auto), settings on the device, tools overview with search, install support, works offline. Solving features show "coming soon".
+- Plain HTML/CSS/JS modules, no build step. Fonts are in `fonts/` (OFL).
 - Project description, tool catalogue and version plan: [docs/PROJECT.md](docs/PROJECT.md).
 - Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point and a desktop layout.
 
 ## Next steps
-- The user picks runs from "Proposed runs" in [BACKLOG.md](BACKLOG.md) and answers the open questions there.
-- First run builds the app shell (F-001).
+- The user turns on GitHub Pages (one-time action below); then check the published site.
+- Next runs: see "Proposed runs" in [BACKLOG.md](BACKLOG.md).
 
 ## Publishing
-- Not set up yet. The repo is private and has no GitHub Pages site. See the publishing question in BACKLOG.md.
+- GitHub Pages from the `main` branch, root folder: https://badbagel47.github.io/gc-pocket-brain/ (needs the one-time action below).
+- Every release: bump `APP_VERSION` in `js/app.js` and `CACHE_VERSION` in `sw.js` (same number) and list new files in `APP_FILES` in `sw.js`. The smoke test checks both. Phones then get a "A new version is ready – Reload" message.
+- Verify: `python3 tests/smoke_test.py` (phone and desktop size, settings, offline start, release file list).
 
 ## Inventory (2026-11-28)
 - Repo was empty: no commits, branches (other than the default `main`), pull requests or Issues.
@@ -33,10 +36,11 @@ Project language: English (product text and README)
 - 2026-11-28: Font files are hosted in the repo, not loaded from Google (privacy).
 
 ## Environment notes
-- 2026-11-28 (cloud session): can push to the repo; GitHub GraphQL and some REST paths (e.g. Pages settings) are blocked through the session proxy, so repo settings may need manual steps.
+- 2026-11-28 (cloud session): can push to main; GitHub GraphQL and some REST paths (e.g. Pages settings) are blocked through the session proxy, so repo settings need manual steps. Chrome + Python Playwright available for the smoke test.
+- 2026-11-28: F-001 was reviewed by a separate agent (Fable); its findings were fixed in the same run (offline cache could be overwritten by other pages, update flow, focus ring contrast, touch targets, iOS install hint, and more).
 
 ## One-time actions
-- Pending: publishing setup (see BACKLOG.md).
+- Pending (2026-11-28): turn on GitHub Pages in Settings → Pages: "Deploy from a branch", branch `main`, folder `/ (root)`. The agent cannot change this setting through the session proxy.
 
 ## Pending adaptation
 None.

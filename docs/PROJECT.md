@@ -2,7 +2,7 @@
 
 A catch-all web app for solving geocaching multis and mysteries. Built mainly for the owner, but open to any geocacher who finds it.
 
-Status: planning (2026-11-28). No code yet. Work is tracked in [BACKLOG.md](../BACKLOG.md); the current state is in [HANDOFF.md](../HANDOFF.md).
+Status (2026-11-28): app shell built (v0.1.0); solving features come next. Work is tracked in [BACKLOG.md](../BACKLOG.md); the current state is in [HANDOFF.md](../HANDOFF.md).
 
 ## 1. Goals and principles
 
