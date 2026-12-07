@@ -21,6 +21,10 @@ Prioritised for: a usable first version on the phone as soon as possible.
   - Question: Which map? Recommendation: OpenStreetMap, loaded only when the map is opened (their servers see the IP address; their usage policy applies).
 - **D** – strong model, high level – GPX import from geocaching.com (builds on B)
   - F-018 – Import Pocket Query GPX/ZIP files (file picker and Android share), cache list with filters, cache page with hint decode, waypoints and logs, "send to solver" and offline status
+- **E** – strong model, high level – "Ask Claude" with your own key (builds on A)
+  - F-021 – Optional Claude solver with the user's own API key: key only on the device, confirmation of what is sent and the cost, answers checked by re-running the method locally
+  - Question: May text from imported geocaching.com files (F-018) be sent to Claude? Their Pocket Query data is licensed for personal use. Recommendation: no – only text the user types or pastes themselves can be sent, until the licence has been checked.
+  - Question: How should the key be kept? Recommendation: "this visit only" as default, with "remember on this device" as a choice.
 
 Parked: F-020 (Pocket Queries emailed in automatically).
 
@@ -47,6 +51,8 @@ Parked: F-020 (Pocket Queries emailed in automatically).
 | F-018 | GPX import: Pocket Query GPX/ZIP via file picker and Android share target; cache list (name, type, D/T, filter multi/mystery); cache page (description, one-tap hint decode, extra waypoints, recent logs); "send to solver"; status not started/solved/found; stored on device, works offline. Builds on F-003 | High | v1 |
 | F-019 | Field notes export: build a drafts file from found caches for upload under Drafts on geocaching.com (logging without the API) | Medium | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
+
+| F-021 | Ask Claude (optional): own Claude API key in Settings (device only, this-visit or remember, remove button, never in backups); direct browser call; per-request sheet showing what is sent and estimated cost; Claude returns method + parameters, verified by local re-run, else marked unverified; spoiler guard; model choice; strict CSP, no third-party scripts. Builds on F-002 | Medium | v2 |
 
 ## Done
 

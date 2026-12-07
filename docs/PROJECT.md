@@ -9,7 +9,7 @@ Status (2026-11-28): app shell built (v0.1.0); solving features come next. Work 
 - **Everything in one place**: coordinates, ciphers, number tricks, symbol alphabets, word tools and a workspace for multis.
 - **Mobile first**, but it must work and look good on desktop too.
 - **Web app (PWA)**: easy to update, installable on the phone, works **offline** in the forest.
-- **Runs entirely in the browser.** No account, no server, nothing the user types is sent anywhere. No AI key is needed: all parsing and solving is rule-based.
+- **Runs entirely in the browser.** No account, no server, nothing the user types is sent anywhere. All built-in parsing and solving is rule-based and needs no AI key. The only exception is the optional Claude solver (section 3), which the user turns on with their own key.
 - **English and Swedish** decoding from the start (Swedish alphabet with Å, Ä, Ö = 29 letters as an option in every alphabet-based tool). Other languages can be added later.
 - **Project language**: product text (UI) and README in English.
 - **Spoiler guard**: answers are hidden until the user taps, with a "just a hint" option. On by default, can be turned off in Settings.
@@ -35,6 +35,12 @@ The user pastes or types anything; the app tries to find the method.
 2. **Try everything simple and score the result**: all Caesar shifts, ROT13/ROT47, Atbash, reverse, A1Z26, number bases, T9 and more run at once. Each result is scored on how much it looks like English or Swedish (word lists and letter frequencies). Best matches on top with a percentage.
 3. **Geocaching boost**: results containing something that looks like a coordinate ("N 59", "NORTH", "FEMTIONIO", number words) get extra points and a "coordinate words found" tag.
 4. **Later (v3)**: harder ciphers without a key, e.g. Vigenère and general substitution, solved automatically.
+5. **Optional: "Ask Claude"** (F-021). For puzzles the built-in solver cannot crack, the user can send the clue to Claude with **their own Claude API key**. Off by default; the app works fully without it.
+   - **Own key only**: the user pastes their own key in Settings. There is no shared or central key and no server of ours; the app calls the Claude API directly from the browser. Users are advised to create a separate key with a low spending limit.
+   - **Key storage**: kept on this device only. The user chooses "this visit only" or "remember on this device"; a clear "Remove key" button. Never in backups, exports or logs.
+   - **Clear consent per request**: a sheet shows exactly what will be sent (only text the user typed, pasted or picked) and the estimated cost before anything leaves the device. Works only online.
+   - **Verified answers**: Claude is asked for the method and its parameters (e.g. "Vigenère, key GEOCACHE"), and the app re-runs that method locally to check it. Answers it cannot verify are marked "unverified". Spoiler guard and hints apply as usual.
+   - **Model choice**: a sensible default (a mid-size model), with a cheaper and a stronger option in Settings.
 
 Each result shows method, score and the answer behind the spoiler guard, with buttons for a hint, reveal and "use in formula". Input can also come from the camera (photo saved to a cache folder) and the microphone (Morse or tones).
 
@@ -177,6 +183,7 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 - Location (GPS) is used only on the device and never sent anywhere.
 - Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google, what3words. See open questions.
 - Word lists and code tables must have licences that allow use; credit them on the About page.
+- Optional Claude solver (F-021): text the user chooses to send goes to Anthropic under the user's own API account and terms. Nothing is sent without the per-request confirmation. The key is stored only on the device; a key in browser storage could be read by malicious code on the page, so the app loads no third-party scripts and uses a strict Content Security Policy.
 - Geocaching.com data (F-018): only from GPX files the user downloads with their own Premium account. Pocket Query data is licensed for the member's personal use, so imported files stay on the device and are never uploaded, shared or bundled with the app. No scraping or automated login (Terms of Use). Not legal advice; check the current Geocaching.com Terms of Use and Pocket Query licence.
 
 ## 10. Open questions
