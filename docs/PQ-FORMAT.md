@@ -33,4 +33,5 @@ Notes for F-018 (GPX import), from inspecting a real Pocket Query zip on 2026-12
 
 - When the user has set corrected coordinates on geocaching.com, the cache's `lat`/`lon` in the main file **are the corrected coordinates**. There is no marker and the listed (original) coordinates are not in the file, so the app cannot tell from the file alone that a position is corrected.
 - Consequence: a solved mystery simply shows at its final. The "dashed line to the listed position" (F-022) only works for finals solved or entered in Pocket Brain, where we keep both positions. Let the user mark a cache as "coordinates are my corrected final" by hand.
+- To know which caches are solved: geocaching.com search has a "Solved coordinates only" filter, and a search can be saved as a Pocket Query. Importing such a "solved" PQ lets the app mark those caches as solved (matched by GC code), the same way a My Finds PQ could mark finds.
 - Personal waypoints added on geocaching.com were not seen in the waypoints file.
