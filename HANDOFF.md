@@ -11,11 +11,10 @@ Project language: English (product text and README)
 - Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point and a desktop layout.
 
 ## Next steps
-- The user turns on GitHub Pages (one-time action below); then check the published site.
 - Next runs: see "Proposed runs" in [BACKLOG.md](BACKLOG.md).
 
 ## Publishing
-- GitHub Pages from the `main` branch, root folder: https://badbagel47.github.io/gc-pocket-brain/ (needs the one-time action below).
+- GitHub Pages from the `main` branch, root folder: https://badbagel47.github.io/gc-pocket-brain/ (live since 2026-12-07).
 - Every release: bump `APP_VERSION` in `js/app.js` and `CACHE_VERSION` in `sw.js` (same number) and list new files in `APP_FILES` in `sw.js`. The smoke test checks both. Phones then get a "A new version is ready – Reload" message.
 - Verify: `python3 tests/smoke_test.py` (phone and desktop size, settings, offline start, release file list).
 
@@ -48,7 +47,7 @@ Project language: English (product text and README)
 - 2026-11-28: F-001 was reviewed by a separate agent (Fable); its findings were fixed in the same run (offline cache could be overwritten by other pages, update flow, focus ring contrast, touch targets, iOS install hint, and more).
 
 ## One-time actions
-- Pending (2026-11-28): turn on GitHub Pages in Settings → Pages: "Deploy from a branch", branch `main`, folder `/ (root)`. The agent cannot change this setting through the session proxy.
+- Done (2026-12-07): GitHub Pages turned on (branch `main`, root). The site loads at https://badbagel47.github.io/gc-pocket-brain/.
 
 ## Pending adaptation
 None.
