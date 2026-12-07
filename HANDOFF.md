@@ -40,6 +40,9 @@ Project language: English (product text and README)
 - 2026-11-28: Font files are hosted in the repo, not loaded from Google (privacy).
 - 2026-12-07: Geocaching.com data comes only from files the user downloads (Pocket Query GPX), imported manually (F-018). No official API (needs a partner agreement) and no scraping or automated login (against the Terms of Use, risks the account). Logging via a field notes file uploaded under Drafts (F-019). Emailed-in PQs parked (F-020).
 
+## Test data
+- 2026-12-07: A real Pocket Query (GPX zip, 1000 caches) was inspected; format notes are in docs/PQ-FORMAT.md. The file is not in the repo (personal-use licence); ask the user to upload it again when testing F-018, and use synthetic files for automated tests.
+
 ## Environment notes
 - 2026-11-28 (cloud session): can push to main; GitHub GraphQL and some REST paths (e.g. Pages settings) are blocked through the session proxy, so repo settings need manual steps. Chrome + Python Playwright available for the smoke test.
 - 2026-11-28: F-001 was reviewed by a separate agent (Fable); its findings were fixed in the same run (offline cache could be overwritten by other pages, update flow, focus ring contrast, touch targets, iOS install hint, and more).
