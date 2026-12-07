@@ -8,7 +8,11 @@ export const DEFAULTS = Object.freeze({
   spoilerGuard: true,        // hide answers until tapped
   languages: ['en', 'sv'],   // decode languages
   theme: 'auto',             // 'auto' | 'light' | 'dark'
+  claudeModel: 'claude-sonnet-5-5', // Ask Claude model (see js/lib/claude.js)
 });
+
+const CLAUDE_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'];
+const KEY_STORAGE = 'pb.claudeKey'; // kept apart from settings and never in backups
 
 let current = load();
 
@@ -31,6 +35,7 @@ function sanitize(value) {
       if (langs.length) out.languages = langs;
     }
     if (['auto', 'light', 'dark'].includes(value.theme)) out.theme = value.theme;
+    if (CLAUDE_MODELS.includes(value.claudeModel)) out.claudeModel = value.claudeModel;
   }
   return out;
 }
@@ -53,4 +58,25 @@ export function updateSettings(patch) {
     // Storage unavailable: the change still applies for this visit.
   }
   return getSettings();
+}
+
+// ---------- Claude API key (Ask Claude) ----------
+// Saved on this device only, in its own storage entry. Never exported.
+
+let memoryKey = '';
+
+export function getClaudeKey() {
+  try { return localStorage.getItem(KEY_STORAGE) || ''; } catch { return memoryKey; }
+}
+
+/** Save the key (an empty string removes it). Returns true if it is kept after the app closes. */
+export function setClaudeKey(key) {
+  const clean = String(key || '').trim();
+  memoryKey = clean;
+  try {
+    if (clean) localStorage.setItem(KEY_STORAGE, clean); else localStorage.removeItem(KEY_STORAGE);
+    return true;
+  } catch {
+    return false;
+  }
 }

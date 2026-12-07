@@ -5,13 +5,15 @@ import { initSolve } from './ui/solve.js';
 import { initTools, showTool } from './ui/tools.js';
 import { initCaches, renderList, showCache, flushCache, leaveCache } from './ui/caches.js';
 import { initMap, showMap } from './ui/map.js';
+import { initImported, renderImported, showImported, importFiles } from './ui/imported.js';
+import { initAsk, openAsk } from './ui/ask.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 
-const ROUTES = ['solve', 'tools', 'map', 'caches', 'more'];
+const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'more'];
 // Sub-pages and the tab they belong to.
-const PARENT = { tool: 'tools', cache: 'caches' };
+const PARENT = { tool: 'tools', cache: 'caches', imported: 'caches', gc: 'caches' };
 const DEFAULT_ROUTE = 'solve';
 
 const TITLES = {
@@ -21,6 +23,8 @@ const TITLES = {
   map: 'Map',
   caches: 'My caches',
   cache: 'Cache',
+  imported: 'Imported caches',
+  gc: 'Cache',
   more: 'Settings',
 };
 
@@ -76,6 +80,7 @@ function parseHash() {
   }
   if (name === 'tools' && id) return { route: 'tool', id, params };
   if (name === 'caches' && id) return { route: 'cache', id, params };
+  if (name === 'gc' && id) return { route: 'gc', id: id.toUpperCase(), params };
   return { route: ROUTES.includes(name) ? name : DEFAULT_ROUTE, id: null, params };
 }
 
@@ -85,9 +90,14 @@ async function showRoute({ focus = false } = {}) {
     if (route !== 'cache') await leaveCache();
     if (route === 'tool' && !showTool(id, params)) { route = 'tools'; }
     if (route === 'cache' && !(await showCache(id))) { toast('That cache folder was not found'); route = 'caches'; }
+    if (route === 'gc' && !(await showImported(id))) { toast('That cache is not imported'); route = 'imported'; }
     if (route === 'caches') await renderList();
-  } catch {
-    toast('Something went wrong opening this page.');
+    if (route === 'imported') {
+      if (params.get('shared') === '1') await receiveShared();
+      await renderImported();
+    }
+  } catch (e) {
+    toast(/newer version/.test(e?.message || '') ? e.message : 'Something went wrong opening this page.');
   }
 
   const tab = PARENT[route] || route;
@@ -97,7 +107,10 @@ async function showRoute({ focus = false } = {}) {
     else link.removeAttribute('aria-current');
   }
   const heading = $(`#view-${route} h1`);
-  const title = route === 'tool' || route === 'cache' ? heading.textContent : TITLES[route];
+  const title = ['tool', 'cache', 'gc'].includes(route) ? heading.textContent : TITLES[route];
+  for (const link of $$('[data-switch]')) {
+    if (link.dataset.switch === route) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+  }
   document.title = route === DEFAULT_ROUTE ? 'Pocket Brain' : `${title} · Pocket Brain`;
   if (route === 'map') showMap(params);
   if (focus) {
@@ -106,6 +119,28 @@ async function showRoute({ focus = false } = {}) {
       heading.focus({ preventScroll: true });
     }
     window.scrollTo(0, 0);
+  }
+}
+
+/** Files shared to the installed app (Android share sheet) wait in a cache: import them. */
+async function receiveShared() {
+  history.replaceState(null, '', '#/imported');
+  if (!('caches' in window)) return;
+  try {
+    const cache = await caches.open('pocket-brain-shared');
+    const keys = await cache.keys();
+    const files = [];
+    for (const key of keys) {
+      const res = await cache.match(key);
+      if (!res) continue;
+      const name = decodeURIComponent(res.headers.get('x-file-name') || 'shared.gpx');
+      files.push(new File([await res.blob()], name));
+      await cache.delete(key);
+    }
+    if (files.length) await importFiles(files);
+    else toast('Nothing was shared. Pick the file with "Import GPX or zip".');
+  } catch {
+    toast('Could not read the shared file. Pick it with "Import GPX or zip".');
   }
 }
 
@@ -275,6 +310,10 @@ initSettings();
 initSolve({ toast: showToast });
 initTools({ toast: showToast });
 initCaches({ toast: showToast });
+initImported({ toast: showToast, askClaude: openAsk });
+initAsk({ toast: showToast });
+window.addEventListener('pb-db-blocked', () => showToast('Close other Pocket Brain tabs or windows to finish the update.', { duration: 0 }));
+$('#solve-ask').addEventListener('click', () => openAsk({ text: $('#clue').value }));
 initMap({ toast: showToast });
 initComingSoon();
 initRouting();

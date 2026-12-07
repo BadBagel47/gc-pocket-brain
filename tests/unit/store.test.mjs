@@ -1,0 +1,42 @@
+// Unit tests for imported caches in the store (F-018). Node has no IndexedDB,
+// so the store's in-memory fallback is used – same logic as on the device.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { saveImported, listImported, getImported, setImportedMark, clearImported } from '../../js/lib/store.js';
+
+const cache = (code, extra = {}) => ({
+  summary: { code, name: code, type: 'Multi', lat: 59.8, lon: 17.6, foundInFile: false, waypoints: [], ...extra },
+  detail: { code, longDesc: 'x', longHtml: false, hint: '', logs: [], attributes: [] },
+});
+const wpt = (prefix, parent) => ({ id: `${prefix}${parent.slice(2)}`, prefix, parent, name: prefix, type: 'Physical Stage', lat: 59.8, lon: 17.6, note: '' });
+
+test('re-import keeps waypoints, marks and adds stray waypoints', async () => {
+  await clearImported();
+  let r = await saveImported([cache('GCA1', { waypoints: [wpt('S1', 'GCA1')] }), cache('GCA2')]);
+  assert.deepEqual([r.added, r.updated], [2, 0]);
+  await setImportedMark('GCA2', { status: 'solved' });
+
+  // Caches file again without its waypoints file: waypoints stay.
+  r = await saveImported([cache('GCA1'), cache('GCA2', { foundInFile: true })]);
+  assert.deepEqual([r.added, r.updated], [0, 2]);
+  assert.equal((await getImported('GCA1')).waypoints.length, 1);
+  // Found on geocaching.com since it was marked solved.
+  assert.equal((await getImported('GCA2')).user.status, 'found');
+
+  // A waypoints file on its own attaches to caches imported before.
+  r = await saveImported([], { orphans: [wpt('S2', 'GCA1'), wpt('S1', 'GCZZ')] });
+  assert.equal(r.waypoints, 1);
+  assert.deepEqual((await getImported('GCA1')).waypoints.map((w) => w.prefix), ['S1', 'S2']);
+});
+
+test('a solved list marks caches solved with corrected coordinates; marks outlive removal', async () => {
+  await clearImported();
+  await saveImported([cache('GCB1'), cache('GCB2', { foundInFile: true })], { markSolved: true });
+  const b1 = await getImported('GCB1');
+  assert.deepEqual([b1.user.status, b1.user.corrected], ['solved', true]);
+  assert.equal((await getImported('GCB2')).user.status, 'found');
+  await clearImported();
+  assert.equal((await listImported()).length, 0);
+  await saveImported([cache('GCB1')]);
+  assert.equal((await getImported('GCB1')).user.status, 'solved');
+});

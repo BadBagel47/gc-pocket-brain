@@ -5,7 +5,10 @@
 // they match), and list any new file in APP_FILES.
 
 const CACHE_PREFIX = 'pb-';
-const CACHE_VERSION = `${CACHE_PREFIX}v0.2.0`;
+const CACHE_VERSION = `${CACHE_PREFIX}v0.3.0`;
+// Files shared to the app (Android share sheet) wait here until the app reads them.
+// Not under CACHE_PREFIX, so a release never removes them.
+const SHARE_CACHE = 'pocket-brain-shared';
 
 const APP_FILES = [
   './',
@@ -13,7 +16,12 @@ const APP_FILES = [
   './manifest.webmanifest',
   './css/app.css',
   './js/app.js',
+  './js/boot.js',
   './js/settings.js',
+  './js/lib/claude.js',
+  './js/lib/gpx.js',
+  './js/lib/unzip.js',
+  './js/lib/xml.js',
   './js/lib/alphabet.js',
   './js/lib/ciphers.js',
   './js/lib/coords.js',
@@ -25,8 +33,11 @@ const APP_FILES = [
   './js/lib/solver.js',
   './js/lib/store.js',
   './js/tools/registry.js',
+  './js/ui/ask.js',
   './js/ui/caches.js',
   './js/ui/dom.js',
+  './js/ui/imported.js',
+  './js/ui/listing.js',
   './js/ui/map.js',
   './js/ui/solve.js',
   './js/ui/tools.js',
@@ -73,11 +84,35 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A GPX or zip shared to the installed app: keep the files and open the import.
+async function receiveShare(request) {
+  try {
+    const form = await request.formData();
+    const files = form.getAll('files').filter((f) => f && typeof f === 'object' && 'size' in f);
+    const cache = await caches.open(SHARE_CACHE);
+    for (const key of await cache.keys()) await cache.delete(key);
+    let n = 0;
+    for (const file of files.slice(0, 10)) {
+      n += 1;
+      await cache.put(new Request(`${SCOPE_PATH}shared/${n}`), new Response(file, {
+        headers: { 'x-file-name': encodeURIComponent(file.name || `file-${n}`) },
+      }));
+    }
+  } catch {
+    // Nothing usable was shared: the app opens the import page anyway.
+  }
+  return Response.redirect(`${SCOPE_PATH}#/imported?shared=1`, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (request.method === 'POST' && url.pathname === `${SCOPE_PATH}share-target`) {
+    event.respondWith(receiveShare(request));
+    return;
+  }
+  if (request.method !== 'GET') return;
 
   // The app page itself: always from this release's cache, so page, styles and
   // scripts belong together and the app starts at once even on weak signal.

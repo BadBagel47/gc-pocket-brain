@@ -4,11 +4,13 @@ A pocket toolbox for solving geocaching multis and mysteries: paste anything and
 
 **Open the app:** https://badbagel47.github.io/gc-pocket-brain/
 
-Status: version 0.2. What works:
+Status: version 0.3. What works:
 
 - **Solve**: paste any clue; every simple method is tried at once and scored as English or Swedish. Answers stay hidden until you tap (with a "just a hint" option).
 - **Tools**: Caesar, ROT13/47, Atbash, Vigenère, letter frequency, A=1, ASCII, number bases, Roman numerals, digit sums, phone keypad, primes, number words, Morse, NATO, word value, and coordinate tools (convert incl. SWEREF 99 TM, RT90 and UTM, projection, distance and bearing, midpoint). Plus cheat sheets.
 - **My caches**: a folder per cache with a formula workspace – fill in values or paste your notes – that works out the final, warns about odd values and lists possible points when a value is missing. Notes, photos and a backup file.
+- **Imported caches**: import Pocket Query zips and list GPX files from geocaching.com (file picker, or share the file to the installed app on Android). Search and filter by type and status, read the description (shown safely, with text the owner hid marked), hint behind the spoiler guard, waypoints and logs, and start a folder with the listing text ready. A "solved" list marks your solved caches.
+- **Ask Claude** (optional): ask Claude for help with your own Claude API key. Shows what is sent and the cost first, answers as hints one step at a time, and checks the answer on your device when it can.
 - **Map**: your finals and listed coordinates on OpenStreetMap.
 
 See [docs/PROJECT.md](docs/PROJECT.md) for the full plan.
@@ -19,7 +21,9 @@ Open the link above in your phone's browser and choose **Install app** (Android)
 
 ## Privacy
 
-Everything runs in your browser. Your notes, caches and settings stay on your device, and nothing you type is sent anywhere.
+Everything runs in your browser. Your notes, caches, imported files and settings stay on your device. Nothing you type is sent anywhere, except text you choose to send with Ask Claude (to Anthropic, with your own key, after you tap Send). Your Claude key is saved on your device only and never in backups.
+
+Geocaching is a registered trademark of Groundspeak, Inc. Pocket Brain is not made by or connected to Geocaching HQ.
 
 ## Development
 

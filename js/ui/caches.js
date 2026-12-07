@@ -1,6 +1,6 @@
 // Caches tab: the list of cache folders, one folder page, the formula workspace and backup.
 
-import { listCaches, getCache, saveCache, deleteCache, newCache, exportBackup, importBackup, isMemoryOnly, isPersisted, isEmptyCache } from '../lib/store.js';
+import { listCaches, getCache, saveCache, deleteCache, newCache, exportBackup, importBackup, isMemoryOnly, isPersisted, isEmptyCache, hasImported } from '../lib/store.js';
 import { computeFormula, readNotes, variablesIn, splitFormula } from '../lib/formula.js';
 import { parseCoordinate, inverse, formatDistance } from '../lib/coords.js';
 import { h, icon, ICONS, copyText, field } from './dom.js';
@@ -42,6 +42,7 @@ export function initCaches(opts) {
       if (r.added) parts.push(`${r.added} added`);
       if (r.replaced) parts.push(`${r.replaced} updated`);
       if (r.keptNewer) parts.push(`${r.keptNewer} kept because yours were newer`);
+      if (r.marks) parts.push(`${r.marks} solved/found mark${r.marks === 1 ? '' : 's'}`);
       toast(parts.length ? `Backup restored: ${parts.join(', ')}` : 'The backup was empty');
     } catch (e) {
       toast(e.message || 'Could not read that file.');
@@ -91,6 +92,7 @@ let dirty = false;
 let saving = Promise.resolve();
 let photoUrls = [];
 let mode = 'fill';
+let importedCode = ''; // set when this folder's cache is also imported
 
 // The folder object stays the same while saving: IndexedDB stores a copy of it
 // as it is when the save starts, so typing during a save is never lost.
@@ -139,7 +141,9 @@ export async function showCache(id) {
   const cache = await getCache(id);
   if (!cache) return false;
   current = cache;
-  mode = 'fill';
+  // A folder made from an imported listing opens with the listing text ready to read.
+  mode = !(cache.formula || '').trim() && (cache.pasteText || '').trim() ? 'paste' : 'fill';
+  importedCode = /^GC[0-9A-Z]+$/.test(cache.code) && (await hasImported(cache.code)) ? cache.code : '';
   renderCache();
   return true;
 }
@@ -194,7 +198,9 @@ function renderCache() {
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Status'), statusBar),
       field('Listed coordinates', input(current.listed, { class: 'input input--mono', placeholder: 'N 59° 51.000 E 017° 38.000', spellcheck: 'false', autocapitalize: 'off' }, (v) => { current.listed = v; scheduleSave(); refreshResult(); }),
         'The coordinates on the cache page. Used to check that the final looks plausible.'),
-      /^GC[0-9A-Z]+$/.test(current.code) ? h('p', { class: 'small', style: 'margin-top:10px' }, h('a', { class: 'textlink', href: `https://coord.info/${current.code}`, target: '_blank', rel: 'noopener' }, 'Open the cache page on geocaching.com')) : null),
+      /^GC[0-9A-Z]+$/.test(current.code) ? h('p', { class: 'small folder-links' },
+        importedCode === current.code ? h('a', { class: 'textlink', href: `#/gc/${encodeURIComponent(current.code)}` }, 'Open the imported listing') : null,
+        h('a', { class: 'textlink', href: `https://coord.info/${current.code}`, target: '_blank', rel: 'noopener' }, 'Open the cache page on geocaching.com')) : null),
     h('section', { class: 'cache-section', 'aria-labelledby': 'h-formula' },
       h('h2', { id: 'h-formula' }, 'Final formula'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Input mode' },

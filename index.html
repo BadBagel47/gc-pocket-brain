@@ -2,6 +2,8 @@
 <html lang="en" data-theme="auto">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pocket Brain</title>
   <meta name="description" content="A pocket toolbox for solving geocaching multis and mysteries. Works offline.">
@@ -12,13 +14,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
-  <script>
-    // Apply the saved theme before first paint to avoid a flash.
-    try {
-      var saved = JSON.parse(localStorage.getItem('pb.settings') || '{}');
-      if (['auto', 'light', 'dark'].indexOf(saved.theme) !== -1) document.documentElement.dataset.theme = saved.theme;
-    } catch (e) { /* storage unavailable: keep auto */ }
-  </script>
+  <script src="js/boot.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -109,6 +105,7 @@
                 <p class="muted small">Answers stay hidden until you tap them.</p>
               </div>
             </div>
+            <p class="ask-row"><button type="button" class="button button--small" id="solve-ask">Stuck? Ask Claude</button></p>
           </div>
         </div>
       </section>
@@ -190,6 +187,10 @@
             <p class="lead">One folder per cache: notes, values, photos and the final.</p>
           </div>
         </div>
+        <nav class="tabswitch segmented" aria-label="Caches">
+          <a href="#/caches" data-switch="caches">My folders</a>
+          <a href="#/imported" data-switch="imported">Imported</a>
+        </nav>
         <div class="chip-row" id="cache-filters" role="group" aria-label="Show"></div>
         <div id="cache-list" class="cache-list"></div>
         <div class="caches-actions">
@@ -225,6 +226,84 @@
           </div>
         </div>
         <div id="cache-page"></div>
+      </section>
+
+      <!-- IMPORTED -->
+      <section class="view" id="view-imported" data-view="imported" aria-labelledby="h-imported" hidden>
+        <div class="view__head">
+          <h1 id="h-imported">Imported caches</h1>
+          <p class="lead">From your Pocket Queries and lists on geocaching.com. Saved on this device.</p>
+        </div>
+        <nav class="tabswitch segmented" aria-label="Caches">
+          <a href="#/caches" data-switch="caches">My folders</a>
+          <a href="#/imported" data-switch="imported">Imported</a>
+        </nav>
+        <div class="card import-card">
+          <div class="import-card__row">
+            <label class="button button--accent" for="gpx-input">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              Import GPX or zip
+            </label>
+            <input type="file" id="gpx-input" class="visually-hidden" multiple accept=".gpx,.zip,application/gpx+xml,application/zip,application/x-zip-compressed,application/octet-stream,text/xml,application/xml">
+            <p class="muted small" id="imp-summary" role="status"></p>
+          </div>
+          <details class="howto">
+            <summary>How do I get a file?</summary>
+            <ol class="steps">
+              <li>Pocket Query: on geocaching.com, open <a class="textlink" href="https://www.geocaching.com/pocket/" target="_blank" rel="noopener">Pocket Queries</a>, run one with GPX as the output and download the zip.</li>
+              <li>List: open one of <a class="textlink" href="https://www.geocaching.com/account/lists" target="_blank" rel="noopener">your lists</a> and download it as GPX.</li>
+              <li>Solved caches: search with the filter "Solved coordinates only" and "I haven't found", add the results to a list, download it and tick "These are caches I have solved" when you import it.</li>
+            </ol>
+            <p class="muted small">On Android you can also share the file to Pocket Brain from your downloads, once the app is installed.</p>
+          </details>
+        </div>
+        <div id="imp-tools" hidden>
+          <div class="search card card--raised">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            <label class="visually-hidden" for="imp-search">Search imported caches</label>
+            <input id="imp-search" type="search" placeholder="Search name, GC code or owner" autocomplete="off">
+          </div>
+          <div class="chip-row imp-types" id="imp-types" role="group" aria-label="Type"></div>
+          <div class="grid-2 imp-selects">
+            <div class="field"><label class="label" for="imp-status">Show</label>
+              <select id="imp-status" class="select">
+                <option value="all">All</option>
+                <option value="not-found">Not found yet</option>
+                <option value="none">Not started</option>
+                <option value="in-progress">In progress</option>
+                <option value="solved">Solved, not found</option>
+                <option value="found">Found</option>
+              </select>
+            </div>
+            <div class="field"><label class="label" for="imp-sort">Sort by</label>
+              <select id="imp-sort" class="select">
+                <option value="name">Name</option>
+                <option value="near">Nearest to me</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="imp-list" class="cache-list"></div>
+        <div class="caches-actions"><button type="button" class="button" id="imp-more" hidden>Show more</button></div>
+        <div class="danger-zone" id="imp-danger" hidden>
+          <button type="button" class="button button--danger" id="imp-clear">Remove imported caches</button>
+          <p class="muted small">Your solved and found marks and your folders are kept.</p>
+          <p class="visually-hidden" id="imp-clear-live" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- ONE IMPORTED CACHE -->
+      <section class="view" id="view-gc" data-view="gc" aria-labelledby="h-gc" hidden>
+        <div class="page-head">
+          <a class="icon-button" href="#/imported" aria-label="Back to imported caches">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </a>
+          <div class="page-head__main">
+            <p class="muted small mono" id="gc-sub"></p>
+            <h1 id="h-gc">Cache</h1>
+          </div>
+        </div>
+        <div id="gc-page"></div>
       </section>
 
       <!-- MORE -->
@@ -272,10 +351,30 @@
           </div>
         </div>
 
+
+        <h2 class="section-title">Ask Claude</h2>
+        <div class="card settings">
+          <div class="setting setting--stack">
+            <label class="setting__label" for="set-claude-key">Your Claude API key</label>
+            <p class="muted small">Optional. Lets you ask Claude for hints on puzzles the built-in solver cannot crack. You pay Anthropic directly for each question. Make a key on <a class="textlink" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> – a separate key with a low spending limit is safest.</p>
+            <input type="password" id="set-claude-key" class="input input--mono" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…">
+            <p class="small key-state"><span id="claude-key-state"></span> <button type="button" class="link-button" id="claude-remove" hidden>Remove key</button></p>
+            <p class="muted small">Saved on this device only, never in backups. Nothing is sent until you tap Send in the Ask Claude sheet.</p>
+          </div>
+          <div class="setting">
+            <div class="setting__text">
+              <label class="setting__label" for="set-claude-model">Model</label>
+              <p class="muted small">Stronger models solve more but cost more per question.</p>
+            </div>
+            <select id="set-claude-model" class="select"></select>
+          </div>
+        </div>
+
         <h2 class="section-title">About</h2>
         <div class="card about">
           <p>Pocket Brain is a toolbox for solving geocaching multis and mysteries.</p>
-          <p class="muted small">Everything runs on your device. Nothing you type is sent anywhere.</p>
+          <p class="muted small">Everything runs on your device. Nothing you type is sent anywhere, except text you choose to send with Ask Claude.</p>
+          <p class="muted small">Imported geocaching.com files stay on this device. Geocaching is a registered trademark of Groundspeak, Inc.; Pocket Brain is not made by or connected to Geocaching HQ.</p>
           <p class="muted small">Fonts under the SIL Open Font License: <a class="textlink" href="fonts/LICENSE-Bitter.txt" target="_blank" rel="noopener">Bitter</a>, <a class="textlink" href="fonts/LICENSE-Inter.txt" target="_blank" rel="noopener">Inter</a> and <a class="textlink" href="fonts/LICENSE-IBM-Plex-Mono.txt" target="_blank" rel="noopener">IBM Plex Mono</a>.</p>
           <p class="muted small">Map: <a class="textlink" href="vendor/leaflet/LICENSE.txt" target="_blank" rel="noopener">Leaflet</a> (BSD 2-Clause). Map data © <a class="textlink" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
           <p class="muted small">Version <span id="app-version"></span></p>

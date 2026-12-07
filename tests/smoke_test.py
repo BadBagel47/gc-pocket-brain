@@ -7,7 +7,7 @@ navigation works, settings are kept, and the app still loads offline.
 Run:  python3 tests/smoke_test.py   (needs: pip install playwright, and Chrome or `playwright install chromium`)
 Screenshots are written to tests/output/ (ignored by git).
 """
-import functools, http.server, os, re, shutil, socketserver, sys, tempfile, threading
+import functools, http.server, io, json, os, re, shutil, socketserver, sys, tempfile, threading, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -46,6 +46,69 @@ BLANK_PNG = bytes.fromhex(
 
 def stub_tiles(ctx):
     ctx.route("https://tile.openstreetmap.org/**", lambda route: route.fulfill(status=200, content_type="image/png", body=BLANK_PNG))
+
+
+# ---------- Synthetic geocaching.com files (same shape as real ones, own text) ----------
+
+def _cache(code, name, typ, desc_html, hint="Look under the bench", sym="Geocache", lat="59.8600", lon="17.6400"):
+    return f"""<wpt lat="{lat}" lon="{lon}"><time>2020-05-01T00:00:00</time><name>{code}</name><desc>{name} by Tester, {typ}</desc>
+<url>https://coord.info/{code}</url><urlname>{name}</urlname><sym>{sym}</sym><type>Geocache|{typ}</type>
+<groundspeak:cache id="1" archived="False" available="True" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1">
+<groundspeak:name>{name}</groundspeak:name><groundspeak:placed_by>Tester</groundspeak:placed_by><groundspeak:owner id="5">Tester</groundspeak:owner>
+<groundspeak:type>{typ}</groundspeak:type><groundspeak:container>Small</groundspeak:container><groundspeak:attributes />
+<groundspeak:difficulty>3</groundspeak:difficulty><groundspeak:terrain>1.5</groundspeak:terrain>
+<groundspeak:short_description html="True"></groundspeak:short_description>
+<groundspeak:long_description html="True">{desc_html}</groundspeak:long_description>
+<groundspeak:encoded_hints>{hint}</groundspeak:encoded_hints>
+<groundspeak:logs><groundspeak:log id="1"><groundspeak:date>2026-11-01T10:00:00Z</groundspeak:date><groundspeak:type>Found it</groundspeak:type><groundspeak:finder id="77">Someone</groundspeak:finder><groundspeak:text encoded="False">Thanks for the cache</groundspeak:text></groundspeak:log></groundspeak:logs>
+</groundspeak:cache></wpt>"""
+
+def _escape(html):
+    return html.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+MYSTERY_HTML = _escape(
+    '<p>Decode this: <b>TSFVH HPJZC BKNG</b></p>'
+    '<p style="color:#FFFFFF">The key is GEOCACHE</p>'
+    '<!-- owner note: count the steps -->'
+    '<img src="https://example.org/puzzle.jpg" alt="Puzzle picture" onerror="window.__pwned=1">'
+    '<script>window.__pwned = 1</script>'
+    '<p><a href="javascript:window.__pwned=1">bad link</a> <a href="https://example.org/">good link</a></p>'
+    '<p>Final: N 59° 5A.BCD E 017° 3E.(A+C)(D-1)0</p>')
+
+PQ_MAIN = f"""<?xml version="1.0" encoding="utf-8"?>
+<gpx version="1.0" creator="Groundspeak Pocket Query" xmlns="http://www.topografix.com/GPX/1/0"><name>Smoke PQ</name>
+{_cache("GCTEST1", "Smoke mystery", "Unknown (Mystery) Cache", MYSTERY_HTML)}
+{_cache("GCTEST2", "Smoke multi", "Multi-cache", _escape("<p>Walk the stages.</p>"))}
+{_cache("GCTEST3", "Smoke event", "Event Cache", _escape("<p>Fika!</p>"), hint="")}
+</gpx>"""
+
+PQ_WPTS = """<?xml version="1.0" encoding="utf-8"?>
+<gpx version="1.0" creator="Groundspeak, Inc." xmlns="http://www.topografix.com/GPX/1/0"><name>Waypoints for Cache Listings Generated from Geocaching.com</name>
+<wpt lat="59.861" lon="17.641"><name>S2TEST2</name><desc>Second stage</desc><type>Waypoint|Virtual Stage</type><cmt>Count the windows</cmt></wpt>
+<wpt lat="59.862" lon="17.642"><name>S1TEST2</name><desc>First stage</desc><type>Waypoint|Physical Stage</type><cmt></cmt></wpt>
+</gpx>"""
+
+SOLVED_LIST = f"""<?xml version="1.0" encoding="utf-8"?><gpx xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1" version="1.0" creator="Groundspeak, Inc." xmlns="http://www.topografix.com/GPX/1/0"><name>Cache Listing Generated from Geocaching.com</name>{_cache("GCTEST1", "Smoke mystery", "Unknown Cache", MYSTERY_HTML, lat="59.8526", lon="17.6499")}</gpx>"""
+
+
+def pq_zip():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("99_Smoke PQ.gpx", PQ_MAIN)
+        z.writestr("99_Smoke PQ-wpts.gpx", PQ_WPTS)
+    return buf.getvalue()
+
+
+# A made-up Claude answer for the Ask Claude test (no real API call).
+CLAUDE_ANSWER = {
+    "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5",
+    "content": [{"type": "tool_use", "id": "tu_1", "name": "give_help", "input": {
+        "nudge": "Look at the text the owner hid.", "method_hint": "A cipher with a key word.",
+        "how_to": "Use the hidden word as the key.", "solution": "NORTH FIFTY NINE",
+        "explanation": "Vigenère with the key GEOCACHE.", "method": "vigenere",
+        "params": {"key": "GEOCACHE", "alphabet": "en"}, "ciphertext": "TSFVH HPJZC BKNG", "confidence": "high"}}],
+    "usage": {"input_tokens": 900, "output_tokens": 300},
+}
 
 
 def check(cond, msg):
@@ -169,6 +232,104 @@ def run():
         with page.expect_download() as dl:
             page.click("#backup-export")
         check(dl.value.suggested_filename.startswith("pocket-brain-backup-"), "a backup file can be saved")
+
+        # Imported caches (F-018): a Pocket Query zip, the cache page, a folder from it, a solved list
+        page.goto(url + "#/imported")
+        page.wait_for_selector("#view-imported", state="visible")
+        page.set_input_files("#gpx-input", files=[{"name": "99_Smoke_PQ.zip", "mimeType": "application/zip", "buffer": pq_zip()}])
+        sheet = page.locator("dialog.sheet[open]")
+        sheet.wait_for(timeout=5000)
+        check("3 caches and 2 waypoints" in sheet.inner_text(), "the import sheet counts caches and waypoints")
+        sheet.get_by_role("button", name="Import", exact=True).click()
+        page.locator("#imp-list .cache-card").first.wait_for(timeout=5000)
+        check(page.locator("#imp-list .cache-card").count() == 3, "imported caches are listed")
+        page.screenshot(path=str(OUT / "phone-imported.png"))
+        page.fill("#imp-search", "multi")
+        page.wait_for_timeout(400)
+        check(page.locator("#imp-list .cache-card").count() == 1, "search filters the list")
+        page.fill("#imp-search", "")
+        page.goto(url + "#/gc/GCTEST1")
+        page.wait_for_selector("#view-gc", state="visible")
+        check(page.locator("#h-gc").inner_text() == "Smoke mystery", "the cache page opens")
+        check(page.evaluate("window.__pwned === undefined"), "scripts in a listing never run")
+        check(page.locator("#gc-desc script, #gc-desc img, #gc-desc [onerror]").count() == 0, "scripts and pictures are not put in the page")
+        check(page.locator("#gc-desc a[href^='javascript']").count() == 0 and page.locator("#gc-desc a[href='https://example.org/']").count() == 1, "only safe links are kept")
+        check(page.locator(".listing__img").count() == 1, "a picture becomes a link")
+        check(page.locator(".listing__hidden.is-guarded").count() == 1, "text the owner hid is found and blurred")
+        check("count the steps" in page.locator(".gc-details").text_content(), "comments in the page source are listed")
+        check(page.locator(".hint-box").count() == 0, "the hint is hidden behind the spoiler guard")
+        page.get_by_role("button", name="Show the hint").click()
+        check(page.locator(".hint-box").inner_text() == "Look under the bench", "the hint shows after a tap")
+        page.screenshot(path=str(OUT / "phone-gc.png"), full_page=True)
+        page.locator('#gc-page [data-status="solved"]').click()
+        page.wait_for_selector('#gc-page [data-status="solved"][aria-pressed="true"]', timeout=3000)
+        check(page.locator('#gc-page [data-status="solved"]').get_attribute("aria-pressed") == "true", "a cache can be marked solved")
+        page.get_by_role("button", name="Solve in a folder").click()
+        page.wait_for_selector("#view-cache", state="visible")
+        page.wait_for_selector("mark.mark-formula", timeout=3000)
+        check(page.locator('[data-key="mode-paste"]').get_attribute("aria-pressed") == "true", "a folder from a listing opens in paste mode")
+        check(page.locator("mark.mark-formula").count() >= 1, "the formula in the listing is found")
+        check(page.locator(".folder-links a", has_text="imported listing").count() == 1, "the folder links back to the listing")
+        page.goto(url + "#/gc/GCTEST2")
+        page.wait_for_selector("#view-gc", state="visible")
+        check([t.strip() for t in page.locator(".wpt__prefix").all_inner_texts()] == ["S1", "S2"], "waypoints are listed in order")
+        page.goto(url + "#/imported")
+        page.set_input_files("#gpx-input", files=[{"name": "PB_Solved.gpx", "mimeType": "application/gpx+xml", "buffer": SOLVED_LIST.encode()}])
+        sheet = page.locator("dialog.sheet[open]")
+        sheet.wait_for(timeout=5000)
+        check(page.locator("#imp-mark-solved").is_checked(), "a file named solved is offered as solved")
+        sheet.get_by_role("button", name="Import", exact=True).click()
+        page.wait_for_timeout(500)
+        page.goto(url + "#/gc/GCTEST1")
+        page.wait_for_selector("#view-gc", state="visible")
+        check("your corrected coordinates" in page.locator(".gc-coord").inner_text().lower() and "51.156" in page.locator(".gc-coord").inner_text(), "a solved list sets corrected coordinates")
+        page.set_input_files("#gpx-input", files=[{"name": "geocaching.loc", "mimeType": "application/xml", "buffer": b"<?xml version='1.0'?><loc version='1.0'></loc>"}])
+        page.wait_for_timeout(300)
+        check("LOC file" in page.locator("#toast-text").inner_text(), "a LOC file gets a clear message")
+
+        # Ask Claude (F-021): no key, then a key and one request (answer is made up, no network)
+        page.get_by_role("button", name="Ask Claude").click()
+        sheet = page.locator("dialog.sheet[open]")
+        check("Go to Settings" in sheet.inner_text(), "without a key, Ask Claude explains how to add one")
+        sheet.get_by_role("button", name="Go to Settings").click()
+        page.wait_for_selector("#view-more", state="visible")
+        page.fill("#set-claude-key", "sk-ant-test-0123456789abcdef")
+        page.keyboard.press("Enter")
+        check("ends in …cdef" in page.locator("#claude-key-state").inner_text(), "the key is saved on the device")
+        sent = {}
+        def answer_claude(route):
+            if route.request.method == "OPTIONS":
+                route.fulfill(status=204, headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST"})
+                return
+            sent["headers"] = route.request.headers
+            sent["body"] = json.loads(route.request.post_data)
+            route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(CLAUDE_ANSWER))
+        page.route("https://api.anthropic.com/**", answer_claude)
+        page.goto(url + "#/gc/GCTEST1")
+        page.wait_for_selector("#view-gc", state="visible")
+        page.get_by_role("button", name="Ask Claude").click()
+        sheet = page.locator("dialog.sheet[open]")
+        check("Text from geocaching.com: GCTEST1" in sheet.inner_text(), "the sheet says the text comes from geocaching.com")
+        check("at most for this question" in sheet.inner_text(), "the sheet shows the most it can cost")
+        check(not sent, "nothing is sent before tapping Send")
+        sheet.get_by_role("button", name="Send to Claude").click()
+        sheet.locator(".ladder").wait_for(timeout=5000)
+        check(sent["headers"].get("x-api-key") == "sk-ant-test-0123456789abcdef" and sent["headers"].get("anthropic-dangerous-direct-browser-access") == "true", "the request goes straight to Anthropic with the user's key")
+        check("GCTEST1" in sent["body"]["messages"][0]["content"] and "TSFVH" in sent["body"]["messages"][0]["content"], "the listing text is sent")
+        check("NORTH FIFTY NINE" not in sheet.inner_text(), "the answer is not shown before the steps")
+        sheet.get_by_role("button", name=re.compile("Show step 1")).click()
+        check("Look at the text the owner hid." in sheet.inner_text(), "step 1 of the hint ladder shows")
+        sheet.get_by_role("button", name=re.compile("Show step 2")).click()
+        sheet.get_by_role("button", name=re.compile("Show step 3")).click()
+        check("The next button shows the final answer." in sheet.inner_text(), "the full reveal is clearly marked")
+        sheet.get_by_role("button", name="Reveal the full solution").click()
+        check("NORTH FIFTY NINE" in sheet.inner_text() and "Checked on this device" in sheet.inner_text(), "the full solution is checked on the device")
+        page.screenshot(path=str(OUT / "phone-ask-claude.png"))
+        sheet.get_by_role("button", name="Close").click()
+        page.goto(url + "#/more")
+        page.click("#claude-remove")
+        check("No key saved" in page.locator("#claude-key-state").inner_text(), "the key can be removed")
+        page.unroute("https://api.anthropic.com/**")
 
         # Map: loads the map library and shows a point
         page.goto(url + "#/map?p=59.863117,17.636067")

@@ -86,3 +86,34 @@ export function field(labelText, control, hint) {
     control,
     hint ? h('p', { class: 'muted small field__hint' }, hint) : null);
 }
+
+/**
+ * Open a modal sheet (a <dialog>) with a title, content and a close button.
+ * Returns { dialog, body, close }. Focus returns to the opener when it closes.
+ */
+export function openSheet({ title, content = [], onClose = null, label = '', backdropCloses = true }) {
+  const opener = document.activeElement;
+  const titleId = `sheet-${Math.random().toString(36).slice(2, 9)}`;
+  const body = h('div', { class: 'sheet__body' }, content);
+  const closeBtn = h('button', { type: 'button', class: 'icon-button sheet__close', 'aria-label': 'Close' }, icon(['M6 6l12 12M18 6L6 18']));
+  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': titleId, ...(label ? { 'aria-label': label } : {}) },
+    h('div', { class: 'sheet__head' }, h('h2', { id: titleId, tabindex: '-1' }, title), closeBtn),
+    body);
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    if (dialog.open) dialog.close();
+    dialog.remove();
+    onClose?.();
+    if (opener && opener.isConnected) opener.focus?.();
+  };
+  closeBtn.addEventListener('click', close);
+  dialog.addEventListener('close', close);
+  // A tap on the dimmed backdrop closes the sheet.
+  dialog.addEventListener('click', (e) => { if (backdropCloses && e.target === dialog) close(); });
+  document.body.append(dialog);
+  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+  dialog.querySelector('h2')?.focus({ preventScroll: true });
+  return { dialog, body, close };
+}

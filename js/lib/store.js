@@ -1,26 +1,38 @@
-// Cache folders, stored on the device in IndexedDB (with an in-memory
-// fallback when IndexedDB is unavailable, e.g. some private modes).
+// Cache folders and imported geocaching.com caches, stored on the device in
+// IndexedDB (with an in-memory fallback when IndexedDB is unavailable, e.g.
+// some private modes).
 
 const DB_NAME = 'pocket-brain';
-const DB_VERSION = 1;
-const STORE = 'caches';
+const DB_VERSION = 2;
+const STORE = 'caches'; // the user's own folders
+const GC = 'gc'; // imported caches: list fields plus the user's status, keyed by GC code
+const GC_DETAIL = 'gcdetail'; // imported caches: description, hint, logs (big), keyed by GC code
+const GC_USER = 'gcuser'; // the user's marks on imported caches (solved, found, corrected); kept when imports are removed
+const STORES = [STORE, GC, GC_DETAIL, GC_USER];
 
 let dbPromise = null;
-let memory = null; // Map used when IndexedDB cannot be opened
+let memory = null; // { storeName: Map } used when IndexedDB cannot be opened
+
+function useMemory() {
+  memory = Object.fromEntries(STORES.map((n) => [n, new Map()]));
+}
 
 function openDb() {
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve) => {
-    if (!('indexedDB' in globalThis)) { memory = new Map(); resolve(null); return; }
+  dbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in globalThis)) { useMemory(); resolve(null); return; }
     let req;
     try {
       req = indexedDB.open(DB_NAME, DB_VERSION);
     } catch {
-      memory = new Map(); resolve(null); return;
+      useMemory(); resolve(null); return;
     }
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains(GC)) db.createObjectStore(GC, { keyPath: 'code' });
+      if (!db.objectStoreNames.contains(GC_DETAIL)) db.createObjectStore(GC_DETAIL, { keyPath: 'code' });
+      if (!db.objectStoreNames.contains(GC_USER)) db.createObjectStore(GC_USER, { keyPath: 'code' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -29,41 +41,64 @@ function openDb() {
       db.onversionchange = () => { db.close(); dbPromise = null; };
       resolve(db);
     };
-    req.onerror = () => { memory = new Map(); resolve(null); };
+    req.onerror = () => {
+      // A newer version of the app has already upgraded the data: never fall back to
+      // memory here, or edits made in this (old) page would be lost.
+      if (req.error && req.error.name === 'VersionError') {
+        dbPromise = null;
+        reject(new Error('A newer version of Pocket Brain is open. Reload this page.'));
+        return;
+      }
+      useMemory(); resolve(null);
+    };
+    // Another open tab still uses the old version and did not close its connection.
+    req.onblocked = () => {
+      globalThis.dispatchEvent?.(new CustomEvent('pb-db-blocked'));
+    };
   });
   return dbPromise;
 }
 
-function tx(db, mode, fn) {
+function tx(db, names, mode, fn) {
   return new Promise((resolve, reject) => {
     let t;
     try {
-      t = db.transaction(STORE, mode);
+      t = db.transaction(names, mode);
     } catch (e) {
       reject(e);
       return;
     }
-    const store = t.objectStore(STORE);
+    const stores = Array.isArray(names) ? names.map((n) => t.objectStore(n)) : [t.objectStore(names)];
     let result;
-    Promise.resolve(fn(store, (r) => { result = r; })).catch(reject);
+    try {
+      Promise.resolve(fn(...stores, (r) => { result = r; })).catch((e) => { try { t.abort(); } catch { /* done */ } reject(e); });
+    } catch (e) {
+      // Nothing from a half-done change is kept.
+      try { t.abort(); } catch { /* already finished */ }
+      reject(e);
+    }
     t.oncomplete = () => resolve(result);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error);
   });
 }
 
-/** Run a transaction; if the connection was lost, reopen it once and retry. */
-async function run(mode, fn) {
+/**
+ * Run a transaction on one store (or several, given as an array); if the
+ * connection was lost, reopen it once and retry. fn gets the store(s) and then
+ * a done(result) callback.
+ */
+async function run(mode, fn, names = STORE) {
   const db = await openDb();
   if (!db) return null;
   try {
-    return await tx(db, mode, fn);
+    return await tx(db, names, mode, fn);
   } catch (e) {
     if (e && e.name === 'QuotaExceededError') throw e;
     dbPromise = null;
     const again = await openDb();
     if (!again) throw e;
-    return tx(again, mode, fn);
+    return tx(again, names, mode, fn);
   }
 }
 
@@ -76,7 +111,7 @@ export async function isMemoryOnly() {
 export async function listCaches() {
   await openDb();
   let items;
-  if (memory) items = [...memory.values()].map((c) => structuredClone(c));
+  if (memory) items = [...memory[STORE].values()].map((c) => structuredClone(c));
   else {
     items = await run('readonly', (store, done) => {
       const req = store.getAll();
@@ -88,7 +123,7 @@ export async function listCaches() {
 
 export async function getCache(id) {
   await openDb();
-  if (memory) return sanitiseCache(structuredClone(memory.get(id) ?? null));
+  if (memory) return sanitiseCache(structuredClone(memory[STORE].get(id) ?? null));
   const item = await run('readonly', (store, done) => {
     const req = store.get(id);
     req.onsuccess = () => done(req.result ?? null);
@@ -104,7 +139,7 @@ export async function getCache(id) {
 export async function saveCache(cache, { keepTime = false } = {}) {
   if (!keepTime) cache.updatedAt = Date.now();
   await openDb();
-  if (memory) { memory.set(cache.id, structuredClone(cache)); return cache; }
+  if (memory) { memory[STORE].set(cache.id, structuredClone(cache)); return cache; }
   await run('readwrite', (store) => { store.put(cache); });
   requestPersistence();
   return cache;
@@ -112,7 +147,7 @@ export async function saveCache(cache, { keepTime = false } = {}) {
 
 export async function deleteCache(id) {
   await openDb();
-  if (memory) { memory.delete(id); return; }
+  if (memory) { memory[STORE].delete(id); return; }
   await run('readwrite', (store) => { store.delete(id); });
 }
 
@@ -186,6 +221,142 @@ export function newCache(fields = {}) {
   };
 }
 
+// ---------- Imported caches (geocaching.com GPX) ----------
+
+const GC_STATUS = ['none', 'solved', 'found'];
+
+async function getAllFrom(name) {
+  await openDb();
+  if (memory) return [...memory[name].values()].map((x) => structuredClone(x));
+  return (await run('readonly', (store, done) => {
+    const req = store.getAll();
+    req.onsuccess = () => done(req.result);
+  }, name)) || [];
+}
+
+async function getFrom(name, key) {
+  await openDb();
+  if (memory) return structuredClone(memory[name].get(key) ?? null);
+  return run('readonly', (store, done) => {
+    const req = store.get(key);
+    req.onsuccess = () => done(req.result ?? null);
+  }, name);
+}
+
+function cleanUser(u) {
+  if (!isObj(u) || typeof u.code !== 'string' || !/^[A-Z0-9]{3,12}$/.test(u.code)) return null;
+  return {
+    code: u.code,
+    status: GC_STATUS.includes(u.status) ? u.status : '',
+    corrected: Boolean(u.corrected),
+    updatedAt: Number(u.updatedAt) || 0,
+  };
+}
+
+/** Imported caches (list fields only), with the user's marks merged in as `user`. */
+export async function listImported() {
+  const [items, users] = await Promise.all([getAllFrom(GC), getAllFrom(GC_USER)]);
+  const marks = new Map(users.map(cleanUser).filter(Boolean).map((u) => [u.code, u]));
+  return items.map((c) => ({ ...c, user: marks.get(c.code) || null }));
+}
+
+/** One imported cache with its description, hint and logs, or null. */
+export async function getImported(code) {
+  const [summary, detail, user] = await Promise.all([getFrom(GC, code), getFrom(GC_DETAIL, code), getFrom(GC_USER, code)]);
+  if (!summary) return null;
+  return { ...summary, detail: detail || { code }, user: cleanUser(user) };
+}
+
+/** True if a cache with this code has been imported. */
+export async function hasImported(code) {
+  if (!code) return false;
+  return Boolean(await getFrom(GC, code));
+}
+
+/** Set the user's mark on an imported cache: { status?, corrected? }. */
+export async function setImportedMark(code, changes) {
+  const old = cleanUser(await getFrom(GC_USER, code)) || { code, status: '', corrected: false, updatedAt: 0 };
+  const next = cleanUser({ ...old, ...changes, code, updatedAt: Date.now() });
+  if (!next) return null;
+  await putAll(GC_USER, [next]);
+  return next;
+}
+
+async function putAll(name, items) {
+  await openDb();
+  if (memory) { for (const x of items) memory[name].set(x.code, structuredClone(x)); return; }
+  await run('readwrite', (store) => { for (const x of items) store.put(x); }, name);
+  requestPersistence();
+}
+
+/**
+ * Save parsed caches ({ summary, detail } from gpx.js). A cache already
+ * imported is replaced with the newer file data; the user's marks are kept.
+ * markSolved marks every cache in the file as solved, with corrected coordinates.
+ * Returns { added, updated }.
+ */
+export async function saveImported(caches, { markSolved = false, source = '', orphans = [] } = {}) {
+  const now = Date.now();
+  const [existing, users] = await Promise.all([getAllFrom(GC), getAllFrom(GC_USER)]);
+  const known = new Map(existing.map((c) => [c.code, c]));
+  const marks = new Map(users.map(cleanUser).filter(Boolean).map((u) => [u.code, u]));
+  const summaries = [];
+  const details = [];
+  const newMarks = [];
+  let added = 0;
+  for (const { summary, detail } of caches) {
+    if (!summary?.code) continue;
+    const before = known.get(summary.code);
+    // A file without the waypoints file keeps the waypoints imported earlier.
+    const waypoints = summary.waypoints?.length ? summary.waypoints : before?.waypoints || [];
+    summaries.push({ ...summary, waypoints, importedAt: now, source: String(source).slice(0, 200) });
+    details.push(detail);
+    if (!before) added += 1;
+    const mark = marks.get(summary.code);
+    if (markSolved) {
+      newMarks.push({ code: summary.code, status: mark?.status === 'found' || summary.foundInFile ? 'found' : 'solved', corrected: true, updatedAt: now });
+    } else if (mark && mark.status !== 'found' && mark.status !== '' && summary.foundInFile && !before?.foundInFile) {
+      newMarks.push({ ...mark, status: 'found', updatedAt: now }); // found on geocaching.com since
+    }
+  }
+  // Waypoints whose cache was imported earlier (e.g. a waypoints file on its own).
+  const inFile = new Set(summaries.map((x) => x.code));
+  const updated = new Map();
+  let attached = 0;
+  for (const w of orphans) {
+    if (inFile.has(w.parent) || !known.has(w.parent)) continue;
+    const target = updated.get(w.parent) || { ...known.get(w.parent), waypoints: [...(known.get(w.parent).waypoints || [])] };
+    target.waypoints = [...target.waypoints.filter((x) => x.id !== w.id), w];
+    updated.set(w.parent, target);
+    attached += 1;
+  }
+  for (const t of updated.values()) {
+    t.waypoints.sort((a, b) => a.prefix.localeCompare(b.prefix, 'en', { numeric: true }) || a.name.localeCompare(b.name));
+    summaries.push(t);
+  }
+  await openDb();
+  if (memory) {
+    for (const x of summaries) memory[GC].set(x.code, structuredClone(x));
+    for (const x of details) memory[GC_DETAIL].set(x.code, structuredClone(x));
+    for (const x of newMarks) memory[GC_USER].set(x.code, structuredClone(x));
+  } else {
+    await run('readwrite', (gc, gcDetail, gcUser) => {
+      for (const x of summaries) gc.put(x);
+      for (const x of details) gcDetail.put(x);
+      for (const x of newMarks) gcUser.put(x);
+    }, [GC, GC_DETAIL, GC_USER]);
+    requestPersistence();
+  }
+  return { added, updated: summaries.length - added - updated.size, waypoints: attached };
+}
+
+/** Remove all imported caches. The user's solved/found marks are kept for a later import. */
+export async function clearImported() {
+  await openDb();
+  if (memory) { memory[GC].clear(); memory[GC_DETAIL].clear(); return; }
+  await run('readwrite', (gc, gcDetail) => { gc.clear(); gcDetail.clear(); }, [GC, GC_DETAIL]);
+}
+
 // ---------- Backup ----------
 
 async function blobToDataUrl(blob) {
@@ -213,7 +384,9 @@ export async function exportBackup() {
     }
     out.push({ ...c, photos });
   }
-  return JSON.stringify({ app: 'pocket-brain', format: 1, exportedAt: new Date().toISOString(), caches: out });
+  // The user's marks on imported caches (not the geocaching.com data itself).
+  const marks = (await getAllFrom(GC_USER)).map(cleanUser).filter((u) => u && (u.status || u.corrected));
+  return JSON.stringify({ app: 'pocket-brain', format: 1, exportedAt: new Date().toISOString(), caches: out, marks });
 }
 
 const SAFE_IMAGE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/;
@@ -242,6 +415,7 @@ export async function importBackup(text) {
     if (clean) incoming.push({ ...clean, photos });
   }
   if (!incoming.length && data.caches.length) throw new Error('The backup file has no folders that could be read.');
+  const incomingMarks = (Array.isArray(data.marks) ? data.marks : []).map(cleanUser).filter(Boolean);
 
   const existing = new Map((await listCaches()).map((c) => [c.id, c]));
   const result = { added: 0, replaced: 0, keptNewer: 0 };
@@ -251,5 +425,10 @@ export async function importBackup(text) {
     await saveCache(c, { keepTime: true });
     if (mine) result.replaced += 1; else result.added += 1;
   }
+  // Marks on imported caches: the newer one wins.
+  const myMarks = new Map((await getAllFrom(GC_USER)).map(cleanUser).filter(Boolean).map((u) => [u.code, u]));
+  const newerMarks = incomingMarks.filter((u) => (myMarks.get(u.code)?.updatedAt || 0) < u.updatedAt);
+  if (newerMarks.length) await putAll(GC_USER, newerMarks);
+  result.marks = newerMarks.length;
   return result;
 }

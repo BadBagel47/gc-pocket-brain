@@ -2,7 +2,7 @@
 
 A catch-all web app for solving geocaching multis and mysteries. Built mainly for the owner, but open to any geocacher who finds it.
 
-Status (2026-12-07): version 0.2.0 – auto-solver, v1 tools, cache folders with the formula workspace, coordinates and map. GPX import, Ask Claude and caching mode come next. Work is tracked in [BACKLOG.md](../BACKLOG.md); the current state is in [HANDOFF.md](../HANDOFF.md).
+Status (2026-12-07): version 0.3.0 – auto-solver, v1 tools, cache folders with the formula workspace, coordinates and map, GPX import (F-018) and Ask Claude (F-021). Caching mode (map of imported caches, navigation, events) and more tools come next. Work is tracked in [BACKLOG.md](../BACKLOG.md).
 
 ## 1. Goals and principles
 
@@ -200,6 +200,7 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 - Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google, what3words. See open questions.
 - Word lists and code tables must have licences that allow use; credit them on the About page.
 - Optional Claude solver (F-021): text the user chooses to send goes to Anthropic under the user's own API account and terms. Nothing is sent without the per-request confirmation. The key is stored only on the device; a key in browser storage could be read by malicious code on the page, so the app loads no third-party scripts and uses a strict Content Security Policy.
+- Imported listings are shown without loading anything from other sites: owner HTML is rebuilt from a list of harmless elements, scripts never run, and pictures become links the user can open. The app shows a trademark notice (Geocaching is a registered trademark of Groundspeak, Inc.; Pocket Brain is not connected to Geocaching HQ).
 - Geocaching.com data (F-018): only from GPX files the user downloads with their own Premium account. Pocket Query data is licensed for the member's personal use, so imported files stay on the device and are never uploaded, shared or bundled with the app. No scraping or automated login (Terms of Use). Not legal advice; check the current Geocaching.com Terms of Use and Pocket Query licence.
 
 ## 10. Open questions
