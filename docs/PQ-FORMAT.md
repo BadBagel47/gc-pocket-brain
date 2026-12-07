@@ -29,9 +29,19 @@ Notes for F-018 (GPX import), from inspecting a real Pocket Query zip on 2026-12
 - Waypoints whose coordinates the owner has hidden are not in the file at all (all listed ones had coordinates).
 - In the sample, 165 of 1000 caches had waypoints, up to 14 per cache.
 
+## List GPX ("Download GPX" from a list, checked 2026-12-07)
+
+A file the user downloads straight from a geocaching.com list (not a Pocket Query) differs a little; the importer must accept both:
+
+- **One single `.gpx` file, not a zip.** Caches and their waypoints are in the same file; waypoints are told apart by having no `groundspeak:cache` and by their 2-character prefix + code name (all waypoints' parent caches were in the file).
+- Header: `name` "Cache Listing Generated from Geocaching.com", `creator` "Groundspeak, Inc. …"; no `bounds`. The `groundspeak` namespace is declared on the root.
+- **Type names differ**: `Geocache|Unknown Cache` here vs `Geocache|Unknown (Mystery) Cache` in a PQ. Map types by the part after `|`, with both spellings.
+- Same `groundspeak:cache` content, 5 logs per cache (no extra own logs in this sample, since none were found), corrected coordinates in `lat`/`lon` as in a PQ.
+- Use: the user's "solved" list (search filter "Solved coordinates only" + "I haven't found", all results added to a list, list downloaded as GPX) marks those caches as solved in the app. The map search on geocaching.com cannot be saved as a Pocket Query, so this list route is the way.
+
 ## Corrected coordinates (confirmed 2026-12-07)
 
 - When the user has set corrected coordinates on geocaching.com, the cache's `lat`/`lon` in the main file **are the corrected coordinates**. There is no marker and the listed (original) coordinates are not in the file, so the app cannot tell from the file alone that a position is corrected.
 - Consequence: a solved mystery simply shows at its final. The "dashed line to the listed position" (F-022) only works for finals solved or entered in Pocket Brain, where we keep both positions. Let the user mark a cache as "coordinates are my corrected final" by hand.
-- To know which caches are solved: geocaching.com search has a "Solved coordinates only" filter, and a search can be saved as a Pocket Query. Importing such a "solved" PQ lets the app mark those caches as solved (matched by GC code), the same way a My Finds PQ could mark finds.
+- To know which caches are solved: import the user's "solved" list GPX (see above); every cache in it is marked solved (matched by GC code), also in other imported files.
 - Personal waypoints added on geocaching.com were not seen in the waypoints file.
