@@ -79,15 +79,15 @@ With imported Pocket Query files (F-018) the app also works as a simple offline 
 
 ## 6. Tool catalogue
 
-Grouped the way users think: by what they have in front of them. Each line is a checklist item with its planned version. Items marked (GT) are on geocachingtoolbox.com; the rest are our own additions.
+Grouped the way users think: by what they have in front of them. Each line is a checklist item with its planned version; ticked items are in the app. Items marked (GT) are on geocachingtoolbox.com; the rest are our own additions.
 
 ### 6.1 Text
-- [ ] v1 Caesar shift, all shifts at once, ROT13 (GT)
-- [ ] v1 ROT47
-- [ ] v1 Atbash (GT)
-- [ ] v1 Reverse text (GT)
-- [ ] v1 Vigenère with key (GT)
-- [ ] v1 Text analysis: letter frequency, counts (GT)
+- [x] v1 Caesar shift, all shifts at once, ROT13 (GT)
+- [x] v1 ROT47
+- [x] v1 Atbash (GT)
+- [x] v1 Reverse text (GT)
+- [x] v1 Vigenère with key (GT)
+- [x] v1 Text analysis: letter frequency, counts (GT)
 - [ ] v2 Affine (GT)
 - [ ] v2 Bacon (GT)
 - [ ] v2 Rail fence (GT)
@@ -106,14 +106,15 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 - [ ] v3 Burrows–Wheeler transform (GT)
 
 ### 6.2 Numbers
-- [ ] v1 Numbers ↔ letters (A=1), with Swedish alphabet option (GT)
-- [ ] v1 ASCII / Unicode (GT)
-- [ ] v1 Base conversion: binary, octal, hex, any base (GT)
-- [ ] v1 Roman numerals (GT)
-- [ ] v1 Digit sum and digital root (GT, as word value)
-- [ ] v1 Phone keypad / T9 and vanity code (GT)
-- [ ] v1 Prime numbers: check, nth prime, factors (GT)
-- [ ] v1 Number words ↔ digits in English and Swedish ("forty-two", "fyrtiotvå" → 42)
+- [x] v1 Numbers ↔ letters (A=1), with Swedish alphabet option (GT)
+- [x] v1 ASCII / Unicode (GT)
+- [x] v1 Base conversion: binary, octal, hex, any base (GT)
+- [x] v1 Roman numerals (GT)
+- [x] v1 Digit sum and digital root (GT, as word value)
+- [x] v1 Phone keypad / T9 and vanity code (GT)
+- [x] v1 Prime numbers: check, nth prime, factors (GT)
+- [x] v1 Number words → digits in English and Swedish ("forty-two", "fyrtiotvå" → 42)
+- [ ] v2 Digits → number words in English and Swedish (42 → "forty-two", "fyrtiotvå")
 - [ ] v2 Angle unit conversion (GT)
 - [ ] v2 Digits of π, e, φ, γ: digit at position n, search (GT)
 - [ ] v2 Fibonacci and Lucas numbers (GT)
@@ -122,8 +123,8 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 
 ### 6.3 Symbols and alphabets
 Picked by tapping the symbol you see; v2 adds **search by appearance**.
-- [ ] v1 Morse, text in and out (GT)
-- [ ] v1 NATO phonetic alphabet
+- [x] v1 Morse, text in and out (GT)
+- [x] v1 NATO phonetic alphabet
 - [ ] v2 Braille (GT)
 - [ ] v2 Semaphore flags (GT)
 - [ ] v2 Signal flags (GT)
@@ -146,11 +147,11 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [ ] v3 Morse from audio or microphone
 
 ### 6.5 Coordinates
-- [ ] v1 Coordinate notation parser: understands any common way of writing a coordinate (GT)
-- [ ] v1 Conversion: DD, DMM, DMS, UTM, SWEREF 99 TM, RT90 (GT)
-- [ ] v1 Projection (GT)
-- [ ] v1 Distance, bearing and midpoint (GT)
-- [ ] v1 Incomplete coordinates, as part of the formula workspace (GT)
+- [x] v1 Coordinate notation parser: understands any common way of writing a coordinate (GT)
+- [x] v1 Conversion: DD, DMM, DMS, UTM, SWEREF 99 TM, RT90 (GT)
+- [x] v1 Projection (GT)
+- [x] v1 Distance, bearing and midpoint (GT)
+- [x] v1 Incomplete coordinates, as part of the formula workspace (GT)
 - [ ] v2 Antipodes (GT)
 - [ ] v2 Intersection of lines (GT)
 - [ ] v2 Intersection of circles (GT)
@@ -159,19 +160,20 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [ ] v3 what3words conversion – needs their service, see open questions (GT)
 
 ### 6.6 Words
-- [ ] v1 Word value (A=1 for whole words) (GT)
+- [x] v1 Word value (A=1 for whole words) (GT)
 - [ ] v2 Pattern search with wildcards, e.g. `S?L??`, English and Swedish
 - [ ] v2 Anagrams, English and Swedish
 
 ### 6.7 Cheat sheets
-- [ ] v1 Morse, NATO, Roman numerals, phone keypad
+- [x] v1 Morse, NATO, Roman numerals, phone keypad
 - [ ] v2 Periodic table, Braille, semaphore
 
 ### 6.8 Other
 - [ ] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)
 - [ ] v3 QR code generator (GT)
 - [ ] v3 Log sheet generator (GT)
-- Not planned: event calendar, track builder (GT) – not solving tools.
+- [ ] v2 Events overview from imported files: upcoming events, past events on request (GT has an event calendar)
+- Not planned: track builder (GT) – not a solving tool.
 
 ## 7. Versions
 
