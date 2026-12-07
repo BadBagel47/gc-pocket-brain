@@ -29,6 +29,8 @@ Notes for F-018 (GPX import), from inspecting a real Pocket Query zip on 2026-12
 - Waypoints whose coordinates the owner has hidden are not in the file at all (all listed ones had coordinates).
 - In the sample, 165 of 1000 caches had waypoints, up to 14 per cache.
 
-## Open checks
+## Corrected coordinates (confirmed 2026-12-07)
 
-- Corrected coordinates and personal waypoints that the user added on geocaching.com: no separate element was seen. Still to confirm whether corrected coordinates replace the cache's `lat`/`lon`.
+- When the user has set corrected coordinates on geocaching.com, the cache's `lat`/`lon` in the main file **are the corrected coordinates**. There is no marker and the listed (original) coordinates are not in the file, so the app cannot tell from the file alone that a position is corrected.
+- Consequence: a solved mystery simply shows at its final. The "dashed line to the listed position" (F-022) only works for finals solved or entered in Pocket Brain, where we keep both positions. Let the user mark a cache as "coordinates are my corrected final" by hand.
+- Personal waypoints added on geocaching.com were not seen in the waypoints file.
