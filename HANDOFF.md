@@ -30,6 +30,7 @@ Project language: English (product text and README)
 - 2026-11-28: Auto-solver that tries all methods and scores the results; formula workspace with a "fill in" mode and a "paste text" mode.
 - 2026-11-28: No AI key; parsing and solving are rule-based and run on the device.
 - 2026-12-07: Addition to the above: an optional "Ask Claude" solver (F-021) using the user's own Claude API key, stored only on the device and called directly from the browser. No central key or server. Everything else stays rule-based and works without it.
+- 2026-12-07: The Claude API key is saved on the device automatically and is easy to remove ("Remove key" in Settings and in the Ask Claude sheet).
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.

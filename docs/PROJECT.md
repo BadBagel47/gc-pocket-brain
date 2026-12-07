@@ -37,7 +37,7 @@ The user pastes or types anything; the app tries to find the method.
 4. **Later (v3)**: harder ciphers without a key, e.g. Vigenère and general substitution, solved automatically.
 5. **Optional: "Ask Claude"** (F-021). For puzzles the built-in solver cannot crack, the user can send the clue to Claude with **their own Claude API key**. Off by default; the app works fully without it.
    - **Own key only**: the user pastes their own key in Settings. There is no shared or central key and no server of ours; the app calls the Claude API directly from the browser. Users are advised to create a separate key with a low spending limit.
-   - **Key storage**: kept on this device only. The user chooses "this visit only" or "remember on this device"; a clear "Remove key" button. Never in backups, exports or logs.
+   - **Key storage**: saved automatically on this device only, so it does not have to be pasted again. Easy to remove: a "Remove key" button in Settings and in the Ask Claude sheet. Never in backups, exports or logs.
    - **Clear consent per request**: a sheet shows exactly what will be sent (only text the user typed, pasted or picked) and the estimated cost before anything leaves the device. Works only online.
    - **Verified answers**: Claude is asked for the method and its parameters (e.g. "Vigenère, key GEOCACHE"), and the app re-runs that method locally to check it. Answers it cannot verify are marked "unverified". Spoiler guard and hints apply as usual.
    - **Model choice**: a sensible default (a mid-size model), with a cheaper and a stronger option in Settings.
