@@ -1,0 +1,88 @@
+// Small DOM helpers. All text goes in as text nodes, never as HTML.
+
+/**
+ * h('button', { class: 'button', onclick: fn, 'aria-label': 'x' }, 'Text', child)
+ * Attributes starting with "on" become event listeners; boolean true sets an empty attribute;
+ * false / null / undefined are skipped.
+ */
+export function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === false || value == null) continue;
+    if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2), value);
+    else if (key === 'class') el.className = value;
+    else if (key === 'dataset') Object.assign(el.dataset, value);
+    else if (key === 'value') el.value = value;
+    else if (key === 'checked') el.checked = Boolean(value);
+    else el.setAttribute(key, value === true ? '' : String(value));
+  }
+  append(el, children);
+  return el;
+}
+
+function append(el, children) {
+  for (const child of children.flat(Infinity)) {
+    if (child == null || child === false) continue;
+    el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+}
+
+/** Inline SVG icon from a path list (stroke icons, 24×24). */
+export function icon(paths, { size = 20, filled = false, strokeWidth = 1.8 } = {}) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+  svg.setAttribute('stroke', filled ? 'none' : 'currentColor');
+  svg.setAttribute('stroke-width', strokeWidth);
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  for (const d of [].concat(paths)) {
+    const el = document.createElementNS(ns, d.startsWith('circle:') ? 'circle' : 'path');
+    if (d.startsWith('circle:')) {
+      const [cx, cy, r] = d.slice(7).split(',');
+      el.setAttribute('cx', cx); el.setAttribute('cy', cy); el.setAttribute('r', r);
+    } else {
+      el.setAttribute('d', d);
+    }
+    svg.append(el);
+  }
+  return svg;
+}
+
+export const ICONS = {
+  copy: ['M8 8h12v12H8z', 'M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3'],
+  back: ['M15 5l-7 7 7 7'],
+  pin: ['M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z', 'circle:12,10,2.5'],
+  plus: ['M12 5v14M5 12h14'],
+  trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'],
+  check: ['M5 12l5 5 9-10'],
+  info: ['circle:12,12,9', 'M12 8v5M12 16v.5'],
+  eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'circle:12,12,3'],
+  camera: ['M4 8h3l2-3h6l2 3h3v11H4z', 'circle:12,13,3.5'],
+  locate: ['circle:12,12,7', 'M12 2v3M12 19v3M2 12h3M19 12h3', 'circle:12,12,2'],
+  link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+};
+
+/** Copy text and report through the given toast function. */
+export async function copyText(text, toast) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Copied');
+  } catch {
+    toast('Copying is blocked here – select the text and copy it by hand.');
+  }
+}
+
+/** A labelled form field. */
+export function field(labelText, control, hint) {
+  const id = control.id || `f-${Math.random().toString(36).slice(2, 9)}`;
+  control.id = id;
+  return h('div', { class: 'field' },
+    h('label', { class: 'label', for: id }, labelText),
+    control,
+    hint ? h('p', { class: 'muted small field__hint' }, hint) : null);
+}

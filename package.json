@@ -1,0 +1,10 @@
+{
+  "name": "gc-pocket-brain",
+  "private": true,
+  "type": "module",
+  "description": "Pocket Brain – a pocket toolbox for solving geocaching multis and mysteries.",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "smoke": "python3 tests/smoke_test.py"
+  }
+}

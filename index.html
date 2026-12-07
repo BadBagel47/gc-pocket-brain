@@ -96,15 +96,18 @@
                 <button type="button" class="button button--primary" id="solve-btn">Solve</button>
               </div>
             </div>
+            <div class="chip-row chip-row--info" id="solve-chips" aria-label="What the clue looks like"></div>
           </div>
-          <div class="solve-results" aria-live="polite">
+          <div class="solve-results">
             <div class="results-head">
               <h2>Best guesses</h2>
               <span class="muted small" id="spoiler-state">Spoiler guard on</span>
             </div>
-            <div class="empty" id="solve-empty">
-              <p>Your best guesses will show up here.</p>
-              <p class="muted small">The auto-solver is coming in the next update.</p>
+            <div id="solve-results" aria-live="polite">
+              <div class="empty">
+                <p>Your best guesses will show up here.</p>
+                <p class="muted small">Answers stay hidden until you tap them.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -120,45 +123,108 @@
           <label class="visually-hidden" for="tool-search">Search tools</label>
           <input id="tool-search" type="search" placeholder="Search tools: morse, rot13, A=1…" autocomplete="off">
         </div>
-        <h2 class="section-title">I have…</h2>
-        <div class="group-grid" id="group-grid"></div>
+        <div id="tools-groups">
+          <h2 class="section-title">I have…</h2>
+          <div class="group-grid" id="group-grid"></div>
+        </div>
+        <div id="tools-list-wrap" hidden>
+          <div class="list-head">
+            <h2 class="section-title" id="tools-list-title">Tools</h2>
+            <button type="button" class="link-button" id="tools-show-all">All groups</button>
+          </div>
+          <ul class="tool-list" id="tools-list"></ul>
+        </div>
         <p class="tools-none small" id="tools-none" role="status" aria-live="polite"></p>
         <h2 class="section-title" id="cheat-title">Cheat sheets</h2>
         <div class="chip-row" id="cheat-row"></div>
+      </section>
+
+      <!-- ONE TOOL -->
+      <section class="view" id="view-tool" data-view="tool" aria-labelledby="h-tool" hidden>
+        <div class="page-head">
+          <a class="icon-button" href="#/tools" aria-label="Back to tools">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </a>
+          <div>
+            <p class="muted small" id="tool-group"></p>
+            <h1 id="h-tool">Tool</h1>
+          </div>
+        </div>
+        <p class="lead" id="tool-desc"></p>
+        <div class="tool-layout">
+          <form class="card card--raised tool-form" id="tool-form" autocomplete="off"></form>
+          <div class="tool-output" id="tool-output" aria-live="polite"></div>
+        </div>
       </section>
 
       <!-- MAP -->
       <section class="view" id="view-map" data-view="map" aria-labelledby="h-map" hidden>
         <div class="view__head">
           <h1 id="h-map">Map</h1>
-          <p class="lead">Coordinates on a map and tools for the field.</p>
+          <p class="lead">Your caches and points. Tap the map to read a coordinate.</p>
         </div>
-        <div class="card">
-          <h2 class="card-title">On its way</h2>
-          <ul class="ticklist">
-            <li>Map of a cache's stages and final</li>
-            <li>Projection, midpoint, crossing and distance</li>
-            <li>Go to a point with GPS and compass</li>
-          </ul>
+        <div class="map-wrap card card--raised">
+          <div id="map" class="map" role="region" aria-label="Map"></div>
+          <p class="map-offline" id="map-offline" hidden>The map needs a connection. Your caches and tools still work offline.</p>
+          <button type="button" class="button map-locate" id="map-locate">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></svg>
+            My position
+          </button>
         </div>
+        <div class="card map-readout" id="map-readout" hidden></div>
+        <h2 class="section-title">Field tools</h2>
+        <div class="chip-row">
+          <a class="chip chip--link" href="#/tools/projection">Projection</a>
+          <a class="chip chip--link" href="#/tools/distance">Distance and bearing</a>
+          <a class="chip chip--link" href="#/tools/midpoint">Midpoint</a>
+          <a class="chip chip--link" href="#/tools/convert">Convert</a>
+        </div>
+        <p class="muted small map-credit">Map data © OpenStreetMap contributors. The map is loaded only when you open this tab.</p>
       </section>
 
       <!-- CACHES -->
       <section class="view" id="view-caches" data-view="caches" aria-labelledby="h-caches" hidden>
-        <div class="view__head">
-          <h1 id="h-caches">My caches</h1>
-          <p class="lead">One folder per cache: notes, values, photos and the final.</p>
+        <div class="view__head view__head--row">
+          <div>
+            <h1 id="h-caches">My caches</h1>
+            <p class="lead">One folder per cache: notes, values, photos and the final.</p>
+          </div>
         </div>
-        <div class="empty card">
-          <svg class="empty__icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>
-          <p><strong>No caches yet.</strong></p>
-          <p class="muted small">Cache folders and the formula workspace are coming soon.</p>
-          <button type="button" class="button button--accent" data-soon="Cache folders">New cache</button>
+        <div class="chip-row" id="cache-filters" role="group" aria-label="Show"></div>
+        <div id="cache-list" class="cache-list"></div>
+        <div class="caches-actions">
+          <button type="button" class="button button--accent" id="new-cache">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            New cache
+          </button>
         </div>
-        <p class="note small">
+        <div class="backup card">
+          <h2 class="card-title">Backup</h2>
+          <p class="muted small">Your caches are saved on this device only. Keep a backup file somewhere safe.</p>
+          <div class="button-row">
+            <button type="button" class="button" id="backup-export">Save backup file</button>
+            <label class="button" for="backup-import">Restore from file</label>
+            <input type="file" id="backup-import" accept="application/json,.json" class="visually-hidden">
+          </div>
+        </div>
+        <p class="note small" id="storage-note">
           <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
           Saved on this device · works offline
         </p>
+      </section>
+
+      <!-- ONE CACHE -->
+      <section class="view" id="view-cache" data-view="cache" aria-labelledby="h-cache" hidden>
+        <div class="page-head">
+          <a class="icon-button" href="#/caches" aria-label="Back to my caches">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </a>
+          <div class="page-head__main">
+            <p class="muted small mono" id="cache-sub"></p>
+            <h1 id="h-cache">Cache</h1>
+          </div>
+        </div>
+        <div id="cache-page"></div>
       </section>
 
       <!-- MORE -->
@@ -211,6 +277,7 @@
           <p>Pocket Brain is a toolbox for solving geocaching multis and mysteries.</p>
           <p class="muted small">Everything runs on your device. Nothing you type is sent anywhere.</p>
           <p class="muted small">Fonts under the SIL Open Font License: <a class="textlink" href="fonts/LICENSE-Bitter.txt" target="_blank" rel="noopener">Bitter</a>, <a class="textlink" href="fonts/LICENSE-Inter.txt" target="_blank" rel="noopener">Inter</a> and <a class="textlink" href="fonts/LICENSE-IBM-Plex-Mono.txt" target="_blank" rel="noopener">IBM Plex Mono</a>.</p>
+          <p class="muted small">Map: <a class="textlink" href="vendor/leaflet/LICENSE.txt" target="_blank" rel="noopener">Leaflet</a> (BSD 2-Clause). Map data © <a class="textlink" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
           <p class="muted small">Version <span id="app-version"></span></p>
         </div>
       </section>

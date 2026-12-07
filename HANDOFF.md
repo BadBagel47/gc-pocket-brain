@@ -5,10 +5,11 @@ Inventory: 2026-11-28
 Project language: English (product text and README)
 
 ## Current state
-- App shell (F-001, version 0.1.0) is built: five tabs, Field notebook theme (light/dark/auto), settings on the device, tools overview with search, install support, works offline. Solving features show "coming soon".
-- Plain HTML/CSS/JS modules, no build step. Fonts are in `fonts/` (OFL).
+- Version 0.2.0 (runs A–C done 2026-12-07): auto-solver with spoiler guard and hints, about 25 tools (text, numbers, symbols, coordinates, words) plus cheat sheets, cache folders with the formula workspace (fill-in and paste modes), photos and backup, coordinate conversion incl. SWEREF 99 TM / RT90 / UTM, and an OpenStreetMap map.
+- Plain HTML/CSS/JS modules, no build step. Logic in `js/lib/` (no DOM, unit-tested with Node), UI in `js/ui/`, tool definitions in `js/tools/registry.js`. Leaflet 1.9.4 vendored in `vendor/leaflet/` (BSD-2). Fonts in `fonts/` (OFL).
+- Verify: `npm test` (unit tests, Node 22) and `python3 tests/smoke_test.py` (Playwright + Chrome, phone and desktop size, offline, map tiles stubbed).
 - Project description, tool catalogue and version plan: [docs/PROJECT.md](docs/PROJECT.md).
-- Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point and a desktop layout.
+- Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point, Ask Claude and a desktop layout.
 
 ## Next steps
 - Next runs: see "Proposed runs" in [BACKLOG.md](BACKLOG.md).
@@ -46,6 +47,7 @@ Project language: English (product text and README)
 
 ## Environment notes
 - 2026-11-28 (cloud session): can push to main; GitHub GraphQL and some REST paths (e.g. Pages settings) are blocked through the session proxy, so repo settings need manual steps. Chrome + Python Playwright available for the smoke test.
+- 2026-12-07: Runs A–C (v0.2.0) were reviewed by a separate agent (Fable) before release. Fixed in the same run: lost edits during saves, silent save failures, script risk from SVG photos in backups, unchecked backup files, restore overwriting newer folders, slow prime tool, stale final on formula errors, NATO ranking, paste-mode misreads, Swedish number-word grammar, coordinate parsing with decimal commas and labels, touch targets, map tap highlight and focus handling. Not done (minor): stage labels on keyboard-only map markers, tile reload after coming back online, the whole clue in the "Open in tool" link.
 - 2026-11-28: F-001 was reviewed by a separate agent (Fable); its findings were fixed in the same run (offline cache could be overwritten by other pages, update flow, focus ring contrast, touch targets, iOS install hint, and more).
 
 ## One-time actions

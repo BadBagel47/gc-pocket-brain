@@ -5,7 +5,7 @@
 // they match), and list any new file in APP_FILES.
 
 const CACHE_PREFIX = 'pb-';
-const CACHE_VERSION = `${CACHE_PREFIX}v0.1.0`;
+const CACHE_VERSION = `${CACHE_PREFIX}v0.2.0`;
 
 const APP_FILES = [
   './',
@@ -14,6 +14,25 @@ const APP_FILES = [
   './css/app.css',
   './js/app.js',
   './js/settings.js',
+  './js/lib/alphabet.js',
+  './js/lib/ciphers.js',
+  './js/lib/coords.js',
+  './js/lib/formula.js',
+  './js/lib/language.js',
+  './js/lib/morse.js',
+  './js/lib/numbers.js',
+  './js/lib/numberwords.js',
+  './js/lib/solver.js',
+  './js/lib/store.js',
+  './js/tools/registry.js',
+  './js/ui/caches.js',
+  './js/ui/dom.js',
+  './js/ui/map.js',
+  './js/ui/solve.js',
+  './js/ui/tools.js',
+  './vendor/leaflet/leaflet.js',
+  './vendor/leaflet/leaflet.css',
+  './vendor/leaflet/LICENSE.txt',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

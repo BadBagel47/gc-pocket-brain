@@ -1,46 +1,31 @@
 // Pocket Brain – app shell: routing, settings, tools overview, install and offline support.
 
 import { getSettings, updateSettings, reloadSettings } from './settings.js';
+import { initSolve } from './ui/solve.js';
+import { initTools, showTool } from './ui/tools.js';
+import { initCaches, renderList, showCache, flushCache, leaveCache } from './ui/caches.js';
+import { initMap, showMap } from './ui/map.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'more'];
+// Sub-pages and the tab they belong to.
+const PARENT = { tool: 'tools', cache: 'caches' };
 const DEFAULT_ROUTE = 'solve';
 
 const TITLES = {
   solve: 'Solve',
   tools: 'Tools',
+  tool: 'Tool',
   map: 'Map',
   caches: 'My caches',
+  cache: 'Cache',
   more: 'Settings',
 };
 
 // Browser bar colours per theme; the same values as --paper in css/app.css.
 const THEME_COLORS = { light: '#F3EEE2', dark: '#161B17' };
-
-// Tool groups, by what the user has in front of them (docs/PROJECT.md section 6).
-const TOOL_GROUPS = [
-  { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Atbash, Playfair…',
-    keywords: 'caesar rot13 rot47 atbash vigenere vigenère playfair affine bacon rail fence substitution reverse cipher' },
-  { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, binary, hex, Roman, T9…',
-    keywords: 'a=1 a1z26 ascii binary hex octal base roman prime digit sum digital root t9 phone keypad vanity number words pi' },
-  { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, Braille, pigpen, flags…',
-    keywords: 'morse braille pigpen semaphore signal flags nato runes hexahue segment resistor colour color keyboard dvorak' },
-  { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR, tones…',
-    keywords: 'image audio exif steganography qr barcode spectrogram dtmf tones photo' },
-  { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, midpoint…', accent: true,
-    keywords: 'coordinates convert projection project distance bearing midpoint antipode intersection utm sweref rt90 gc code' },
-  { id: 'words', glyph: 'S?', title: 'Words', desc: 'Pattern S?L??, anagrams, word value', accent: true,
-    keywords: 'word value pattern wildcard anagram dictionary' },
-];
-
-const CHEAT_SHEETS = [
-  { name: 'Morse', keywords: 'morse dots dashes' },
-  { name: 'NATO', keywords: 'nato phonetic alfa bravo' },
-  { name: 'Roman numerals', keywords: 'roman numerals' },
-  { name: 'Phone keypad', keywords: 'phone keypad t9 vanity' },
-];
 
 // ---------- Helpers ----------
 
@@ -68,26 +53,54 @@ function showToast(message, { actionLabel = '', onAction = null, duration = 5000
   }
 }
 
+const toast = (message) => showToast(message);
+
 function comingSoon(what) {
   showToast(`${what}: coming soon`);
 }
 
 // ---------- Routing ----------
 
-function currentRoute() {
-  const name = location.hash.replace(/^#\/?/, '').split('/')[0];
-  return ROUTES.includes(name) ? name : DEFAULT_ROUTE;
+/** Parse "#/tools/caesar?text=x" into { route, id, params }. */
+function parseHash() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [path, query = ''] = raw.split('?');
+  const [name, rawId] = path.split('/');
+  let id = null;
+  let params = new URLSearchParams();
+  try {
+    id = rawId ? decodeURIComponent(rawId) : null;
+    params = new URLSearchParams(query);
+  } catch {
+    id = null; // a broken link: show the tab instead
+  }
+  if (name === 'tools' && id) return { route: 'tool', id, params };
+  if (name === 'caches' && id) return { route: 'cache', id, params };
+  return { route: ROUTES.includes(name) ? name : DEFAULT_ROUTE, id: null, params };
 }
 
-function showRoute(route, { focus = false } = {}) {
+async function showRoute({ focus = false } = {}) {
+  let { route, id, params } = parseHash();
+  try {
+    if (route !== 'cache') await leaveCache();
+    if (route === 'tool' && !showTool(id, params)) { route = 'tools'; }
+    if (route === 'cache' && !(await showCache(id))) { toast('That cache folder was not found'); route = 'caches'; }
+    if (route === 'caches') await renderList();
+  } catch {
+    toast('Something went wrong opening this page.');
+  }
+
+  const tab = PARENT[route] || route;
   for (const view of $$('.view')) view.hidden = view.dataset.view !== route;
   for (const link of $$('.navlink')) {
-    if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
+    if (link.dataset.route === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = route === DEFAULT_ROUTE ? 'Pocket Brain' : `${TITLES[route]} · Pocket Brain`;
+  const heading = $(`#view-${route} h1`);
+  const title = route === 'tool' || route === 'cache' ? heading.textContent : TITLES[route];
+  document.title = route === DEFAULT_ROUTE ? 'Pocket Brain' : `${title} · Pocket Brain`;
+  if (route === 'map') showMap(params);
   if (focus) {
-    const heading = $(`#view-${route} h1`);
     if (heading) {
       heading.setAttribute('tabindex', '-1');
       heading.focus({ preventScroll: true });
@@ -100,15 +113,18 @@ function initRouting() {
   window.addEventListener('hashchange', () => {
     // Only "#/route" hashes are routes; anything else (e.g. in-page anchors) is ignored.
     if (location.hash && !location.hash.startsWith('#/')) return;
-    showRoute(currentRoute(), { focus: true });
+    showRoute({ focus: true });
   });
-  showRoute(currentRoute());
+  showRoute();
 
   // Skip link: move focus to the content without touching the route.
   $('.skip-link').addEventListener('click', (event) => {
     event.preventDefault();
     $('#main').focus();
   });
+  // Keep unsaved cache edits when the app is hidden or closed.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCache(); });
+  window.addEventListener('pagehide', () => { flushCache(); });
 }
 
 // ---------- Settings ----------
@@ -134,6 +150,7 @@ function renderSettings(settings) {
   chip.textContent = langs;
   chip.setAttribute('aria-label', `Decode languages: ${names}. Change in settings.`);
   $('#spoiler-state').textContent = settings.spoilerGuard ? 'Spoiler guard on' : 'Spoiler guard off';
+  document.dispatchEvent(new CustomEvent('settingschange'));
 }
 
 function initSettings() {
@@ -168,95 +185,6 @@ function initSettings() {
   // Settings changed in another open tab.
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key === 'pb.settings') renderSettings(reloadSettings());
-  });
-}
-
-// ---------- Solve ----------
-
-function initSolve() {
-  const clue = $('#clue');
-
-  $('#paste-btn').addEventListener('click', async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text) {
-        showToast('The clipboard is empty');
-        return;
-      }
-      // Add to what is already there instead of replacing it.
-      clue.value = clue.value.trim() ? `${clue.value.replace(/\s+$/, '')}\n${text}` : text;
-      clue.focus();
-    } catch {
-      showToast('Paste is blocked here. Long-press the box and choose Paste.');
-      clue.focus();
-    }
-  });
-
-  $('#solve-btn').addEventListener('click', () => {
-    if (!clue.value.trim()) {
-      showToast('Type or paste a clue first');
-      clue.focus();
-      return;
-    }
-    comingSoon('The auto-solver');
-  });
-}
-
-// ---------- Tools ----------
-
-function renderTools() {
-  const grid = $('#group-grid');
-  grid.replaceChildren(...TOOL_GROUPS.map((group) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'group';
-    button.dataset.group = group.id;
-
-    const title = document.createElement('span');
-    title.className = 'group__title';
-    const glyph = document.createElement('span');
-    glyph.className = group.accent ? 'group__glyph group__glyph--accent' : 'group__glyph';
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = group.glyph;
-    title.append(glyph, group.title);
-
-    const desc = document.createElement('span');
-    desc.className = 'group__desc';
-    desc.textContent = group.desc;
-
-    button.append(title, desc);
-    button.addEventListener('click', () => comingSoon(`${group.title} tools`));
-    return button;
-  }));
-
-  const row = $('#cheat-row');
-  row.replaceChildren(...CHEAT_SHEETS.map((sheet) => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = sheet.name;
-    chip.dataset.sheet = sheet.name;
-    chip.addEventListener('click', () => comingSoon(`${sheet.name} cheat sheet`));
-    return chip;
-  }));
-
-  const search = $('#tool-search');
-  search.addEventListener('input', () => {
-    const query = search.value.trim().toLowerCase();
-    let shownGroups = 0;
-    let shownSheets = 0;
-    for (const group of TOOL_GROUPS) {
-      const match = !query || `${group.title} ${group.desc} ${group.keywords}`.toLowerCase().includes(query);
-      $(`[data-group="${group.id}"]`, grid).hidden = !match;
-      if (match) shownGroups += 1;
-    }
-    for (const sheet of CHEAT_SHEETS) {
-      const match = !query || `${sheet.name} ${sheet.keywords}`.toLowerCase().includes(query);
-      $(`[data-sheet="${sheet.name}"]`, row).hidden = !match;
-      if (match) shownSheets += 1;
-    }
-    $('#cheat-title').hidden = shownSheets === 0;
-    $('#tools-none').textContent = shownGroups + shownSheets === 0 ? 'No tools match your search yet.' : '';
   });
 }
 
@@ -344,9 +272,11 @@ function registerServiceWorker() {
 
 $('#app-version').textContent = APP_VERSION;
 initSettings();
-initRouting();
-initSolve();
-renderTools();
+initSolve({ toast: showToast });
+initTools({ toast: showToast });
+initCaches({ toast: showToast });
+initMap({ toast: showToast });
 initComingSoon();
+initRouting();
 initInstall();
 registerServiceWorker();
