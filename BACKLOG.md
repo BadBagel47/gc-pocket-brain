@@ -34,13 +34,13 @@ Parked: F-020 (Pocket Queries emailed in automatically), D-003 (check how a geoc
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-002 | Auto-solver: character detection, try all simple methods, English/Swedish scoring, coordinate boost, spoiler guard with hint (setting) | High | v1 |
-| F-003 | Cache folders: device storage, status, notes, photos, backup export/import | High | v1 |
-| F-004 | Formula workspace, fill-in mode: stages, missing-value candidates, sanity distance, two-digit warning, show working | High | v1 |
-| F-005 | Formula workspace, paste-text mode: rule-based parsing of formulas and values, highlighted chips | High | v1 |
-| F-006 | Coordinate basics: notation parser, conversion incl. SWEREF 99 TM and RT90, projection, distance/bearing/midpoint, map view | High | v1 |
-| F-007 | v1 text and number tools (PROJECT.md 6.1, 6.2, 6.3 Morse/NATO, 6.6 word value, 6.7 v1 cheat sheets) | High | v1 |
-| F-008 | Tools page: "I have…" groups, search, cheat sheets, recently used | High | v1 |
+| F-002 | Auto-solver: character detection, try all simple methods, English/Swedish scoring, coordinate boost, spoiler guard with hint (setting) (In progress 2026-12-07, cloud session) | High | v1 |
+| F-003 | Cache folders: device storage, status, notes, photos, backup export/import (In progress 2026-12-07, cloud session) | High | v1 |
+| F-004 | Formula workspace, fill-in mode: stages, missing-value candidates, sanity distance, two-digit warning, show working (In progress 2026-12-07, cloud session) | High | v1 |
+| F-005 | Formula workspace, paste-text mode: rule-based parsing of formulas and values, highlighted chips (In progress 2026-12-07, cloud session) | High | v1 |
+| F-006 | Coordinate basics: notation parser, conversion incl. SWEREF 99 TM and RT90, projection, distance/bearing/midpoint, map view (In progress 2026-12-07, cloud session) | High | v1 |
+| F-007 | v1 text and number tools (PROJECT.md 6.1, 6.2, 6.3 Morse/NATO, 6.6 word value, 6.7 v1 cheat sheets) (In progress 2026-12-07, cloud session) | High | v1 |
+| F-008 | Tools page: "I have…" groups, search, cheat sheets, recently used (In progress 2026-12-07, cloud session) | High | v1 |
 | F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
 | F-010 | v2 ciphers and number tools (PROJECT.md 6.1, 6.2 v2) | Medium | v2 |
 | F-011 | Chains: send a result into the next tool | Medium | v2 |

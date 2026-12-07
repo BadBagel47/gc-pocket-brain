@@ -29,6 +29,8 @@ Project language: English (product text and README)
 - 2026-11-28: Auto-solver that tries all methods and scores the results; formula workspace with a "fill in" mode and a "paste text" mode.
 - 2026-11-28: No AI key; parsing and solving are rule-based and run on the device.
 - 2026-12-07: Addition to the above: an optional "Ask Claude" solver (F-021) using the user's own Claude API key, stored only on the device and called directly from the browser. No central key or server. Everything else stays rule-based and works without it.
+- 2026-12-07: Word lists (Q3): v1 uses small word and letter-frequency lists written for this project; larger open-licence lists can be added later and credited on the About page.
+- 2026-12-07: Map (Q4): OpenStreetMap tiles via Leaflet (hosted in the repo), loaded only when the map is opened; attribution shown; no offline prefetching.
 - 2026-12-07: Import supports GPX only (Pocket Query zip/GPX). No LOC support: it holds only code, name and coordinate.
 - 2026-12-07: The Claude API key is saved on the device automatically and is easy to remove ("Remove key" in Settings and in the Ask Claude sheet).
 - 2026-12-07: Ask Claude is for help along the way, not mass solving: one cache at a time, never automatic or bulk. Text from one imported geocaching.com cache may be sent when the user picks it (the sheet says where it comes from). Answers come as a hint ladder in several steps by default; the full solution is a separate, unmistakably marked reveal.
