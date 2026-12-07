@@ -177,6 +177,7 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 - Location (GPS) is used only on the device and never sent anywhere.
 - Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google, what3words. See open questions.
 - Word lists and code tables must have licences that allow use; credit them on the About page.
+- Geocaching.com data (F-018): only from GPX files the user downloads with their own Premium account. Pocket Query data is licensed for the member's personal use, so imported files stay on the device and are never uploaded, shared or bundled with the app. No scraping or automated login (Terms of Use). Not legal advice; check the current Geocaching.com Terms of Use and Pocket Query licence.
 
 ## 10. Open questions
 

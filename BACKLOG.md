@@ -19,8 +19,10 @@ Prioritised for: a usable first version on the phone as soon as possible.
   - F-006 – Coordinate parsing, conversion (incl. SWEREF 99 and RT90), projection, distance and midpoint, and a map view
   - F-008 – Tools page grouped by "I have…", with search, cheat sheets and recently used
   - Question: Which map? Recommendation: OpenStreetMap, loaded only when the map is opened (their servers see the IP address; their usage policy applies).
+- **D** – strong model, high level – GPX import from geocaching.com (builds on B)
+  - F-018 – Import Pocket Query GPX/ZIP files (file picker and Android share), cache list with filters, cache page with hint decode, waypoints and logs, "send to solver" and offline status
 
-Parked: none.
+Parked: F-020 (Pocket Queries emailed in automatically).
 
 ## Open
 
@@ -42,6 +44,9 @@ Parked: none.
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
+| F-018 | GPX import: Pocket Query GPX/ZIP via file picker and Android share target; cache list (name, type, D/T, filter multi/mystery); cache page (description, one-tap hint decode, extra waypoints, recent logs); "send to solver"; status not started/solved/found; stored on device, works offline. Builds on F-003 | High | v1 |
+| F-019 | Field notes export: build a drafts file from found caches for upload under Drafts on geocaching.com (logging without the API) | Medium | v2 |
+| F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 
 ## Done
 

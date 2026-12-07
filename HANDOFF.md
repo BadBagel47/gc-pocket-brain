@@ -34,6 +34,7 @@ Project language: English (product text and README)
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
 - 2026-11-28: The repo is public and is published with GitHub Pages (nothing secret in this project).
 - 2026-11-28: Font files are hosted in the repo, not loaded from Google (privacy).
+- 2026-12-07: Geocaching.com data comes only from files the user downloads (Pocket Query GPX), imported manually (F-018). No official API (needs a partner agreement) and no scraping or automated login (against the Terms of Use, risks the account). Logging via a field notes file uploaded under Drafts (F-019). Emailed-in PQs parked (F-020).
 
 ## Environment notes
 - 2026-11-28 (cloud session): can push to main; GitHub GraphQL and some REST paths (e.g. Pages settings) are blocked through the session proxy, so repo settings need manual steps. Chrome + Python Playwright available for the smoke test.
