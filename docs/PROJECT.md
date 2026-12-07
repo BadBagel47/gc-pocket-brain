@@ -38,8 +38,11 @@ The user pastes or types anything; the app tries to find the method.
 5. **Optional: "Ask Claude"** (F-021). For puzzles the built-in solver cannot crack, the user can send the clue to Claude with **their own Claude API key**. Off by default; the app works fully without it.
    - **Own key only**: the user pastes their own key in Settings. There is no shared or central key and no server of ours; the app calls the Claude API directly from the browser. Users are advised to create a separate key with a low spending limit.
    - **Key storage**: saved automatically on this device only, so it does not have to be pasted again. Easy to remove: a "Remove key" button in Settings and in the Ask Claude sheet. Never in backups, exports or logs.
-   - **Clear consent per request**: a sheet shows exactly what will be sent (only text the user typed, pasted or picked) and the estimated cost before anything leaves the device. Works only online.
-   - **Verified answers**: Claude is asked for the method and its parameters (e.g. "Vigenère, key GEOCACHE"), and the app re-runs that method locally to check it. Answers it cannot verify are marked "unverified". Spoiler guard and hints apply as usual.
+   - **Clear consent per request**: a sheet shows exactly what will be sent and the estimated cost before anything leaves the device. Text can be typed, pasted, or taken from one imported geocaching.com cache that the user picks; the sheet then says the text comes from geocaching.com. Works only online.
+   - **Help on the way, not mass solving**: the aim is to help the user along, and only all the way if they ask for it. One cache at a time; nothing is ever sent automatically or in bulk.
+   - **Hint ladder by default**: one request returns several levels of help, shown one step at a time, e.g. 1) a gentle nudge, 2) what kind of method it is, 3) how to apply it or a partial result. The full solution stays hidden until the user asks for it.
+   - **Unmistakable reveal**: the last step is a separate, clearly marked action ("Reveal the full solution"), styled differently from the hint steps and with a short line saying that this shows the final answer.
+   - **Verified answers**: Claude is asked for the method and its parameters (e.g. "Vigenère, key GEOCACHE"), and the app re-runs that method locally to check it. Answers it cannot verify are marked "unverified".
    - **Model choice**: a sensible default (a mid-size model), with a cheaper and a stronger option in Settings.
 
 Each result shows method, score and the answer behind the spoiler guard, with buttons for a hint, reveal and "use in formula". Input can also come from the camera (photo saved to a cache folder) and the microphone (Morse or tones).
