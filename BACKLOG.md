@@ -23,7 +23,7 @@ Prioritised for: a usable first version on the phone as soon as possible.
   - F-018 – Import Pocket Query GPX/ZIP files (file picker and Android share), cache list with filters, cache page with hint decode, waypoints and logs, "send to solver" and offline status
 - **E** – strong model, high level – "Ask Claude" with your own key (builds on A)
   - F-021 – Optional Claude solver with the user's own API key: key only on the device, confirmation of what is sent and the cost, answers checked by re-running the method locally
-  - Question: May text from imported geocaching.com files (F-018) be sent to Claude? Their Pocket Query data is licensed for personal use. Recommendation: no – only text the user types or pastes themselves can be sent, until the licence has been checked.
+  - Question: May text from imported geocaching.com files (F-018) be sent to Claude? Their terms allow personal, non-commercial use, and solving a puzzle for yourself fits that; they also forbid redistributing or transmitting the data, so bulk or automatic sending is out. Recommendation: allowed one cache at a time – the user picks the cache, the confirmation sheet says the text comes from geocaching.com and shows it, and nothing is ever sent automatically or in bulk (not legal advice).
   - Question: How should the key be kept? Recommendation: "this visit only" as default, with "remember on this device" as a choice.
 
 Parked: F-020 (Pocket Queries emailed in automatically).
