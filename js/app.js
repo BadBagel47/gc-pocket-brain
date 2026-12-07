@@ -9,7 +9,7 @@ import { initImported, renderImported, showImported, importFiles } from './ui/im
 import { initAsk, openAsk } from './ui/ask.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'more'];
 // Sub-pages and the tab they belong to.

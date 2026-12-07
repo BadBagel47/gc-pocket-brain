@@ -101,12 +101,12 @@ def pq_zip():
 
 # A made-up Claude answer for the Ask Claude test (no real API call).
 CLAUDE_ANSWER = {
-    "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5",
-    "content": [{"type": "tool_use", "id": "tu_1", "name": "give_help", "input": {
+    "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5", "stop_reason": "end_turn",
+    "content": [{"type": "text", "text": json.dumps({
         "nudge": "Look at the text the owner hid.", "method_hint": "A cipher with a key word.",
         "how_to": "Use the hidden word as the key.", "solution": "NORTH FIFTY NINE",
         "explanation": "Vigenère with the key GEOCACHE.", "method": "vigenere",
-        "params": {"key": "GEOCACHE", "alphabet": "en"}, "ciphertext": "TSFVH HPJZC BKNG", "confidence": "high"}}],
+        "params": {"shift": 0, "key": "GEOCACHE", "alphabet": "en"}, "ciphertext": "TSFVH HPJZC BKNG", "confidence": "high"})}],
     "usage": {"input_tokens": 900, "output_tokens": 300},
 }
 
@@ -316,6 +316,7 @@ def run():
         sheet.locator(".ladder").wait_for(timeout=5000)
         check(sent["headers"].get("x-api-key") == "sk-ant-test-0123456789abcdef" and sent["headers"].get("anthropic-dangerous-direct-browser-access") == "true", "the request goes straight to Anthropic with the user's key")
         check("GCTEST1" in sent["body"]["messages"][0]["content"] and "TSFVH" in sent["body"]["messages"][0]["content"], "the listing text is sent")
+        check("tool_choice" not in sent["body"] and sent["body"]["output_config"]["format"]["type"] == "json_schema", "the answer is asked for as JSON, not a forced tool (B-001)")
         check("NORTH FIFTY NINE" not in sheet.inner_text(), "the answer is not shown before the steps")
         sheet.get_by_role("button", name=re.compile("Show step 1")).click()
         check("Look at the text the owner hid." in sheet.inner_text(), "step 1 of the hint ladder shows")

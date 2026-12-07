@@ -5,12 +5,19 @@ import assert from 'node:assert/strict';
 import { buildRequest, parseResponse, verifyAnswer, estimateCost, actualCost, userMessage, errorMessage, modelInfo, DEFAULT_MODEL } from '../../js/lib/claude.js';
 import { vigenere, caesar } from '../../js/lib/ciphers.js';
 
-const answer = (input) => parseResponse({ content: [{ type: 'text', text: 'x' }, { type: 'tool_use', name: 'give_help', input }] });
+const answer = (input) => parseResponse({ content: [{ type: 'text', text: JSON.stringify(input) }] });
 
-test('request asks for the tool and labels geocaching.com text', () => {
+test('request asks for a JSON answer (no forced tool) and labels geocaching.com text', () => {
   const r = buildRequest({ model: 'claude-haiku-5-5', text: 'ABC', question: 'What is it?', source: { code: 'GC123', name: 'Test' } });
   assert.equal(r.model, 'claude-haiku-5-5');
-  assert.deepEqual(r.tool_choice, { type: 'tool', name: 'give_help' });
+  // Sonnet 5.5 and Opus 5.5 answer a forced tool_choice with a 400 error (B-001).
+  assert.equal(r.tool_choice, undefined);
+  assert.equal(r.tools, undefined);
+  const schema = r.output_config.format.schema;
+  assert.equal(r.output_config.format.type, 'json_schema');
+  const strictEverywhere = (o) => o.type !== 'object' || (o.additionalProperties === false
+    && Object.keys(o.properties).every((k) => o.required.includes(k)) && Object.values(o.properties).every(strictEverywhere));
+  assert.ok(strictEverywhere(schema), 'every object lists all its fields as required and allows no others');
   assert.match(r.messages[0].content, /GC123 "Test" from geocaching\.com/);
   assert.match(r.messages[0].content, /My question: What is it\?/);
   assert.equal(buildRequest({ model: 'nope', text: 'x' }).model, DEFAULT_MODEL);
@@ -25,8 +32,11 @@ test('cost estimate grows with text and uses the model price', () => {
   assert.equal(actualCost('claude-sonnet-5-5', { input_tokens: 1e6, output_tokens: 0 }), modelInfo('claude-sonnet-5-5').input);
 });
 
-test('reading an answer: missing tool, bad values', () => {
+test('reading an answer: not JSON, thinking blocks, older tool shape, bad values', () => {
   assert.equal(parseResponse({ content: [{ type: 'text', text: 'hi' }] }), null);
+  assert.equal(parseResponse({ content: [{ type: 'thinking', thinking: '…' }, { type: 'text', text: '{"nudge":"n","solution":""}' }] }).nudge, 'n');
+  assert.equal(parseResponse({ content: [{ type: 'tool_use', name: 'give_help', input: { nudge: 'old' } }] }).nudge, 'old');
+  assert.equal(answer({ nudge: 'a', params: { shift: 0 } }).params.shift, null);
   const a = answer({ nudge: ' n ', method_hint: 'm', how_to: 'h', solution: 's', method: 'evil', confidence: 'sure', params: { shift: '3' } });
   assert.equal(a.nudge, 'n');
   assert.equal(a.method, 'other');
@@ -66,4 +76,5 @@ test('API errors become plain messages', () => {
   assert.match(errorMessage(429, {}), /Too many/);
   assert.match(errorMessage(529, {}), /busy/);
   assert.match(errorMessage(400, { error: { message: 'Your credit balance is too low' } }), /no credit/);
+  assert.match(errorMessage(400, { error: { type: 'invalid_request_error', message: 'Something odd' } }), /Something odd/);
 });

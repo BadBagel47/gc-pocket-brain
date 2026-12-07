@@ -5,11 +5,12 @@ Inventory: 2026-11-28
 Project language: English (product text and README)
 
 ## Current state
+- Version 0.3.1 (2026-12-07): B-001 fixed (Ask Claude failed on Sonnet/Opus 5.5).
 - Version 0.3.0 (2026-12-07): GPX import of Pocket Query zips and list GPX files with a cache list, cache pages and a "solved" list (F-018), and optional Ask Claude with the user's own key (F-021). Imported caches live in IndexedDB stores `gc`, `gcdetail` and `gcuser` (the user's marks, kept when imports are removed and included in backups).
 - Version 0.2.0 (runs A–C done 2026-12-07): auto-solver with spoiler guard and hints, about 25 tools (text, numbers, symbols, coordinates, words) plus cheat sheets, cache folders with the formula workspace (fill-in and paste modes), photos and backup, coordinate conversion incl. SWEREF 99 TM / RT90 / UTM, and an OpenStreetMap map.
 - Plain HTML/CSS/JS modules, no build step. Logic in `js/lib/` (no DOM, unit-tested with Node), UI in `js/ui/`, tool definitions in `js/tools/registry.js`. Leaflet 1.9.4 vendored in `vendor/leaflet/` (BSD-2). Fonts in `fonts/` (OFL).
 - Verify: `npm test` (unit tests, Node 22) and `python3 tests/smoke_test.py` (Playwright + Chrome, phone and desktop size, offline, map tiles stubbed, synthetic GPX files, Claude API answered with a made-up reply).
-- Ask Claude: model ids and prices (Haiku/Sonnet/Opus 5.5) were checked on platform.claude.com on 2026-12-07 and are in `js/lib/claude.js`. Not yet tried against the real API with a real key.
+- Ask Claude: model ids and prices (Haiku/Sonnet/Opus 5.5) were checked on platform.claude.com on 2026-12-07 and are in `js/lib/claude.js`. The answer is requested as structured JSON output (`output_config.format`), because Sonnet 5.5 and Opus 5.5 reject a forced `tool_choice` (B-001). This session has no API key, so requests are only tested against a made-up reply; the user tried the real API on 2026-12-07 (that is how B-001 was found).
 - Project description, tool catalogue and version plan: [docs/PROJECT.md](docs/PROJECT.md).
 - Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point, Ask Claude and a desktop layout.
 
