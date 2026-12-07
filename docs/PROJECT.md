@@ -71,6 +71,7 @@ Each result shows method, score and the answer behind the spoiler guard, with bu
 With imported Pocket Query files (F-018) the app also works as a simple offline caching app. It does not replace the official app for logging.
 
 - **Map of caches** (F-022): imported caches on the map by type and status. A solved mystery or multi shows a pin at the user's own final coordinate, joined to the listed (fake) position by a dashed line.
+- **Stages on the map**: a Pocket Query comes with a separate file of additional waypoints (stages, parking, reference points). They show as numbered pins in order, joined by a line. The order is guessed from each waypoint's code or name and can be changed by dragging. Waypoints whose coordinates the owner has hidden are listed without a pin; stages the user calculates in the formula workspace join the same route.
 - **Navigate** to a cache, a waypoint or a final: arrow and distance with GPS and compass (shares F-012).
 - **Status** found / did not find / note, kept on the device; exported later as field notes for logging (F-019).
 - **Limits**: data is only as fresh as the last Pocket Query (archived or moved caches may still show); no live search; logging only via field notes on geocaching.com; navigation needs the screen on (a web app cannot track position in the background).
