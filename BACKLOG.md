@@ -23,6 +23,10 @@ Prioritised for: a usable first version on the phone as soon as possible.
   - F-018 – Import Pocket Query GPX/ZIP files (file picker and Android share), cache list with filters, cache page with hint decode, waypoints and logs, "send to solver" and offline status
 - **E** – strong model, high level – "Ask Claude" with your own key (builds on A)
   - F-021 – Optional Claude solver with the user's own API key: hint ladder step by step before a clearly marked full reveal, one cache at a time, confirmation of what is sent and the cost, answers checked by re-running the method locally
+- **F** – strong model, high level – Caching mode: caches and finals on the map, navigation (builds on C and D)
+  - F-022 – Imported caches and your solved finals on the map, navigate to a cache, waypoint or final, and mark found / did not find
+  - F-023 – Offline maps for an area you choose
+  - Question: Where should offline maps come from? The OpenStreetMap tile servers forbid saving areas for offline use. Recommendation: decide when F-023 starts; options are a provider that allows offline use (may cost money), or our own map files built from open map data and hosted with the app.
 
 Parked: F-020 (Pocket Queries emailed in automatically).
 
@@ -50,6 +54,8 @@ Parked: F-020 (Pocket Queries emailed in automatically).
 | F-019 | Field notes export: build a drafts file from found caches for upload under Drafts on geocaching.com (logging without the API) | Medium | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | F-021 | Ask Claude (optional): own Claude API key in Settings (saved on the device automatically, one-tap "Remove key" in Settings and in the Ask Claude sheet, never in backups); direct browser call; one cache at a time, never automatic or bulk (text may come from one picked imported cache, labelled as geocaching.com); per-request sheet showing what is sent and estimated cost; hint ladder by default (nudge, kind of method, how to apply) before a separate, clearly marked "Reveal the full solution"; Claude returns method + parameters, verified by local re-run, else marked unverified; model choice; strict CSP, no third-party scripts. Builds on F-002 | Medium | v2 |
+| F-022 | Caching mode: imported caches on the map by type and status; solved finals shown at the user's final with a dashed line to the listed position; navigate to cache, waypoint or final (arrow + distance, shares F-012); found / DNF / note status on the device, feeding field notes (F-019). Builds on F-006, F-012, F-018 | Medium | v2 |
+| F-023 | Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download); needs a provider that allows it or own map files from open data | Medium | v2 |
 
 ## Done
 

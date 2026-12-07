@@ -66,6 +66,16 @@ Each result shows method, score and the answer behind the spoiler guard, with bu
 - **Live navigation** to a point: arrow and distance using the phone's GPS and compass, with GPS accuracy shown. A shared, proven GPS/compass module can be reused here if one exists.
 - Map view of a cache's stages and final.
 
+## 5b. Caching mode (with GPX import)
+
+With imported Pocket Query files (F-018) the app also works as a simple offline caching app. It does not replace the official app for logging.
+
+- **Map of caches** (F-022): imported caches on the map by type and status. A solved mystery or multi shows a pin at the user's own final coordinate, joined to the listed (fake) position by a dashed line.
+- **Navigate** to a cache, a waypoint or a final: arrow and distance with GPS and compass (shares F-012).
+- **Status** found / did not find / note, kept on the device; exported later as field notes for logging (F-019).
+- **Limits**: data is only as fresh as the last Pocket Query (archived or moved caches may still show); no live search; logging only via field notes on geocaching.com; navigation needs the screen on (a web app cannot track position in the background).
+- **Offline maps** (F-023): the standard OpenStreetMap tile servers do not allow saving areas for offline use, so offline maps need another source (see BACKLOG.md).
+
 ## 6. Tool catalogue
 
 Grouped the way users think: by what they have in front of them. Each line is a checklist item with its planned version. Items marked (GT) are on geocachingtoolbox.com; the rest are our own additions.
