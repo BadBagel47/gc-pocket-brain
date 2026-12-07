@@ -51,7 +51,6 @@ Parked: F-020 (Pocket Queries emailed in automatically).
 | F-018 | GPX import: Pocket Query GPX/ZIP via file picker and Android share target; cache list (name, type, D/T, filter multi/mystery); cache page (description, one-tap hint decode, extra waypoints, recent logs); "send to solver"; status not started/solved/found; stored on device, works offline. Builds on F-003 | High | v1 |
 | F-019 | Field notes export: build a drafts file from found caches for upload under Drafts on geocaching.com (logging without the API) | Medium | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
-
 | F-021 | Ask Claude (optional): own Claude API key in Settings (device only, this-visit or remember, remove button, never in backups); direct browser call; per-request sheet showing what is sent and estimated cost; Claude returns method + parameters, verified by local re-run, else marked unverified; spoiler guard; model choice; strict CSP, no third-party scripts. Builds on F-002 | Medium | v2 |
 
 ## Done
