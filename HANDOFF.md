@@ -43,6 +43,7 @@ Project language: English (product text and README)
 - 2026-12-08: App language (Q8): English and Swedish; the app starts in the phone's language (Swedish on a Swedish phone, otherwise English) and can be changed in Settings. Product text in the code stays English and is the key for the Swedish text.
 - 2026-12-08: Offline maps (Q7): parked. The map is streamed from OpenStreetMap for now. Thunderforest with the user's own free key is the proposal to look at later (its terms allow caching tiles on the device for offline use).
 - 2026-12-08: Navigation with geo-kit (F-027, owner's "rek"): the phone is held flat like a map (geo-kit's `map` mode); the compass is not required (distance and an arrow towards north still help); computers without GPS may open the navigation page.
+- 2026-12-08: Field notes export (F-019, Q1): log types Found it, Didn't find it, Write note and Needs maintenance; every export includes all marked caches again, so changes made afterwards are carried along.
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
