@@ -41,6 +41,7 @@ Project language: English (product text and README)
 - 2026-12-07: Ask Claude is for help along the way, not mass solving: one cache at a time, never automatic or bulk. Text from one imported geocaching.com cache may be sent when the user picks it (the sheet says where it comes from). Answers come as a hint ladder in several steps by default; the full solution is a separate, unmistakably marked reveal.
 - 2026-12-08: App language (Q8): English and Swedish; the app starts in the phone's language (Swedish on a Swedish phone, otherwise English) and can be changed in Settings. Product text in the code stays English and is the key for the Swedish text.
 - 2026-12-08: Offline maps (Q7): parked. The map is streamed from OpenStreetMap for now. Thunderforest with the user's own free key is the proposal to look at later (its terms allow caching tiles on the device for offline use).
+- 2026-12-08: Navigation with geo-kit (F-027, owner's "rek"): the phone is held flat like a map (geo-kit's `map` mode); the compass is not required (distance and an arrow towards north still help); computers without GPS may open the navigation page.
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
