@@ -40,3 +40,18 @@ test('a solved list marks caches solved with corrected coordinates; marks outliv
   await saveImported([cache('GCB1')]);
   assert.equal((await getImported('GCB1')).user.status, 'solved');
 });
+
+test('a solved list keeps notes and own waypoints; quick changes do not overwrite each other', async () => {
+  await clearImported();
+  await saveImported([cache('GCC1')]);
+  await Promise.all([
+    setImportedMark('GCC1', { note: 'Under the bridge' }),
+    setImportedMark('GCC1', { extra: [{ id: 'x1', name: 'Mine', lat: 59.9, lon: 17.7 }] }),
+    setImportedMark('GCC1', { status: 'dnf' }),
+  ]);
+  let u = (await getImported('GCC1')).user;
+  assert.deepEqual([u.note, u.extra.length, u.status], ['Under the bridge', 1, 'dnf']);
+  await saveImported([cache('GCC1')], { markSolved: true });
+  u = (await getImported('GCC1')).user;
+  assert.deepEqual([u.note, u.extra.length, u.status, u.corrected], ['Under the bridge', 1, 'solved', true]);
+});

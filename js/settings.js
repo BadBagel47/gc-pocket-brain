@@ -9,6 +9,7 @@ export const DEFAULTS = Object.freeze({
   languages: ['en', 'sv'],   // decode languages
   theme: 'auto',             // 'auto' | 'light' | 'dark'
   claudeModel: 'claude-sonnet-5-5', // Ask Claude model (see js/lib/claude.js)
+  uiLang: 'auto',            // app language: 'auto' (the phone's) | 'en' | 'sv'
 });
 
 const CLAUDE_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'];
@@ -36,6 +37,7 @@ function sanitize(value) {
     }
     if (['auto', 'light', 'dark'].includes(value.theme)) out.theme = value.theme;
     if (CLAUDE_MODELS.includes(value.claudeModel)) out.claudeModel = value.claudeModel;
+    if (['auto', 'en', 'sv'].includes(value.uiLang)) out.uiLang = value.uiLang;
   }
   return out;
 }

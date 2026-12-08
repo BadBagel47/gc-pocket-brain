@@ -5,7 +5,7 @@
 // they match), and list any new file in APP_FILES.
 
 const CACHE_PREFIX = 'pb-';
-const CACHE_VERSION = `${CACHE_PREFIX}v0.3.1`;
+const CACHE_VERSION = `${CACHE_PREFIX}v0.4.0`;
 // Files shared to the app (Android share sheet) wait here until the app reads them.
 // Not under CACHE_PREFIX, so a release never removes them.
 const SHARE_CACHE = 'pocket-brain-shared';
@@ -17,9 +17,12 @@ const APP_FILES = [
   './css/app.css',
   './js/app.js',
   './js/boot.js',
+  './js/i18n.js',
+  './js/i18n/sv.js',
   './js/settings.js',
   './js/lib/claude.js',
   './js/lib/gpx.js',
+  './js/lib/route.js',
   './js/lib/unzip.js',
   './js/lib/xml.js',
   './js/lib/alphabet.js',
@@ -36,9 +39,11 @@ const APP_FILES = [
   './js/ui/ask.js',
   './js/ui/caches.js',
   './js/ui/dom.js',
+  './js/ui/events.js',
   './js/ui/imported.js',
   './js/ui/listing.js',
   './js/ui/map.js',
+  './js/ui/nav.js',
   './js/ui/solve.js',
   './js/ui/tools.js',
   './vendor/leaflet/leaflet.js',

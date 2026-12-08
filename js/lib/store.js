@@ -223,7 +223,7 @@ export function newCache(fields = {}) {
 
 // ---------- Imported caches (geocaching.com GPX) ----------
 
-const GC_STATUS = ['none', 'solved', 'found'];
+const GC_STATUS = ['none', 'solved', 'found', 'dnf'];
 
 async function getAllFrom(name) {
   await openDb();
@@ -249,8 +249,28 @@ function cleanUser(u) {
     code: u.code,
     status: GC_STATUS.includes(u.status) ? u.status : '',
     corrected: Boolean(u.corrected),
+    // F-022: the user's own field note, the listed coordinate typed in for a
+    // corrected cache, the order of the waypoints, and waypoints added by hand.
+    note: typeof u.note === 'string' ? u.note.slice(0, 5000) : '',
+    listed: typeof u.listed === 'string' ? u.listed.slice(0, 100) : '',
+    order: Array.isArray(u.order) ? u.order.filter((x) => typeof x === 'string' && x.length <= 40).slice(0, 200) : [],
+    extra: Array.isArray(u.extra) ? u.extra.map(cleanExtra).filter(Boolean).slice(0, 50) : [],
+    statusAt: Number(u.statusAt) || 0,
     updatedAt: Number(u.updatedAt) || 0,
   };
+}
+
+function cleanExtra(w) {
+  if (!isObj(w) || typeof w.id !== 'string' || !/^x[0-9a-z]{1,20}$/.test(w.id)) return null;
+  const lat = Number(w.lat);
+  const lon = Number(w.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { id: w.id, name: typeof w.name === 'string' ? w.name.slice(0, 100) : '', lat, lon };
+}
+
+/** True if the user has stored anything about this imported cache. */
+function hasUserData(u) {
+  return Boolean(u && (u.status || u.corrected || u.note || u.listed || u.order.length || u.extra.length));
 }
 
 /** Imported caches (list fields only), with the user's marks merged in as `user`. */
@@ -274,9 +294,20 @@ export async function hasImported(code) {
 }
 
 /** Set the user's mark on an imported cache: { status?, corrected? }. */
-export async function setImportedMark(code, changes) {
-  const old = cleanUser(await getFrom(GC_USER, code)) || { code, status: '', corrected: false, updatedAt: 0 };
-  const next = cleanUser({ ...old, ...changes, code, updatedAt: Date.now() });
+// Changes to marks run one after another, so two quick changes (e.g. a note
+// saved on blur and a status tap) never overwrite each other.
+let markChain = Promise.resolve();
+
+export function setImportedMark(code, changes) {
+  const run = markChain.then(() => applyMark(code, changes));
+  markChain = run.catch(() => {});
+  return run;
+}
+
+async function applyMark(code, changes) {
+  const old = cleanUser(await getFrom(GC_USER, code)) || cleanUser({ code });
+  const statusChanged = 'status' in changes && changes.status !== old.status;
+  const next = cleanUser({ ...old, ...changes, code, updatedAt: Date.now(), ...(statusChanged ? { statusAt: Date.now() } : {}) });
   if (!next) return null;
   await putAll(GC_USER, [next]);
   return next;
@@ -314,7 +345,8 @@ export async function saveImported(caches, { markSolved = false, source = '', or
     if (!before) added += 1;
     const mark = marks.get(summary.code);
     if (markSolved) {
-      newMarks.push({ code: summary.code, status: mark?.status === 'found' || summary.foundInFile ? 'found' : 'solved', corrected: true, updatedAt: now });
+      // Keep the user's note, waypoints and order; only the status and "corrected" change.
+      newMarks.push(cleanUser({ ...(mark || {}), code: summary.code, status: mark?.status === 'found' || summary.foundInFile ? 'found' : 'solved', corrected: true, updatedAt: now }));
     } else if (mark && mark.status !== 'found' && mark.status !== '' && summary.foundInFile && !before?.foundInFile) {
       newMarks.push({ ...mark, status: 'found', updatedAt: now }); // found on geocaching.com since
     }
@@ -385,7 +417,7 @@ export async function exportBackup() {
     out.push({ ...c, photos });
   }
   // The user's marks on imported caches (not the geocaching.com data itself).
-  const marks = (await getAllFrom(GC_USER)).map(cleanUser).filter((u) => u && (u.status || u.corrected));
+  const marks = (await getAllFrom(GC_USER)).map(cleanUser).filter(hasUserData);
   return JSON.stringify({ app: 'pocket-brain', format: 1, exportedAt: new Date().toISOString(), caches: out, marks });
 }
 

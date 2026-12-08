@@ -2,7 +2,8 @@
 
 import { solve } from '../lib/solver.js';
 import { getSettings } from '../settings.js';
-import { h, icon, ICONS, copyText } from './dom.js';
+import { h, icon, ICONS, copyText, raw } from './dom.js';
+import { t, tn } from '../i18n.js';
 import { toolHref } from './tools.js';
 
 let lastInput = '';
@@ -53,30 +54,30 @@ function render(input, toast) {
   const { description, results } = solve(input, { languages: settings.languages });
   const chips = document.getElementById('solve-chips');
   chips.replaceChildren(...description.chips.map((c) => h('span', { class: 'info-chip' }, c)),
-    h('span', { class: 'info-chip' }, `Language: ${settings.languages.map((l) => l.toUpperCase()).join(' + ')}`));
+    h('span', { class: 'info-chip' }, t('Language: {langs}', { langs: settings.languages.map((l) => l.toUpperCase()).join(' + ') })));
 
   const box = document.getElementById('solve-results');
   if (!results.length) {
     box.replaceChildren(h('div', { class: 'empty' },
       h('p', {}, 'No method fits this clue yet.'),
-      h('p', { class: 'muted small' }, 'Try the tools for this kind of clue, or ask for help in a later version.')));
+      h('p', { class: 'muted small' }, 'Try the tools for this kind of clue, or ask Claude for help.')));
     return;
   }
   const shown = results.slice(0, 8);
   box.replaceChildren(
     ...shown.map((r, i) => resultCard(r, i, settings.spoilerGuard, toast)),
-    results.length > shown.length ? h('p', { class: 'muted small' }, `${results.length - shown.length} more methods scored lower.`) : null,
+    results.length > shown.length ? h('p', { class: 'muted small' }, tn('{n} more method scored lower.', '{n} more methods scored lower.', results.length - shown.length)) : null,
   );
 }
 
 function resultCard(result, index, guard, toast) {
   const best = index === 0;
-  const card = h('article', { class: `result${best ? ' result--best' : ''}`, 'aria-label': `${result.name}, ${result.percent} percent` });
+  const card = h('article', { class: `result${best ? ' result--best' : ''}`, 'aria-label': t('{name}, {pct} percent', { name: t(result.name), pct: result.percent }) });
   const body = h('div', { class: 'result__body' });
 
   const showAnswer = () => {
     body.replaceChildren(
-      h('p', { class: 'result__output' }, result.output),
+      h('p', { class: 'result__output' }, raw(result.output)),
       h('div', { class: 'result__actions' },
         h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(result.output, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
         result.tool ? h('a', { class: 'button button--small', href: toolHref(result.tool.id, { text: lastInput, ...(result.tool.params || {}) }) }, 'Open in tool') : null,
@@ -85,8 +86,8 @@ function resultCard(result, index, guard, toast) {
   };
 
   const showHidden = () => {
-    const reveal = h('button', { type: 'button', class: 'spoiler', 'aria-label': `Show the answer from ${result.name}`, onclick: showAnswer },
-      h('span', { class: 'result__output spoiler__text', 'aria-hidden': 'true' }, result.output.slice(0, 80)),
+    const reveal = h('button', { type: 'button', class: 'spoiler', 'aria-label': t('Show the answer from {name}', { name: t(result.name) }), onclick: showAnswer },
+      h('span', { class: 'result__output spoiler__text', 'aria-hidden': 'true' }, raw(result.output.slice(0, 80))),
       h('span', { class: 'spoiler__label' }, h('span', {}, 'Tap to show')));
     const hintBtn = best && result.hint ? h('button', {
       type: 'button', class: 'button button--small',

@@ -2,6 +2,8 @@
 // bearing, projection and midpoint (WGS84), and grid systems
 // (SWEREF 99 TM, RT90 2.5 gon V, UTM) via Gauss–Krüger formulas.
 
+import { getLang } from '../i18n.js';
+
 const DEG = Math.PI / 180;
 
 // ---------- Parsing ----------
@@ -224,7 +226,8 @@ function normLon(d) { return ((((d + 180) % 360) + 360) % 360) - 180; }
 export function formatDistance(m) {
   if (!Number.isFinite(m)) return '–';
   if (m < 1000) return `${Math.round(m)} m`;
-  return `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
+  const km = (m / 1000).toFixed(m < 10000 ? 2 : 1);
+  return `${getLang() === 'sv' ? km.replace('.', ',') : km} km`;
 }
 
 // ---------- Grid systems (Gauss–Krüger) ----------

@@ -4,7 +4,8 @@
 
 import { MODELS, modelInfo, buildRequest, userMessage, estimateCost, actualCost, askClaude, verifyAnswer, MAX_SEND_CHARS } from '../lib/claude.js';
 import { getSettings, updateSettings, getClaudeKey, setClaudeKey } from '../settings.js';
-import { h, icon, ICONS, copyText, openSheet, field } from './dom.js';
+import { h, icon, ICONS, copyText, openSheet, field, raw } from './dom.js';
+import { t, getLang } from '../i18n.js';
 
 const KEYS_URL = 'https://platform.claude.com/settings/keys';
 let toast = () => {};
@@ -20,7 +21,7 @@ export function initAsk(opts) {
   toast = opts.toast;
   const keyInput = document.getElementById('set-claude-key');
   const model = document.getElementById('set-claude-model');
-  model.replaceChildren(...MODELS.map((m) => h('option', { value: m.id }, `${m.name} – ${m.note}`)));
+  model.replaceChildren(...MODELS.map((m) => h('option', { value: m.id }, `${m.name} – ${t(m.note)}`)));
   model.value = getSettings().claudeModel;
   model.addEventListener('change', () => updateSettings({ claudeModel: model.value }));
   document.addEventListener('settingschange', () => { model.value = getSettings().claudeModel; });
@@ -51,10 +52,10 @@ export function initAsk(opts) {
 function renderKeyState() {
   const key = getClaudeKey();
   document.getElementById('claude-key-state').textContent = key
-    ? `A key is saved on this device (ends in …${key.slice(-4)}).`
-    : 'No key saved. Ask Claude is off.';
+    ? t('A key is saved on this device (ends in …{end}).', { end: key.slice(-4) })
+    : t('No key saved. Ask Claude is off.');
   document.getElementById('claude-remove').hidden = !key;
-  document.getElementById('set-claude-key').placeholder = key ? 'Paste a new key to replace it' : 'sk-ant-…';
+  document.getElementById('set-claude-key').placeholder = key ? t('Paste a new key to replace it') : 'sk-ant-…';
 }
 
 // ---------- The sheet ----------
@@ -96,9 +97,9 @@ export function openAsk({ text = '', cache = null } = {}) {
 
   const source = cache ? { code: cache.code, name: cache.name } : null;
   const updateCost = () => {
-    const msg = userMessage({ text: textBox.value, question: question.value, source });
+    const msg = userMessage({ text: textBox.value, question: question.value, source, lang: getLang() });
     const est = estimateCost(model.id, msg);
-    costLine.textContent = `${model.name} · up to about ${est.inputTokens.toLocaleString()} tokens in · about ${usd(est.usd)} at most for this question.`;
+    costLine.textContent = t('{model} · up to about {tokens} tokens in · about {cost} at most for this question.', { model: model.name, tokens: est.inputTokens.toLocaleString(), cost: usd(est.usd) });
     send.disabled = !textBox.value.trim() || busy;
   };
   textBox.addEventListener('input', updateCost);
@@ -106,7 +107,7 @@ export function openAsk({ text = '', cache = null } = {}) {
 
   const form = h('div', { class: 'ask-form' },
     h('p', { class: 'ask-source' }, icon(ICONS.info, { size: 16 }),
-      h('span', {}, cache ? `Text from geocaching.com: ${cache.code} ${cache.name}` : 'Your clue from Pocket Brain')),
+      h('span', {}, cache ? t('Text from geocaching.com: {code} {name}', { code: cache.code, name: cache.name }) : 'Your clue from Pocket Brain')),
     field('What is sent', textBox, cache ? 'You can shorten or edit it. This text, your question and the cache code and name are sent.' : 'You can shorten or edit it. Only this text and your question are sent.'),
     field('Your question (optional)', question),
     costLine,
@@ -139,7 +140,7 @@ export function openAsk({ text = '', cache = null } = {}) {
     status.replaceChildren(h('p', { class: 'ask-wait' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Asking Claude…'),
       h('button', { type: 'button', class: 'button button--small', onclick: () => controller.abort() }, 'Cancel'));
     try {
-      const request = buildRequest({ model: model.id, text: sent, question: question.value, source });
+      const request = buildRequest({ model: model.id, text: sent, question: question.value, source, lang: getLang() });
       const { answer, usage } = await askClaude({ key: getClaudeKey(), request, signal: controller.signal });
       const check = verifyAnswer(answer, sent);
       const cost = usage ? actualCost(model.id, usage) : null;
@@ -170,7 +171,7 @@ function ladder(answer, check, cost) {
   const nextButton = h('button', { type: 'button', class: 'button' });
   const showNext = () => {
     const [title, text] = steps[next];
-    const item = h('li', { class: 'ladder__step', tabindex: '-1' }, h('strong', {}, title), h('p', {}, text));
+    const item = h('li', { class: 'ladder__step', tabindex: '-1' }, h('strong', {}, title), h('p', {}, raw(text)));
     list.append(item);
     next += 1;
     item.focus();
@@ -178,7 +179,7 @@ function ladder(answer, check, cost) {
   };
   const update = () => {
     if (next < steps.length) {
-      nextButton.textContent = next === 0 ? `Show step 1: ${steps[0][0].toLowerCase()}` : `Show step ${next + 1}: ${steps[next][0].toLowerCase()}`;
+      nextButton.textContent = t('Show step {n}: {title}', { n: next + 1, title: t(steps[next][0]).toLowerCase() });
     } else {
       nextButton.remove();
       reveal.hidden = false;
@@ -190,10 +191,10 @@ function ladder(answer, check, cost) {
   revealBtn.addEventListener('click', () => {
     const verified = check.status === 'verified';
     const body = h('div', { class: 'reveal__body', tabindex: '-1' },
-      answer.solution ? h('p', { class: 'reveal__solution' }, answer.solution) : h('p', {}, 'Claude did not find the full solution.'),
-      answer.explanation ? h('p', { class: 'small' }, answer.explanation) : null,
+      answer.solution ? h('p', { class: 'reveal__solution' }, raw(answer.solution)) : h('p', {}, 'Claude did not find the full solution.'),
+      answer.explanation ? h('p', { class: 'small' }, raw(answer.explanation)) : null,
       h('p', { class: `verify verify--${verified ? 'ok' : 'warn'}` }, icon(verified ? ICONS.check : ICONS.info, { size: 16, strokeWidth: 2.2 }),
-        h('span', {}, verified ? 'Checked on this device: repeating the method gives the same answer.' : `Unverified. ${check.reason}`)),
+        h('span', {}, verified ? 'Checked on this device: repeating the method gives the same answer.' : `${t('Unverified.')} ${t(check.reason)}`)),
       answer.solution ? h('div', { class: 'button-row' },
         h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(answer.solution, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy')) : null);
     revealBtn.replaceWith(body);
@@ -202,7 +203,7 @@ function ladder(answer, check, cost) {
 
   reveal.append(h('p', { class: 'reveal__warn' }, 'The next button shows the final answer.'), revealBtn);
   box.append(
-    h('p', { class: 'muted small' }, `Claude's confidence: ${answer.confidence}.${cost != null ? ` This question cost about ${usd(cost)}.` : ''}`),
+    h('p', { class: 'muted small' }, t("Claude's confidence: {level}.", { level: t(answer.confidence) }) + (cost != null ? ` ${t('This question cost about {cost}.', { cost: usd(cost) })}` : '')),
     list,
     steps.length ? nextButton : null,
     reveal);

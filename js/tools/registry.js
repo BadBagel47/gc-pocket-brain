@@ -13,6 +13,7 @@ import {
   parseCoordinate, formatDMM, formatDMS, formatDD, inverse, project, midpoint, formatDistance,
   toGrid, fromGrid, GRIDS, toUTM, parseGrid,
 } from '../lib/coords.js';
+import { t as tr, getLang } from '../i18n.js';
 
 const ALPHABET_INPUT = { id: 'alphabet', label: 'Alphabet', type: 'select', options: [['en', 'English (A–Z)'], ['sv', 'Swedish (A–Ö)']], default: 'en' };
 const TEXT_INPUT = { id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' };
@@ -156,10 +157,10 @@ export const TOOLS = [
     run: ({ text }) => {
       const n = Number(String(text).trim());
       if (!text || !Number.isInteger(n) || n < 1) return text ? { error: 'Type a whole number.' } : null;
-      const rows = [['Is prime', isPrime(n) ? 'Yes' : 'No']];
-      if (isPrime(n) && n <= 10_000_000) rows.push(['Prime number', `the ${ordinal(primeIndex(n))}`]);
+      const rows = [['Is prime', tr(isPrime(n) ? 'Yes' : 'No')]];
+      if (isPrime(n) && n <= 10_000_000) rows.push(['Prime number', tr('the {n}', { n: ordinal(primeIndex(n)) })]);
       const nth = nthPrime(n);
-      if (nth) rows.push([`The ${ordinal(n)} prime`, String(nth)]);
+      if (nth) rows.push([tr('The {n} prime', { n: ordinal(n) }), String(nth)]);
       if (n > 1) rows.push(['Prime factors', primeFactors(n).join(' × ')]);
       return { rows };
     },
@@ -266,7 +267,7 @@ export const TOOLS = [
     run: ({ a, b }) => {
       if (!a || !b) return null;
       const p = parseCoordinate(a); const q = parseCoordinate(b);
-      if (!p || !q) return { error: `Could not read the ${!p ? 'first' : 'second'} coordinate.` };
+      if (!p || !q) return { error: tr(!p ? 'Could not read the first coordinate.' : 'Could not read the second coordinate.') };
       const r = inverse(p, q);
       return { rows: [['Distance', `${formatDistance(r.distance)} (${r.distance.toFixed(1)} m)`], ['Bearing there', `${r.initialBearing.toFixed(1)}°`], ['Bearing back', `${((r.finalBearing + 180) % 360).toFixed(1)}°`]] };
     },
@@ -278,7 +279,7 @@ export const TOOLS = [
     run: ({ a, b }) => {
       if (!a || !b) return null;
       const p = parseCoordinate(a); const q = parseCoordinate(b);
-      if (!p || !q) return { error: `Could not read the ${!p ? 'first' : 'second'} coordinate.` };
+      if (!p || !q) return { error: tr(!p ? 'Could not read the first coordinate.' : 'Could not read the second coordinate.') };
       const m = midpoint(p, q);
       return { point: m, rows: [['Midpoint', formatDMM(m)], ['Distance to each', formatDistance(inverse(p, m).distance)]] };
     },
@@ -289,7 +290,7 @@ export const SHEETS = [
   { id: 'sheet-morse', title: 'Morse', keywords: 'morse cheat sheet table', table: { head: ['Sign', 'Morse'], rows: Object.entries(MORSE).map(([k, v]) => [k, v.replace(/\./g, '·').replace(/-/g, '–')]) } },
   { id: 'sheet-nato', title: 'NATO', keywords: 'nato alfa bravo table', table: { head: ['Letter', 'Word'], rows: NATO.map(([a, b]) => [a, b]) } },
   { id: 'sheet-roman', title: 'Roman numerals', keywords: 'roman table', table: { head: ['Roman', 'Value'], rows: [['I', '1'], ['V', '5'], ['X', '10'], ['L', '50'], ['C', '100'], ['D', '500'], ['M', '1000'], ['IV', '4'], ['IX', '9'], ['XL', '40'], ['XC', '90'], ['CD', '400'], ['CM', '900']] } },
-  { id: 'sheet-keypad', title: 'Phone keypad', keywords: 'phone keypad t9 table', table: { head: ['Key', 'Letters'], rows: Object.entries(KEYPAD).filter(([k]) => k !== '0').map(([k, v]) => [k, v]) } },
+  { id: 'sheet-keypad', title: 'Phone keypad', keywords: 'phone keypad t9 table', table: { head: ['Button', 'Letters'], rows: Object.entries(KEYPAD).filter(([k]) => k !== '0').map(([k, v]) => [k, v]) } },
   { id: 'sheet-alphabet', title: 'A=1 table', keywords: 'alphabet a=1 numbers table', table: { head: ['Letter', 'Number', 'Reverse (Z=1)'], rows: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'].map((c, i) => [c, String(i + 1), i < 26 ? String(26 - i) : '–']) } },
 ];
 
@@ -298,6 +299,10 @@ export function findTool(id) {
 }
 
 function ordinal(n) {
+  if (getLang() === 'sv') {
+    const last = n % 10;
+    return `${n}:${(last === 1 || last === 2) && n % 100 !== 11 && n % 100 !== 12 ? 'a' : 'e'}`;
+  }
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
@@ -306,7 +311,8 @@ function ordinal(n) {
 /** Search across tools and cheat sheets. */
 export function searchTools(query) {
   const q = String(query).trim().toLowerCase();
-  const match = (t) => !q || `${t.title} ${t.desc || ''} ${t.keywords || ''}`.toLowerCase().includes(q);
+  // Matches the English and the translated title and description (F-026).
+  const match = (t) => !q || `${t.title} ${t.desc || ''} ${t.keywords || ''} ${tr(t.title)} ${tr(t.desc || '')}`.toLowerCase().includes(q);
   return { tools: TOOLS.filter(match), sheets: SHEETS.filter(match) };
 }
 

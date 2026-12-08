@@ -6,6 +6,7 @@ import { decodeMorse, looksLikeMorse, decodeNato } from './morse.js';
 import { numbersToLetters, codesToText, extractNumbers, baseToText, multiTapDecode, fromRoman } from './numbers.js';
 import { replaceNumberWords } from './numberwords.js';
 import { scoreText, looksLikeCoordinate } from './language.js';
+import { t, tn } from '../i18n.js';
 
 /** Describe the input: what kind of characters it holds. */
 export function describeInput(input) {
@@ -30,8 +31,8 @@ export function describeInput(input) {
   else if (kinds.includes('numbers')) chips.push('Numbers only');
   else if (kinds.includes('letters')) chips.push('Letters only');
   else if (kinds.includes('mixed')) chips.push('Letters and numbers');
-  if (letters) chips.push(`${letters} letter${letters === 1 ? '' : 's'} · ${words} word${words === 1 ? '' : 's'}`);
-  else if (digits) chips.push(`${extractNumbers(s).length} number${extractNumbers(s).length === 1 ? '' : 's'}`);
+  if (letters) chips.push(`${tn('{n} letter', '{n} letters', letters)} · ${tn('{n} word', '{n} words', words)}`);
+  else if (digits) chips.push(tn('{n} number', '{n} numbers', extractNumbers(s).length));
   return { kinds, letters, digits, words, chips };
 }
 
@@ -45,8 +46,10 @@ const METHODS = [
     applies: (k) => k.includes('letters') || k.includes('mixed'),
     runMany: (input, ctx) => ctx.alphabets.flatMap((alphabetId) => allCaesar(input, alphabetId).map(({ shift, text }) => ({
       id: `caesar-${alphabetId}-${shift}`,
-      name: shift === 13 && alphabetId === 'en' ? 'Caesar shift 13 · ROT13' : `Caesar shift ${shift}${alphabetId === 'sv' ? ' (A–Ö)' : ''}`,
-      hint: `Every letter is shifted ${shift} step${shift === 1 ? '' : 's'} in the alphabet${alphabetId === 'sv' ? ' (with Å, Ä, Ö)' : ''}.`,
+      name: shift === 13 && alphabetId === 'en' ? t('Caesar shift 13 · ROT13') : `${t('Caesar shift {n}', { n: shift })}${alphabetId === 'sv' ? ' (A–Ö)' : ''}`,
+      hint: alphabetId === 'sv'
+        ? tn('Every letter is shifted {n} step in the alphabet (with Å, Ä, Ö).', 'Every letter is shifted {n} steps in the alphabet (with Å, Ä, Ö).', shift)
+        : tn('Every letter is shifted {n} step in the alphabet.', 'Every letter is shifted {n} steps in the alphabet.', shift),
       output: text,
       tool: { id: 'caesar', params: { shift, alphabet: alphabetId } },
     }))),
@@ -92,7 +95,7 @@ const METHODS = [
         .filter((alphabetId) => nums.length && nums.every((n) => n >= 1 && n <= (alphabetId === 'sv' ? 29 : 26)))
         .map((alphabetId) => ({
           id: `a1z26-${alphabetId}`,
-          name: `Numbers → letters (A=1)${alphabetId === 'sv' ? ' A–Ö' : ''}`,
+          name: `${t('Numbers → letters (A=1)')}${alphabetId === 'sv' ? ' A–Ö' : ''}`,
           hint: 'Each number is a letter\'s place in the alphabet: 1 = A, 2 = B …',
           output: numbersToLetters(input, alphabetId),
           tool: { id: 'a1z26', params: { alphabet: alphabetId } },

@@ -4,6 +4,7 @@
 
 import { parseXml, child, children, childText } from './xml.js';
 import { isZip, unzip } from './unzip.js';
+import { t } from '../i18n.js';
 
 const MAX_TEXT = 200000;
 
@@ -193,7 +194,7 @@ export async function readImport(files) {
     try {
       parsed = parseGpx(g.text);
     } catch (e) {
-      throw new Error(`${g.name}: ${e.message}`);
+      throw new Error(`${g.name}: ${t(e.message)}`);
     }
     kinds.add(parsed.kind);
     if (parsed.title) titles.push(parsed.title);

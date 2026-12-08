@@ -2,7 +2,8 @@
 
 import { GROUPS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.js';
 import { getSettings } from '../settings.js';
-import { h, icon, ICONS, copyText, field } from './dom.js';
+import { h, icon, ICONS, copyText, field, raw } from './dom.js';
+import { t } from '../i18n.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
 export function toolHref(id, params = {}) {
@@ -32,7 +33,7 @@ function renderGroups() {
   grid.replaceChildren(...GROUPS.map((g) => h('button', {
     type: 'button', class: 'group', dataset: { group: g.id }, 'aria-disabled': g.soon ? 'true' : null,
     onclick: () => {
-      if (g.soon) { toastFn(`${g.title} tools: coming in a later version`); return; }
+      if (g.soon) { toastFn(t('{group} tools: coming in a later version', { group: t(g.title) })); return; }
       currentGroup = g.id;
       document.getElementById('tool-search').value = '';
       applySearch('');
@@ -59,10 +60,10 @@ function applySearch(query) {
   if (q) {
     ({ tools, sheets } = searchTools(q));
     currentGroup = null;
-    document.getElementById('tools-list-title').textContent = 'Matching tools';
+    document.getElementById('tools-list-title').textContent = t('Matching tools');
   } else if (currentGroup) {
     tools = TOOLS.filter((t) => t.group === currentGroup);
-    document.getElementById('tools-list-title').textContent = `${GROUPS.find((g) => g.id === currentGroup).title} tools`;
+    document.getElementById('tools-list-title').textContent = t('{group} tools', { group: t(GROUPS.find((g) => g.id === currentGroup).title) });
   }
   const showList = Boolean(q || currentGroup);
   wrap.hidden = !showList;
@@ -73,7 +74,7 @@ function applySearch(query) {
       h('span', { class: 'tool-link__desc' }, t.desc)))));
   }
   renderSheets(sheets);
-  none.textContent = showList && tools.length === 0 && sheets.length === 0 ? 'No tools match your search yet.' : '';
+  none.textContent = showList && tools.length === 0 && sheets.length === 0 ? t('No tools match your search yet.') : '';
 }
 
 // ---------- One tool ----------
@@ -83,9 +84,9 @@ export function showTool(id, params) {
   const tool = findTool(id);
   if (!tool) return false;
   const group = GROUPS.find((g) => g.id === tool.group);
-  document.getElementById('h-tool').textContent = tool.title;
-  document.getElementById('tool-group').textContent = tool.table ? 'Cheat sheet' : group ? group.title : '';
-  document.getElementById('tool-desc').textContent = tool.desc || '';
+  document.getElementById('h-tool').textContent = t(tool.title);
+  document.getElementById('tool-group').textContent = t(tool.table ? 'Cheat sheet' : group ? group.title : '');
+  document.getElementById('tool-desc').textContent = t(tool.desc || '');
   const form = document.getElementById('tool-form');
   const output = document.getElementById('tool-output');
 
@@ -142,17 +143,17 @@ function renderOutput(result) {
   }
   let copyValue = '';
   if (result.text !== undefined) {
-    box.append(h('p', { class: 'output__text' }, result.text));
+    box.append(h('p', { class: 'output__text' }, raw(result.text)));
     copyValue = result.text;
   }
   if (result.rows) {
-    box.append(h('dl', { class: 'rows' }, result.rows.map(([k, v]) => [h('div', {}, h('dt', {}, k), h('dd', {}, v))])));
-    copyValue = result.rows.map(([k, v]) => `${k}: ${v}`).join('\n');
+    box.append(h('dl', { class: 'rows' }, result.rows.map(([k, v]) => [h('div', {}, h('dt', {}, k), h('dd', {}, raw(v)))])));
+    copyValue = result.rows.map(([k, v]) => `${t(k)}: ${v}`).join('\n');
   }
   if (result.table) {
     box.append(h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
       h('thead', {}, h('tr', {}, result.table.head.map((c) => h('th', { scope: 'col' }, c)))),
-      h('tbody', {}, result.table.rows.map((row) => h('tr', {}, row.map((c) => h('td', {}, c))))))));
+      h('tbody', {}, result.table.rows.map((row) => h('tr', {}, row.map((c) => h('td', {}, raw(c)))))))));
     copyValue = result.table.rows.map((r) => r.join('\t')).join('\n');
   }
   const actions = h('div', { class: 'output__actions' },

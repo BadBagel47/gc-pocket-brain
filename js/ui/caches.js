@@ -3,7 +3,8 @@
 import { listCaches, getCache, saveCache, deleteCache, newCache, exportBackup, importBackup, isMemoryOnly, isPersisted, isEmptyCache, hasImported } from '../lib/store.js';
 import { computeFormula, readNotes, variablesIn, splitFormula } from '../lib/formula.js';
 import { parseCoordinate, inverse, formatDistance } from '../lib/coords.js';
-import { h, icon, ICONS, copyText, field } from './dom.js';
+import { h, icon, ICONS, copyText, field, raw } from './dom.js';
+import { t as tr, tn } from '../i18n.js';
 
 const TYPES = ['Traditional', 'Multi', 'Mystery', 'Letterbox', 'Wherigo', 'Earthcache', 'Virtual', 'Other'];
 const STATUSES = [['in-progress', 'In progress'], ['solved', 'Solved'], ['found', 'Found']];
@@ -39,11 +40,11 @@ export function initCaches(opts) {
     try {
       const r = await importBackup(await file.text());
       const parts = [];
-      if (r.added) parts.push(`${r.added} added`);
-      if (r.replaced) parts.push(`${r.replaced} updated`);
-      if (r.keptNewer) parts.push(`${r.keptNewer} kept because yours were newer`);
-      if (r.marks) parts.push(`${r.marks} solved/found mark${r.marks === 1 ? '' : 's'}`);
-      toast(parts.length ? `Backup restored: ${parts.join(', ')}` : 'The backup was empty');
+      if (r.added) parts.push(tn('{n} added', '{n} added', r.added));
+      if (r.replaced) parts.push(tn('{n} updated', '{n} updated', r.replaced));
+      if (r.keptNewer) parts.push(tr('{n} kept because yours were newer', { n: r.keptNewer }));
+      if (r.marks) parts.push(tn('{n} solved/found mark', '{n} solved/found marks', r.marks));
+      toast(parts.length ? tr('Backup restored: {list}', { list: parts.join(', ') }) : 'The backup was empty');
     } catch (e) {
       toast(e.message || 'Could not read that file.');
     }
@@ -60,7 +61,7 @@ export async function renderList() {
   document.getElementById('cache-filters').replaceChildren(...[['all', 'All'], ...STATUSES].map(([id, label]) => h('button', {
     type: 'button', class: 'chip', 'aria-pressed': String(filter === id),
     onclick: () => { filter = id; renderList(); },
-  }, id === 'all' ? `All ${counts.all}` : `${label}${counts[id] ? ` ${counts[id]}` : ''}`)));
+  }, id === 'all' ? `${tr('All')} ${counts.all}` : `${tr(label)}${counts[id] ? ` ${counts[id]}` : ''}`)));
 
   const shown = caches.filter((c) => filter === 'all' || c.status === filter);
   const list = document.getElementById('cache-list');
@@ -71,16 +72,16 @@ export async function renderList() {
   } else {
     list.replaceChildren(...shown.map((c) => h('a', { class: 'cache-card', href: `#/caches/${encodeURIComponent(c.id)}` },
       h('div', { class: 'cache-card__top' },
-        h('span', { class: 'cache-card__code' }, [c.code || 'No GC code', c.type].filter(Boolean).join(' · ')),
+        h('span', { class: 'cache-card__code' }, raw([c.code || tr('No GC code'), c.type].filter(Boolean).join(' · '))),
         h('span', { class: `status status--${c.status}` }, STATUS_LABEL[c.status] || c.status)),
-      h('div', { class: 'cache-card__name' }, c.name || 'Unnamed cache'),
-      c.final ? h('div', { class: 'cache-card__final' }, c.final) : null)));
+      h('div', { class: 'cache-card__name' }, c.name ? raw(c.name) : 'Unnamed cache'),
+      c.final ? h('div', { class: 'cache-card__final' }, raw(c.final)) : null)));
   }
   const note = document.getElementById('storage-note');
   if (await isMemoryOnly()) {
-    note.textContent = 'This browser does not allow saving here – your caches are kept only until the app is closed. Save a backup file.';
+    note.textContent = tr('This browser does not allow saving here – your caches are kept only until the app is closed. Save a backup file.');
   } else if (caches.length && !(await isPersisted())) {
-    note.lastChild.textContent = ' Saved on this device · the browser may clear it if space runs low, so keep a backup file';
+    note.lastChild.textContent = tr(' Saved on this device · the browser may clear it if space runs low, so keep a backup file');
   }
 }
 
@@ -159,7 +160,7 @@ function rerender() {
 }
 
 function updateTitle() {
-  document.getElementById('h-cache').textContent = current.name || current.code || 'New cache';
+  document.getElementById('h-cache').textContent = current.name || current.code || tr('New cache');
   document.getElementById('cache-sub').textContent = [current.code, current.type].filter(Boolean).join(' · ');
 }
 
@@ -251,8 +252,8 @@ function deleteButton() {
     onclick: async () => {
       if (btn.dataset.armed !== 'yes') {
         btn.dataset.armed = 'yes';
-        btn.textContent = 'Tap again to delete this folder';
-        setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.replaceChildren(icon(ICONS.trash, { size: 18 }), 'Delete this folder'); } }, 4000);
+        btn.textContent = tr('Tap again to delete this folder');
+        setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.replaceChildren(icon(ICONS.trash, { size: 18 }), tr('Delete this folder')); } }, 4000);
         return;
       }
       clearTimeout(saveTimer);
@@ -311,7 +312,7 @@ function renderFormulaArea() {
         type: 'button', class: 'button button--small',
         onclick: () => {
           const stages = current.stages || [];
-          current.stages = [...stages, { id: `s${Date.now()}`, name: `Stage ${stages.length + 1}` }];
+          current.stages = [...stages, { id: `s${Date.now()}`, name: tr('Stage {n}', { n: stages.length + 1 }) }];
           scheduleSave();
           renderValues();
         },
@@ -355,7 +356,7 @@ function renderValues() {
           return nameInput;
         })(),
         h('button', {
-          type: 'button', class: 'icon-button', 'aria-label': `Remove ${g.name}`,
+          type: 'button', class: 'icon-button', 'aria-label': tr('Remove {name}', { name: g.name }),
           onclick: () => {
             current.stages = stages.filter((s) => s.id !== g.id);
             for (const v of current.values || []) if (v.stage === g.id) v.stage = '';
@@ -369,10 +370,10 @@ function renderValues() {
 
 function valueRow(letter, stages) {
   const v = valueFor(letter);
-  const label = h('input', { class: 'input', type: 'text', placeholder: 'What it is', 'aria-label': `What ${letter} is` });
+  const label = h('input', { class: 'input', type: 'text', placeholder: 'What it is', 'aria-label': tr('What {letter} is', { letter }) });
   label.value = v.label || '';
   label.addEventListener('input', () => { v.label = label.value; scheduleSave(); });
-  const value = h('input', { class: 'input value-row__value', type: 'text', inputmode: 'numeric', placeholder: '?', 'aria-label': `Value of ${letter}` });
+  const value = h('input', { class: 'input value-row__value', type: 'text', inputmode: 'numeric', placeholder: '?', 'aria-label': tr('Value of {letter}', { letter }) });
   value.value = v.value ?? '';
   const row = h('div', { class: `value-row${v.value === '' ? ' value-row--missing' : ''}` },
     h('span', { class: 'value-row__letter', 'aria-hidden': 'true' }, letter), label, value);
@@ -383,8 +384,8 @@ function valueRow(letter, stages) {
     refreshResult();
   });
   if (stages.length) {
-    const sel = h('select', { class: 'select value-row__stage', 'aria-label': `Stage for ${letter}` },
-      h('option', { value: '' }, 'No stage'), stages.map((s) => h('option', { value: s.id }, s.name)));
+    const sel = h('select', { class: 'select value-row__stage', 'aria-label': tr('Stage for {letter}', { letter }) },
+      h('option', { value: '' }, 'No stage'), stages.map((s) => h('option', { value: s.id }, raw(s.name))));
     sel.value = stages.some((s) => s.id === v.stage) ? v.stage : '';
     sel.addEventListener('change', () => { v.stage = sel.value; scheduleSave(); renderValues(); });
     row.append(sel);
@@ -407,16 +408,16 @@ function renderPaste(area) {
     let at = 0;
     for (const f of read.found) {
       if (f.start < at) continue;
-      parts.push(text.value.slice(at, f.start), h('mark', { class: f.kind === 'formula' ? 'mark-formula' : 'mark-value' }, text.value.slice(f.start, f.end)));
+      parts.push(raw(text.value.slice(at, f.start)), h('mark', { class: f.kind === 'formula' ? 'mark-formula' : 'mark-value' }, raw(text.value.slice(f.start, f.end))));
       at = f.end;
     }
-    parts.push(text.value.slice(at));
+    parts.push(raw(text.value.slice(at)));
     const values = Object.entries(read.values);
     preview.replaceChildren(
       h('div', { class: 'notes-preview' }, parts),
       h('p', { class: 'small', style: 'margin-top:10px' }, read.formula ? 'Formula found.' : 'No formula found yet – it should start with N or S.',
-        values.length ? ` ${values.length} value${values.length === 1 ? '' : 's'} found.` : ''),
-      values.length ? h('div', { class: 'found-chips' }, values.map(([k, val]) => h('span', { class: 'found-chip' }, `${k} = ${val}`))) : null,
+        values.length ? ` ${tn('{n} value found.', '{n} values found.', values.length)}` : ''),
+      values.length ? h('div', { class: 'found-chips' }, values.map(([k, val]) => h('span', { class: 'found-chip' }, raw(`${k} = ${val}`)))) : null,
       h('div', { class: 'button-row' }, h('button', {
         type: 'button', class: 'button button--primary', disabled: !read.formula && !values.length, dataset: { key: 'use-these' },
         onclick: () => {
@@ -474,18 +475,18 @@ function drawResult(area) {
     const cand = r.candidates || [];
     area.replaceChildren(h('div', { class: 'final-card final-card--pending' },
       h('span', { class: 'label' }, 'Final coordinate'),
-      h('p', { style: 'margin-top:4px' }, `Missing: ${r.missing.join(', ')}.`,
-        cand.length ? ` ${cand.length} possible point${cand.length === 1 ? '' : 's'}.` : r.missing.length > 2 ? ' Fill in more values to see possible points.' : ''),
+      h('p', { style: 'margin-top:4px' }, tr('Missing: {list}.', { list: r.missing.join(', ') }),
+        cand.length ? ` ${tn('{n} possible point.', '{n} possible points.', cand.length)}` : r.missing.length > 2 ? ` ${tr('Fill in more values to see possible points.')}` : ''),
       cand.length ? h('details', {}, h('summary', {}, 'Show possible points'),
         h('ol', { class: 'candidates' }, cand.slice(0, 100).map((c) => h('li', {},
-          `${Object.entries(c.values).map(([k, v]) => `${k}=${v}`).join(' ')}: ${c.text}`,
+          raw(`${Object.entries(c.values).map(([k, v]) => `${k}=${v}`).join(' ')}: ${c.text}`),
           listed ? ` · ${formatDistance(inverse(listed, c.coordinate).distance)}` : '')))) : null));
     return;
   }
   if (r.invalid) {
     area.replaceChildren(h('div', { class: 'final-card final-card--pending' },
       h('span', { class: 'label' }, 'Final coordinate'),
-      h('p', { class: 'final-card__coord' }, r.raw),
+      h('p', { class: 'final-card__coord' }, raw(r.raw)),
       r.warnings.map((w) => h('p', { class: 'warning small' }, w))));
     return;
   }
@@ -495,7 +496,7 @@ function drawResult(area) {
     const d = inverse(listed, r.coordinate).distance;
     const far = d > 3219 && /Mystery/.test(current.type);
     notes.push(h('div', { class: 'final-card__note' }, icon(far ? ICONS.info : ICONS.check, { size: 16, strokeWidth: 2.2 }),
-      h('span', {}, `${formatDistance(d)} from the listed coordinates${far ? ' – a mystery final is normally within 2 miles (3.2 km), so check the values.' : '.'}`)));
+      h('span', {}, far ? tr('{d} from the listed coordinates – a mystery final is normally within 2 miles (3.2 km), so check the values.', { d: formatDistance(d) }) : tr('{d} from the listed coordinates.', { d: formatDistance(d) }))));
   }
   for (const w of r.warnings) notes.push(h('div', { class: 'final-card__note' }, icon(ICONS.info, { size: 16, strokeWidth: 2.2 }), h('span', { class: 'warning' }, w)));
   const saved = current.final === r.text;
@@ -503,7 +504,7 @@ function drawResult(area) {
     h('span', { class: 'label' }, 'Final coordinate'),
     h('p', { class: 'final-card__coord' }, r.text.replace(/ ([EW] )/, '\n$1')),
     notes,
-    r.steps.length ? h('details', {}, h('summary', {}, 'Show working'), h('ul', {}, r.steps.map((s) => h('li', {}, s)))) : null,
+    r.steps.length ? h('details', {}, h('summary', {}, 'Show working'), h('ul', {}, r.steps.map((s) => h('li', {}, raw(s))))) : null,
     h('div', { class: 'button-row' },
       h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(r.text, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
       h('a', { class: 'button button--small', href: `#/map?p=${r.coordinate.lat.toFixed(6)},${r.coordinate.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
@@ -530,9 +531,9 @@ function renderPhotos() {
     const url = p.blob ? URL.createObjectURL(p.blob) : '';
     if (url) photoUrls.push(url);
     return h('div', { class: 'photo' },
-      h('button', { type: 'button', class: 'photo__open', 'aria-label': `Show photo ${i + 1}`, onclick: () => openViewer(url, i + 1) }, h('img', { src: url, alt: '' })),
+      h('button', { type: 'button', class: 'photo__open', 'aria-label': tr('Show photo {n}', { n: i + 1 }), onclick: () => openViewer(url, i + 1) }, h('img', { src: url, alt: '' })),
       h('button', {
-        type: 'button', 'aria-label': `Delete photo ${i + 1}`,
+        type: 'button', 'aria-label': tr('Delete photo {n}', { n: i + 1 }),
         onclick: () => { current.photos = current.photos.filter((x) => x.id !== p.id); scheduleSave(); renderPhotos(); },
       }, icon(ICONS.trash, { size: 16 })));
   }));
@@ -544,8 +545,8 @@ function openViewer(url, n) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   const opener = document.activeElement;
   const closeBtn = h('button', { type: 'button', class: 'button viewer__close', onclick: close }, 'Close');
-  const overlay = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Photo ${n}`, onclick: (e) => { if (e.target === overlay) close(); } },
-    h('img', { src: url, alt: `Photo ${n}` }), closeBtn);
+  const overlay = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Photo {n}', { n }), onclick: (e) => { if (e.target === overlay) close(); } },
+    h('img', { src: url, alt: tr('Photo {n}', { n }) }), closeBtn);
   document.body.append(overlay);
   document.addEventListener('keydown', onKey);
   closeBtn.focus();

@@ -4,14 +4,16 @@ A pocket toolbox for solving geocaching multis and mysteries: paste anything and
 
 **Open the app:** https://badbagel47.github.io/gc-pocket-brain/
 
-Status: version 0.3. What works:
+Status: version 0.4. What works:
 
 - **Solve**: paste any clue; every simple method is tried at once and scored as English or Swedish. Answers stay hidden until you tap (with a "just a hint" option).
 - **Tools**: Caesar, ROT13/47, Atbash, Vigenère, letter frequency, A=1, ASCII, number bases, Roman numerals, digit sums, phone keypad, primes, number words, Morse, NATO, word value, and coordinate tools (convert incl. SWEREF 99 TM, RT90 and UTM, projection, distance and bearing, midpoint). Plus cheat sheets.
 - **My caches**: a folder per cache with a formula workspace – fill in values or paste your notes – that works out the final, warns about odd values and lists possible points when a value is missing. Notes, photos and a backup file.
 - **Imported caches**: import Pocket Query zips and list GPX files from geocaching.com (file picker, or share the file to the installed app on Android). Search and filter by type and status, read the description (shown safely, with text the owner hid marked), hint behind the spoiler guard, waypoints and logs, and start a folder with the listing text ready. A "solved" list marks your solved caches.
 - **Ask Claude** (optional): ask Claude for help with your own Claude API key. Shows what is sent and the cost first, answers as hints one step at a time, and checks the answer on your device when it can.
+- **Caching mode**: imported caches on the map by type and status, a cache's stages as a numbered route, navigation with arrow and distance (and the compass where the phone has one), found / did not find and a note per cache, and an overview of upcoming events.
 - **Map**: your finals and listed coordinates on OpenStreetMap.
+- **English or Swedish**: the whole app in either language (Settings → App language); it starts in the phone's language.
 
 See [docs/PROJECT.md](docs/PROJECT.md) for the full plan.
 

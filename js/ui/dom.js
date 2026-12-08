@@ -1,4 +1,16 @@
 // Small DOM helpers. All text goes in as text nodes, never as HTML.
+// Text given to h() as a plain string is the app's own English text and is
+// translated (F-026); wrap user data and results in raw() so it is shown as it is.
+
+import { t } from '../i18n.js';
+
+const RAW = Symbol('raw');
+const TRANSLATED_ATTRS = new Set(['placeholder', 'aria-label', 'title', 'alt']);
+
+/** Text that must never be translated (user data, decoded results, file content). */
+export function raw(text) {
+  return { [RAW]: String(text ?? '') };
+}
 
 /**
  * h('button', { class: 'button', onclick: fn, 'aria-label': 'x' }, 'Text', child)
@@ -14,6 +26,7 @@ export function h(tag, attrs = {}, ...children) {
     else if (key === 'dataset') Object.assign(el.dataset, value);
     else if (key === 'value') el.value = value;
     else if (key === 'checked') el.checked = Boolean(value);
+    else if (TRANSLATED_ATTRS.has(key) && typeof value === 'string') el.setAttribute(key, t(value));
     else el.setAttribute(key, value === true ? '' : String(value));
   }
   append(el, children);
@@ -23,7 +36,9 @@ export function h(tag, attrs = {}, ...children) {
 function append(el, children) {
   for (const child of children.flat(Infinity)) {
     if (child == null || child === false) continue;
-    el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    if (child instanceof Node) el.append(child);
+    else if (typeof child === 'object' && RAW in child) el.append(document.createTextNode(child[RAW]));
+    else el.append(document.createTextNode(typeof child === 'string' ? t(child) : String(child)));
   }
 }
 
@@ -65,6 +80,9 @@ export const ICONS = {
   camera: ['M4 8h3l2-3h6l2 3h3v11H4z', 'circle:12,13,3.5'],
   locate: ['circle:12,12,7', 'M12 2v3M12 19v3M2 12h3M19 12h3', 'circle:12,12,2'],
   link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+  arrow: ['M12 3l7 18-7-4-7 4z'],
+  up: ['M6 15l6-6 6 6'],
+  down: ['M6 9l6 6 6-6'],
 };
 
 /** Copy text and report through the given toast function. */

@@ -753,3 +753,51 @@ mark.mark-value { background: #CFE2C9; color: #1E2A22; border-radius: 2px; paddi
 
 /* Buttons that are labels for hidden file inputs show the keyboard focus ring too. */
 label.button:has(+ input[type="file"]:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- Caching mode (F-022, F-024) ---------- */
+.segmented--wrap { flex-wrap: wrap; }
+.segmented--wrap button { flex: 1 1 40%; }
+.wpt__move { display: flex; gap: 8px; margin-left: auto; }
+.wpt__move .icon-button { width: 44px; height: 44px; min-height: 44px; }
+.wpt__move .icon-button:disabled { opacity: 0.3; }
+.wpt--mine { border-style: dashed; }
+.wpt .link-button { margin-top: 6px; }
+.gc-add { margin-top: 12px; }
+.gc-add .field { margin-top: 10px; }
+.imp-events { margin: 12px 0 0; }
+.ev-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.event-card__when { font-weight: 600; color: var(--green); }
+.event-card--past { opacity: 0.75; }
+
+.nav-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 20px 16px; }
+.nav-dial {
+  position: relative; width: min(64vw, 260px); aspect-ratio: 1; border-radius: 50%;
+  border: 2px dashed var(--line); display: grid; place-items: center; margin-bottom: 8px;
+}
+.nav-dial__n { position: absolute; top: 6px; font: 600 13px var(--font-mono); color: var(--muted); }
+.nav-arrow { width: 62%; height: 62%; fill: var(--green); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; transition: transform 0.25s ease-out; }
+.nav-arrow.is-waiting { fill: var(--line); }
+@media (prefers-reduced-motion: reduce) { .nav-arrow { transition: none; } }
+.nav-distance { font: 700 40px/1.1 var(--font-mono); }
+.nav-status { font-weight: 600; color: var(--orange-text); min-height: 1.4em; }
+.nav-info { max-width: 36ch; }
+.nav-target { justify-content: center; align-items: center; margin-top: 12px; }
+
+.map-layers { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #1E2A22; }
+.dot--mystery { background: #2F6FB5; }
+.dot--multi { background: #C4621D; }
+.dot--trad { background: #2F5D3A; }
+.dot--event { background: #8A3FA0; }
+.dot--other { background: #545C4E; }
+.dot--found { background: #9AA39A; }
+.dot--dnf { background: #D9A21B; }
+.dot--solved { background: #FBF8F0; border-width: 3px; }
+.map-popup__links { display: flex; gap: 14px; margin-top: 6px; }
+.map-popup__links a { font-weight: 600; }
+.leaflet-marker-icon.route-pin { display: grid; place-items: center; border-radius: 50%; background: #FBF8F0; border: 2px solid #1E2A22; color: #1E2A22; font: 700 13px/1 var(--font-mono); box-shadow: 1px 1px 0 rgba(0,0,0,0.3); }
+.leaflet-marker-icon.route-pin--mine { border-style: dashed; }
+.leaflet-marker-icon.route-pin--other { background: #E4DED0; font-size: 11px; }
+.leaflet-marker-icon.route-pin--final { background: #2F5D3A; color: #FBF8F0; font-size: 15px; }

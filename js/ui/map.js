@@ -1,22 +1,45 @@
 // Map tab: OpenStreetMap via Leaflet, loaded only when the tab is first opened.
-// Shows cache finals and listed coordinates, a requested point, your position
-// on request, and the coordinate of any spot you tap.
+// Shows your folders' finals and listed coordinates, imported caches by type and
+// status (F-022), the route of one cache (#/map?gc=CODE), a requested point,
+// your position on request, and the coordinate of any spot you tap.
 
-import { listCaches } from '../lib/store.js';
+import { listCaches, listImported, getImported } from '../lib/store.js';
 import { parseCoordinate, formatDMM } from '../lib/coords.js';
-import { h, icon, ICONS, copyText } from './dom.js';
+import { isEventType } from '../lib/gpx.js';
+import { routeOf } from '../lib/route.js';
+import { h, icon, ICONS, copyText, raw } from './dom.js';
+import { t } from '../i18n.js';
+import { statusOf, navHref } from './imported.js';
 
 const UPPSALA = [59.8586, 17.6389];
+const INK = '#1E2A22';
+const COLORS = { Mystery: '#2F6FB5', Multi: '#C4621D', Traditional: '#2F5D3A', event: '#8A3FA0', other: '#545C4E', found: '#9AA39A', dnf: '#D9A21B' };
+const STATUS_TEXT = { none: 'Not started', 'in-progress': 'In progress', solved: 'Solved', found: 'Found', dnf: 'Did not find' };
 let map = null;
-let layer = null;
+let layer = null; // folders, requested point, your position
+let importedLayer = null;
+let routeLayer = null;
 let loading = null;
 let toast = () => {};
 let meMarker = null;
+let bounds = [];
+let drawSeq = 0;
+const view = { showImported: true, hideFound: false };
 
 export function initMap(opts) {
   toast = opts.toast;
   document.getElementById('map-locate').addEventListener('click', locate);
   window.addEventListener('online', () => { document.getElementById('map-offline').hidden = true; });
+  const showImported = document.getElementById('map-show-imported');
+  const hideFound = document.getElementById('map-hide-found');
+  const redraw = async () => {
+    if (!window.L || !map) return;
+    bounds = [];
+    await drawCaches(window.L, await drawImported(window.L));
+    if (meMarker) meMarker.addTo(layer);
+  };
+  showImported.addEventListener('change', () => { view.showImported = showImported.checked; redraw(); });
+  hideFound.addEventListener('change', () => { view.hideFound = hideFound.checked; redraw(); });
 }
 
 function loadLeaflet() {
@@ -43,7 +66,7 @@ function loadLeaflet() {
   return loading;
 }
 
-/** Show the map; params may hold p=lat,lon to centre on a point. */
+/** Show the map; params may hold p=lat,lon (a point) and gc=CODE (one imported cache and its route). */
 export async function showMap(params) {
   const offline = !navigator.onLine;
   document.getElementById('map-offline').hidden = !offline;
@@ -55,60 +78,158 @@ export async function showMap(params) {
     return;
   }
   if (!map) {
-    map = L.map('map', { zoomControl: true, attributionControl: true }).setView(UPPSALA, 12);
+    // Canvas markers keep a map with a thousand caches smooth on a phone.
+    map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(UPPSALA, 12);
+    L.control.zoom({ zoomInTitle: t('Zoom in'), zoomOutTitle: t('Zoom out') }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: t('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
     }).addTo(map);
+    importedLayer = L.layerGroup().addTo(map);
     layer = L.layerGroup().addTo(map);
+    routeLayer = L.layerGroup().addTo(map);
     map.on('click', (e) => showReadout({ lat: e.latlng.lat, lon: e.latlng.lng }));
   }
   // The tab was hidden while the map was created: let it measure itself again.
   setTimeout(() => map.invalidateSize(), 50);
-  await drawCaches(L);
+  bounds = [];
+  const importedCodes = await drawImported(L);
+  await drawCaches(L, importedCodes);
 
+  routeLayer.clearLayers();
+  const code = (params.get('gc') || '').toUpperCase();
   const p = params.get('p');
+  let placed = false;
+  if (code) placed = await drawRoute(L, code, !p);
+
   if (p) {
     const point = parseCoordinate(p);
     if (point) {
-      L.circleMarker([point.lat, point.lon], { radius: 9, color: '#1E2A22', weight: 2, fillColor: '#C4621D', fillOpacity: 1 })
+      L.circleMarker([point.lat, point.lon], { radius: 9, color: INK, weight: 2, fillColor: '#C4621D', fillOpacity: 1 })
         .bindPopup(formatDMM(point)).addTo(layer).openPopup();
       map.setView([point.lat, point.lon], Math.max(map.getZoom(), 16), { animate: false });
       showReadout(point);
+      placed = true;
     }
   }
+  // The first time, show all caches.
+  if (!placed && !map._pbFitted && bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15, animate: false });
+  map._pbFitted = true;
+  if (meMarker) meMarker.addTo(layer);
 }
 
-async function drawCaches(L) {
-  layer.clearLayers();
-  const caches = await listCaches();
-  const bounds = [];
+function typeColor(type) {
+  if (COLORS[type]) return COLORS[type];
+  return isEventType(type) ? COLORS.event : COLORS.other;
+}
+
+/** Imported caches as dots: colour by type, grey when found, yellow when not found, a thick ring when solved. */
+async function drawImported(L) {
+  const seq = ++drawSeq;
+  const [caches, folders] = await Promise.all([listImported(), listCaches()]);
+  if (seq !== drawSeq) return new Set(); // a newer draw has started
+  importedLayer.clearLayers();
+  const folderByCode = new Map(folders.filter((f) => f.code).map((f) => [f.code, f]));
+  document.getElementById('map-layers').hidden = !caches.length;
+  document.getElementById('map-legend').hidden = !caches.length;
+  // Folders of imported caches are drawn here; with the layer hidden they are drawn as folders.
+  if (!view.showImported) return new Set();
+  const codes = new Set(caches.map((c) => c.code));
   for (const c of caches) {
+    const folder = folderByCode.get(c.code) || null;
+    const status = statusOf(c, folder);
+    if (view.hideFound && status === 'found') continue;
+    const route = routeOf(c, { folderFinal: folder?.final || '' });
+    const at = route.final || route.listed;
+    if (!at) continue;
+    const solved = Boolean(route.final) && status !== 'found';
+    const fill = status === 'found' ? COLORS.found : status === 'dnf' ? COLORS.dnf : typeColor(c.type);
+    const popup = () => h('div', { class: 'map-popup' },
+      h('strong', {}, raw(c.name)), h('br'),
+      h('span', { class: 'muted small' }, raw([c.code, c.type, c.difficulty ? `D${c.difficulty}/T${c.terrain ?? '?'}` : ''].filter(Boolean).join(' · '))), h('br'),
+      h('span', { class: 'small' }, STATUS_TEXT[status]),
+      h('div', { class: 'map-popup__links' },
+        h('a', { href: `#/gc/${encodeURIComponent(c.code)}` }, 'Open'),
+        h('a', { href: navHref(at, c.name, `#/map?gc=${encodeURIComponent(c.code)}`) }, 'Navigate'),
+        c.waypoints?.length || route.final ? h('a', { href: `#/map?gc=${encodeURIComponent(c.code)}` }, 'Show route') : null));
+    L.circleMarker([at.lat, at.lon], {
+      radius: solved ? 8 : 6,
+      color: INK,
+      weight: solved ? 3 : 1.5,
+      fillColor: fill,
+      fillOpacity: status === 'found' ? 0.75 : 1,
+    }).bindPopup(popup).addTo(importedLayer);
+    if (route.final && route.listed && status !== 'found') {
+      L.polyline([[route.listed.lat, route.listed.lon], [route.final.lat, route.final.lon]], { color: fill, weight: 2, dashArray: '6 6', interactive: false }).addTo(importedLayer);
+    }
+    bounds.push([at.lat, at.lon]);
+  }
+  return codes;
+}
+
+/** One cache's route: numbered stages joined by a line, other waypoints, the listed position and the final. */
+async function drawRoute(L, code, fit) {
+  const cache = await getImported(code);
+  if (!cache) return false;
+  const folder = (await listCaches()).find((f) => f.code === code);
+  const route = routeOf(cache, { folderFinal: folder?.final || '' });
+  const back = `#/map?gc=${encodeURIComponent(code)}`;
+  const pts = [];
+  const pin = (point, label, cls, title) => L.marker([point.lat, point.lon], {
+    icon: L.divIcon({ className: `route-pin ${cls}`, html: `<span>${label}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }),
+    title,
+    keyboard: true,
+  }).bindPopup(() => h('div', { class: 'map-popup' }, h('strong', {}, raw(title)), h('br'),
+    h('span', { class: 'mono small' }, raw(formatDMM(point))),
+    h('div', { class: 'map-popup__links' }, h('a', { href: navHref(point, title, back) }, 'Navigate')))).addTo(routeLayer);
+  const line = [];
+  if (route.listed && !cache.user?.corrected) line.push(route.listed);
+  for (const w of route.stages) {
+    pin(w, String(w.number), w.source === 'extra' ? 'route-pin--mine' : '', `${w.number}. ${w.name}`);
+    line.push(w);
+    pts.push(w);
+  }
+  for (const w of route.others) { pin(w, 'P', 'route-pin--other', w.name); pts.push(w); }
+  if (route.final) {
+    pin(route.final, '★', 'route-pin--final', `${t('Final')}: ${cache.name}`);
+    line.push(route.final);
+    pts.push(route.final);
+    if (route.listed) {
+      L.polyline([[route.listed.lat, route.listed.lon], [route.final.lat, route.final.lon]], { color: INK, weight: 2, dashArray: '4 8', interactive: false }).addTo(routeLayer);
+    }
+  }
+  if (route.listed) pts.push(route.listed);
+  if (line.length > 1) L.polyline(line.map((p) => [p.lat, p.lon]), { color: '#C4621D', weight: 3, interactive: false }).addTo(routeLayer);
+  if (fit && pts.length) {
+    map.fitBounds(pts.map((p) => [p.lat, p.lon]), { padding: [40, 40], maxZoom: 17, animate: false });
+    return true;
+  }
+  return false;
+}
+
+async function drawCaches(L, importedCodes = new Set()) {
+  const caches = await listCaches();
+  layer.clearLayers();
+  for (const c of caches) {
+    // A folder for an imported cache is drawn together with the imported cache.
+    if (c.code && importedCodes.has(c.code)) continue;
     const final = parseCoordinate(c.final);
     const listed = parseCoordinate(c.listed);
     const title = c.name || c.code || 'Cache';
     const link = `#/caches/${encodeURIComponent(c.id)}`;
-    const popup = () => {
-      const el = h('div', {}, h('strong', {}, title), h('br'), h('a', { href: link }, 'Open folder'));
-      return el;
-    };
+    const popup = () => h('div', {}, h('strong', {}, raw(title)), h('br'), h('a', { href: link }, 'Open folder'));
     if (listed) {
       L.circleMarker([listed.lat, listed.lon], { radius: 6, color: '#545C4E', weight: 2, fillColor: '#FBF8F0', fillOpacity: 1, dashArray: final ? '3' : null })
         .bindPopup(popup).addTo(layer);
       bounds.push([listed.lat, listed.lon]);
     }
     if (final) {
-      L.circleMarker([final.lat, final.lon], { radius: 8, color: '#1E2A22', weight: 2, fillColor: '#2F5D3A', fillOpacity: 1 })
+      L.circleMarker([final.lat, final.lon], { radius: 8, color: INK, weight: 2, fillColor: '#2F5D3A', fillOpacity: 1 })
         .bindPopup(popup).addTo(layer);
       bounds.push([final.lat, final.lon]);
       if (listed) L.polyline([[listed.lat, listed.lon], [final.lat, final.lon]], { color: '#2F5D3A', weight: 2, dashArray: '6 6' }).addTo(layer);
     }
   }
-  if (bounds.length && !map._pbFitted) {
-    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15, animate: false });
-    map._pbFitted = true;
-  }
-  if (meMarker) meMarker.addTo(layer);
 }
 
 function showReadout(point) {
@@ -116,7 +237,7 @@ function showReadout(point) {
   const text = formatDMM(point);
   box.hidden = false;
   box.replaceChildren(
-    h('span', { class: 'map-readout__coord' }, text),
+    h('span', { class: 'map-readout__coord' }, raw(text)),
     h('span', { class: 'button-row', style: 'margin:0' },
       h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(text, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
       h('a', { class: 'button button--small', href: `#/tools/projection?from=${encodeURIComponent(text)}` }, 'Project from here')),
@@ -131,7 +252,7 @@ function locate() {
     if (!map || !window.L) return;
     if (meMarker) meMarker.remove();
     meMarker = window.L.circleMarker([lat, lon], { radius: 8, color: '#FFFFFF', weight: 3, fillColor: '#2563EB', fillOpacity: 1 })
-      .bindPopup(`You are here (±${Math.round(accuracy)} m)`).addTo(layer);
+      .bindPopup(t('You are here (±{m} m)', { m: Math.round(accuracy) })).addTo(layer);
     map.setView([lat, lon], Math.max(map.getZoom(), 16));
     showReadout({ lat, lon });
   }, (err) => {

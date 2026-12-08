@@ -2,7 +2,7 @@
 
 A catch-all web app for solving geocaching multis and mysteries. Built mainly for the owner, but open to any geocacher who finds it.
 
-Status (2026-12-07): version 0.3.0 – auto-solver, v1 tools, cache folders with the formula workspace, coordinates and map, GPX import (F-018) and Ask Claude (F-021). Caching mode (map of imported caches, navigation, events) and more tools come next. Work is tracked in [BACKLOG.md](../BACKLOG.md).
+Status (2026-12-08): version 0.4.0 – auto-solver, v1 tools, cache folders with the formula workspace, coordinates and map, GPX import, Ask Claude, caching mode (map of imported caches, routes, navigation, field notes), events overview, and the whole app in English or Swedish. More tools come next. Work is tracked in [BACKLOG.md](../BACKLOG.md).
 
 ## 1. Goals and principles
 
@@ -75,7 +75,8 @@ With imported Pocket Query files (F-018) the app also works as a simple offline 
 - **Navigate** to a cache, a waypoint or a final: arrow and distance with GPS and compass (shares F-012).
 - **Status** found / did not find / note, kept on the device; exported later as field notes for logging (F-019).
 - **Limits**: data is only as fresh as the last Pocket Query (archived or moved caches may still show); no live search; logging only via field notes on geocaching.com; navigation needs the screen on (a web app cannot track position in the background).
-- **Offline maps** (F-023): the standard OpenStreetMap tile servers do not allow saving areas for offline use, so offline maps need another source (see BACKLOG.md).
+- **Offline maps** (F-023, parked): the standard OpenStreetMap tile servers do not allow saving areas for offline use, so the map is streamed for now. Thunderforest with the user's own key is the proposal for later (see BACKLOG.md).
+- **Events** (F-024): upcoming events from the imported files, past ones on request.
 
 ## 6. Tool catalogue
 
@@ -172,7 +173,7 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [ ] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)
 - [ ] v3 QR code generator (GT)
 - [ ] v3 Log sheet generator (GT)
-- [ ] v2 Events overview from imported files: upcoming events, past events on request (GT has an event calendar)
+- [x] v2 Events overview from imported files: upcoming events, past events on request (GT has an event calendar)
 - Not planned: track builder (GT) – not a solving tool.
 
 ## 7. Versions

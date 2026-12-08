@@ -1,19 +1,22 @@
 // Pocket Brain – app shell: routing, settings, tools overview, install and offline support.
 
 import { getSettings, updateSettings, reloadSettings } from './settings.js';
+import { t, getLang, translateDom } from './i18n.js';
 import { initSolve } from './ui/solve.js';
 import { initTools, showTool } from './ui/tools.js';
 import { initCaches, renderList, showCache, flushCache, leaveCache } from './ui/caches.js';
 import { initMap, showMap } from './ui/map.js';
 import { initImported, renderImported, showImported, importFiles } from './ui/imported.js';
 import { initAsk, openAsk } from './ui/ask.js';
+import { initNav, showNav, stopNav } from './ui/nav.js';
+import { initEvents, renderEvents } from './ui/events.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.3.1';
+export const APP_VERSION = '0.4.0';
 
-const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'more'];
+const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.
-const PARENT = { tool: 'tools', cache: 'caches', imported: 'caches', gc: 'caches' };
+const PARENT = { tool: 'tools', cache: 'caches', imported: 'caches', gc: 'caches', events: 'caches', nav: 'map' };
 const DEFAULT_ROUTE = 'solve';
 
 const TITLES = {
@@ -25,6 +28,8 @@ const TITLES = {
   cache: 'Cache',
   imported: 'Imported caches',
   gc: 'Cache',
+  events: 'Events',
+  nav: 'Navigate',
   more: 'Settings',
 };
 
@@ -43,9 +48,9 @@ function showToast(message, { actionLabel = '', onAction = null, duration = 5000
   const toast = $('#toast');
   const text = $('#toast-text');
   const action = $('#toast-action');
-  text.textContent = message;
+  text.textContent = t(message);
   action.hidden = !actionLabel;
-  action.textContent = actionLabel;
+  action.textContent = t(actionLabel);
   action.onclick = onAction;
   toast.classList.add('is-visible');
   clearTimeout(toastTimer);
@@ -60,7 +65,7 @@ function showToast(message, { actionLabel = '', onAction = null, duration = 5000
 const toast = (message) => showToast(message);
 
 function comingSoon(what) {
-  showToast(`${what}: coming soon`);
+  showToast(t('{what}: coming soon', { what: t(what) }));
 }
 
 // ---------- Routing ----------
@@ -88,6 +93,9 @@ async function showRoute({ focus = false } = {}) {
   let { route, id, params } = parseHash();
   try {
     if (route !== 'cache') await leaveCache();
+    if (route !== 'nav') stopNav();
+    if (route === 'nav' && !showNav(params)) { route = 'map'; }
+    if (route === 'events') await renderEvents();
     if (route === 'tool' && !showTool(id, params)) { route = 'tools'; }
     if (route === 'cache' && !(await showCache(id))) { toast('That cache folder was not found'); route = 'caches'; }
     if (route === 'gc' && !(await showImported(id))) { toast('That cache is not imported'); route = 'imported'; }
@@ -107,7 +115,7 @@ async function showRoute({ focus = false } = {}) {
     else link.removeAttribute('aria-current');
   }
   const heading = $(`#view-${route} h1`);
-  const title = ['tool', 'cache', 'gc'].includes(route) ? heading.textContent : TITLES[route];
+  const title = ['tool', 'cache', 'gc', 'nav'].includes(route) ? heading.textContent : t(TITLES[route]);
   for (const link of $$('[data-switch]')) {
     if (link.dataset.switch === route) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
@@ -180,11 +188,12 @@ function renderSettings(settings) {
   applyTheme(settings.theme);
 
   const langs = settings.languages.map((l) => l.toUpperCase()).join(' + ');
-  const names = settings.languages.map((l) => (l === 'en' ? 'English' : 'Swedish')).join(' and ');
+  const names = settings.languages.map((l) => t(l === 'en' ? 'English' : 'Swedish')).join(t(' and '));
   const chip = $('#lang-chip');
   chip.textContent = langs;
-  chip.setAttribute('aria-label', `Decode languages: ${names}. Change in settings.`);
-  $('#spoiler-state').textContent = settings.spoilerGuard ? 'Spoiler guard on' : 'Spoiler guard off';
+  chip.setAttribute('aria-label', t('Decode languages: {names}. Change in settings.', { names }));
+  $('#spoiler-state').textContent = t(settings.spoilerGuard ? 'Spoiler guard on' : 'Spoiler guard off');
+  $('#set-ui-lang').value = settings.uiLang;
   document.dispatchEvent(new CustomEvent('settingschange'));
 }
 
@@ -215,6 +224,14 @@ function initSettings() {
 
   theme.addEventListener('change', () => {
     renderSettings(updateSettings({ theme: theme.value }));
+  });
+
+  // The app language is set when the app starts, so a change reloads the page.
+  const uiLang = $('#set-ui-lang');
+  uiLang.addEventListener('change', () => {
+    updateSettings({ uiLang: uiLang.value });
+    flushCache();
+    window.location.reload();
   });
 
   // Settings changed in another open tab.
@@ -252,7 +269,7 @@ function initInstall() {
 
   // iPhone and iPad never offer an install prompt: explain the manual way.
   if (isIOS()) {
-    hint.textContent = 'Tap Share, then Add to Home Screen.';
+    hint.textContent = t('Tap Share, then Add to Home Screen.');
     button.hidden = true;
     row.hidden = false;
   }
@@ -305,6 +322,8 @@ function registerServiceWorker() {
 
 // ---------- Start ----------
 
+document.documentElement.lang = getLang();
+translateDom(document.body);
 $('#app-version').textContent = APP_VERSION;
 initSettings();
 initSolve({ toast: showToast });
@@ -312,6 +331,8 @@ initTools({ toast: showToast });
 initCaches({ toast: showToast });
 initImported({ toast: showToast, askClaude: openAsk });
 initAsk({ toast: showToast });
+initNav({ toast: showToast });
+initEvents({ toast: showToast });
 window.addEventListener('pb-db-blocked', () => showToast('Close other Pocket Brain tabs or windows to finish the update.', { duration: 0 }));
 $('#solve-ask').addEventListener('click', () => openAsk({ text: $('#clue').value }));
 initMap({ toast: showToast });

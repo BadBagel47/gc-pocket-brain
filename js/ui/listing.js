@@ -6,6 +6,8 @@
 // Text the owner hid (white on white, display:none, tiny font) and HTML
 // comments are kept and marked, since mystery puzzles often hide clues there.
 
+import { t } from '../i18n.js';
+
 const DROP = new Set(['script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'form', 'input', 'button', 'select', 'textarea', 'option',
   'noscript', 'template', 'svg', 'math', 'link', 'meta', 'head', 'title', 'audio', 'video', 'source', 'track', 'canvas', 'map', 'area', 'base', 'applet', 'dialog', 'portal']);
 
@@ -93,7 +95,7 @@ export function renderListing(text, isHtml, { guard = true } = {}) {
         a.href = url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer nofollow';
-        a.textContent = alt ? `Picture: ${alt}` : `Picture ${result.images.length}`;
+        a.textContent = alt ? t('Picture: {alt}', { alt }) : t('Picture {n}', { n: result.images.length });
         dest.append(a);
         continue;
       }
@@ -104,11 +106,11 @@ export function renderListing(text, isHtml, { guard = true } = {}) {
         result.hiddenCount += 1;
         const span = document.createElement('span');
         span.className = guard ? 'listing__hidden is-guarded' : 'listing__hidden';
-        span.title = 'Hidden in the listing';
+        span.title = t('Hidden in the listing');
         if (guard) {
           span.tabIndex = 0;
           span.setAttribute('role', 'button');
-          span.setAttribute('aria-label', 'Text the owner hid. Tap to show.');
+          span.setAttribute('aria-label', t('Text the owner hid. Tap to show.'));
           const show = () => {
             span.classList.remove('is-guarded');
             span.removeAttribute('role');

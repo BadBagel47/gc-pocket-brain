@@ -5,6 +5,7 @@
 // Inside an expression, * × · x and : / are multiply and divide.
 
 import { parseCoordinate, formatDMM } from './coords.js';
+import { t, t as tr } from '../i18n.js';
 
 // ---------- Expression evaluation (no eval) ----------
 
@@ -62,7 +63,7 @@ export function evaluate(expr, values = {}) {
     if (tok.t === 'num') return tok.v;
     if (tok.t === 'var') {
       if (!(tok.v in values) || values[tok.v] === '' || values[tok.v] == null) {
-        const err = new Error(`${tok.v} has no value`); err.missing = tok.v; throw err;
+        const err = new Error(t('{v} has no value', { v: tok.v })); err.missing = tok.v; throw err;
       }
       return Number(values[tok.v]);
     }
@@ -187,20 +188,20 @@ function fillTemplate(template, values) {
     if (tok.t === 'lit') { text += tok.v; continue; }
     if (tok.t === 'var') {
       if (!(tok.v in values) || values[tok.v] === '' || values[tok.v] == null) {
-        const err = new Error(`${tok.v} has no value`); err.missing = tok.v; throw err;
+        const err = new Error(t('{v} has no value', { v: tok.v })); err.missing = tok.v; throw err;
       }
       const v = String(values[tok.v]);
       text += v;
-      if (v.length > 1) warnings.push(`${tok.v} = ${v} gives ${v.length} digits where a letter stands for one digit.`);
+      if (v.length > 1) warnings.push(t('{v} = {value} gives {n} digits where a letter stands for one digit.', { v: tok.v, value: v, n: v.length }));
       continue;
     }
     const value = evaluate(tok.v, values);
     const vars = variablesIn(tok.raw);
     const filled = tok.v.replace(/[a-zåäö]/gi, (ch) => (vars.includes(ch.toUpperCase()) && !/^x$/.test(ch) ? String(values[ch.toUpperCase()]) : ch));
     let shown = Number.isInteger(value) ? String(value) : String(Math.round(value * 1000) / 1000);
-    if (!Number.isInteger(value)) warnings.push(`${tok.raw} = ${shown} is not a whole number.`);
-    if (value < 0) warnings.push(`${tok.raw} = ${shown} is negative.`);
-    if (Number.isInteger(value) && Math.abs(value) >= 10) warnings.push(`${tok.raw} = ${shown} gives two or more digits – check that this is what the formula wants.`);
+    if (!Number.isInteger(value)) warnings.push(t('{expr} = {value} is not a whole number.', { expr: tok.raw, value: shown }));
+    if (value < 0) warnings.push(t('{expr} = {value} is negative.', { expr: tok.raw, value: shown }));
+    if (Number.isInteger(value) && Math.abs(value) >= 10) warnings.push(t('{expr} = {value} gives two or more digits – check that this is what the formula wants.', { expr: tok.raw, value: shown }));
     if (!Number.isInteger(value)) shown = String(Math.round(value));
     steps.push(`${tok.raw} = ${filled.replace(/\s+/g, '')}${filled.replace(/\s+/g, '') === shown ? '' : ` = ${shown}`}`);
     text += shown;
@@ -273,7 +274,7 @@ function checkShape(latText, lonText) {
   for (const t of [latText, lonText]) {
     const m = t.trim().match(/(\d+)[.,](\d+)$/);
     if (m && m[2].length !== 3) {
-      return `"${t.trim()}" does not have 3 decimals in the minutes – check the formula and the values.`;
+      return tr('"{text}" does not have 3 decimals in the minutes – check the formula and the values.', { text: t.trim() });
     }
   }
   return null;

@@ -111,6 +111,20 @@ CLAUDE_ANSWER = {
 }
 
 
+def wait_until(fn, seconds=3):
+    """Poll a condition (the app's Content Security Policy blocks wait_for_function with text)."""
+    import time
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if fn():
+                return True
+        except Exception:
+            pass
+        time.sleep(0.1)
+    return False
+
+
 def check(cond, msg):
     if not cond:
         raise AssertionError(msg)
@@ -146,7 +160,8 @@ def run():
         browser = launch(p)
 
         print("Phone (390x844)")
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, accept_downloads=True)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, accept_downloads=True,
+                                  geolocation={"latitude": 59.8580, "longitude": 17.6380, "accuracy": 6}, permissions=["geolocation"])
         stub_tiles(ctx)
         page = ctx.new_page()
         page.on("console", lambda m: m.type == "error" and not state["offline"] and errors.append(m.text))
@@ -256,7 +271,7 @@ def run():
         check(page.locator("#gc-desc a[href^='javascript']").count() == 0 and page.locator("#gc-desc a[href='https://example.org/']").count() == 1, "only safe links are kept")
         check(page.locator(".listing__img").count() == 1, "a picture becomes a link")
         check(page.locator(".listing__hidden.is-guarded").count() == 1, "text the owner hid is found and blurred")
-        check("count the steps" in page.locator(".gc-details").text_content(), "comments in the page source are listed")
+        check("count the steps" in page.locator(".gc-details").first.text_content(), "comments in the page source are listed")
         check(page.locator(".hint-box").count() == 0, "the hint is hidden behind the spoiler guard")
         page.get_by_role("button", name="Show the hint").click()
         check(page.locator(".hint-box").inner_text() == "Look under the bench", "the hint shows after a tap")
@@ -331,6 +346,67 @@ def run():
         page.click("#claude-remove")
         check("No key saved" in page.locator("#claude-key-state").inner_text(), "the key can be removed")
         page.unroute("https://api.anthropic.com/**")
+
+        # Caching mode (F-022, F-024): events, waypoint order, own waypoints, status, route on the map, navigation
+        page.goto(url + "#/imported")
+        page.wait_for_selector("#view-imported", state="visible")
+        check(page.locator("#imp-events-link").is_visible(), "the import page links to the events")
+        page.click("#imp-events-link")
+        page.wait_for_selector("#view-events", state="visible")
+        check("No upcoming events" in page.locator("#ev-list").inner_text(), "an old event is not shown as upcoming")
+        page.check("#ev-past")
+        page.wait_for_selector("#ev-list .event-card", timeout=3000)
+        check("Smoke event" in page.locator("#ev-list").inner_text(), "past events show on request")
+        page.goto(url + "#/gc/GCTEST2")
+        page.wait_for_selector("#view-gc", state="visible")
+        page.locator('[data-key="down-S1TEST2"]').click()
+        wait_until(lambda: page.locator(".wpt__prefix").first.inner_text().strip() == "S2")
+        check([t.strip() for t in page.locator(".wpt__prefix").all_inner_texts()] == ["S2", "S1"], "waypoints can be put in another order")
+        page.locator(".gc-add summary").click()
+        page.fill("#gc-add-name", "My stage")
+        page.fill("#gc-add-coord", "N 59° 51.900 E 017° 38.600")
+        page.locator(".gc-add").get_by_role("button", name="Add", exact=True).click()
+        page.wait_for_selector(".wpt--mine", timeout=3000)
+        check("My stage" in page.locator(".wpt--mine").inner_text(), "a waypoint can be added by hand")
+        page.locator('#gc-page [data-status="dnf"]').click()
+        page.wait_for_selector('#gc-page [data-status="dnf"][aria-pressed="true"]', timeout=3000)
+        page.fill("#gc-note", "Looked under every bench")
+        page.locator("#gc-note").blur()
+        page.wait_for_timeout(300)
+        page.reload(); page.wait_for_selector("#gc-note")
+        check(page.locator("#gc-note").input_value() == "Looked under every bench", "the field note is kept")
+        page.goto(url + "#/map?gc=GCTEST2")
+        page.wait_for_selector("#map.leaflet-container", timeout=10000)
+        page.wait_for_timeout(500)
+        check(page.locator(".route-pin").count() == 3, "the route shows the stages and your own waypoint")
+        check(page.locator("#map-legend").is_visible(), "the map explains its colours")
+        page.screenshot(path=str(OUT / "phone-map-route.png"))
+        page.goto(url + "#/nav?to=59.8600,17.6400&name=Smoke%20multi&back=%23%2Fgc%2FGCTEST2")
+        page.wait_for_selector("#view-nav", state="visible")
+        wait_until(lambda: page.locator("#nav-distance").inner_text().strip() != "–", seconds=8)
+        check(page.locator("#nav-name").inner_text() == "Smoke multi", "navigation shows the destination")
+        check(" m" in page.locator("#nav-distance").inner_text(), "navigation shows the distance")
+        check(page.locator("#nav-back").get_attribute("href") == "#/gc/GCTEST2", "navigation goes back to the cache")
+        page.screenshot(path=str(OUT / "phone-nav.png"))
+
+        # App language (F-026): Swedish after a reload, then back to the phone's language
+        page.goto(url + "#/more")
+        page.wait_for_selector("#view-more", state="visible")
+        with page.expect_navigation():
+            page.select_option("#set-ui-lang", "sv")
+        page.wait_for_selector("#view-more", state="visible")
+        check(page.evaluate("document.documentElement.lang") == "sv", "the app switches to Swedish")
+        check(page.locator('.navlink[data-route="solve"]').inner_text().strip() == "Lös", "the menu is in Swedish")
+        check(page.locator("#h-more").inner_text() == "Inställningar", "headings are in Swedish")
+        page.goto(url + "#/gc/GCTEST1")
+        page.wait_for_selector("#view-gc", state="visible")
+        check("Beskrivning" in page.locator("#gc-page").inner_text() and "TSFVH HPJZC BKNG" in page.locator("#gc-page").inner_text(), "pages are translated, cache text is not")
+        page.screenshot(path=str(OUT / "phone-gc-swedish.png"))
+        page.goto(url + "#/more")
+        with page.expect_navigation():
+            page.select_option("#set-ui-lang", "auto")
+        page.wait_for_selector("#view-more", state="visible")
+        check(page.evaluate("document.documentElement.lang") == "en", "back to the phone's language (English here)")
 
         # Map: loads the map library and shows a point
         page.goto(url + "#/map?p=59.863117,17.636067")
