@@ -347,7 +347,7 @@ export const TOOLS = [
     },
   },
   {
-    id: 'constants', group: 'numbers', title: 'Digits of π, e, φ, γ', keywords: 'pi e phi golden ratio euler mascheroni gamma digits decimals constant',
+    id: 'constants', chainInput: 'find', group: 'numbers', title: 'Digits of π, e, φ, γ', keywords: 'pi e phi golden ratio euler mascheroni gamma digits decimals constant',
     desc: 'The first 1000 decimals of π, e, the golden ratio φ and Euler\'s γ, worked out on the device. Position 1 is the first digit after the decimal point (π: 3.14159…, so position 1 is 1). Look up a position, or search for a digit sequence.',
     inputs: [{ id: 'constant', label: 'Constant', type: 'select', options: [['pi', 'π (pi)'], ['e', 'e (Euler\'s number)'], ['phi', 'φ (golden ratio)'], ['gamma', 'γ (Euler–Mascheroni)']], default: 'pi' },
       { id: 'position', label: 'Digit at position', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 100' },

@@ -75,7 +75,10 @@ export function renderListing(text, isHtml, { guard = true } = {}) {
   // Rename event handler attributes (onerror=…) inside tags before parsing (B-002). They
   // never ran (the Content Security Policy blocks them and walk() drops every attribute it
   // does not know), but Chrome reports each one as a blocked script while parsing.
-  const defused = text.replace(/<[a-z][^>]*>/gi, (tag) => tag.replace(/(\s|\/)on([a-z]+\s*=)/gi, '$1data-pb-on$2'));
+  // Comments and quoted attribute values are left alone (they can hold clues such as
+  // "one = 4"); [^<>] keeps the scan linear on broken input.
+  const defused = text.replace(/<!--[\s\S]*?-->|<[a-z][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/gi, (tag) => (tag.startsWith('<!--') ? tag
+    : tag.replace(/("[^"]*"|'[^']*')|(\s)on([a-z]+\s*=)/gi, (m, quoted, space, rest) => quoted || `${space}data-pb-on${rest}`)));
   const doc = new DOMParser().parseFromString(`<!doctype html><body>${defused}`, 'text/html');
   const walk = (src, dest, hidden) => {
     for (const node of src.childNodes) {

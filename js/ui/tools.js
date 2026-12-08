@@ -86,8 +86,10 @@ export function showTool(id, params) {
   const group = GROUPS.find((g) => g.id === tool.group);
   document.getElementById('h-tool').textContent = t(tool.title);
   // A result sent here from another tool (F-011): the back button returns to that tool.
-  const from = params.get('from') || '';
-  const fromTool = /^#\/tools\/[\w-]+/.test(from) ? findTool(decodeURIComponent(from.slice(8).split('?')[0])) : null;
+  // The parameter is "_from" because "from" is a real input of some tools.
+  const from = params.get(FROM) || '';
+  const fromId = from.match(/^#\/tools\/([\w-]+)(?:\?|$)/);
+  const fromTool = fromId ? findTool(fromId[1]) : null;
   const back = document.getElementById('tool-back');
   back.href = fromTool ? from : '#/tools';
   back.setAttribute('aria-label', fromTool ? t('Back to {tool}', { tool: t(fromTool.title) }) : t('Back to tools'));
@@ -181,6 +183,7 @@ function renderOutput(result, chain = null) {
 // ---------- Chains (F-011): send a result into the next tool ----------
 
 const MAX_FROM = 2000; // longer back links (long chains of long texts) are dropped
+export const FROM = '_from'; // URL parameter with the previous tool; no tool input may use it
 
 /** The values a result offers to send on: [{ label, value }]. */
 export function chainValues(result) {
@@ -191,14 +194,22 @@ export function chainValues(result) {
   };
   if (result.text !== undefined) add(t('Result'), result.text);
   for (const [k, v] of result.rows || []) add(t(k), v);
-  // Tables: the last column holds the answer (e.g. the text for each Caesar shift).
-  for (const row of result.table?.rows || []) add(row.slice(0, -1).join(' · '), row[row.length - 1]);
-  return out.slice(0, 60);
+  // Tables: every cell can be sent, the answer columns first (e.g. the text for each
+  // Caesar shift, both Fibonacci and Lucas numbers), then the first column.
+  const table = result.table;
+  if (table) {
+    const cols = table.head.map((_, i) => i);
+    for (const i of [...cols.slice(1), 0]) {
+      for (const row of table.rows) add(i === 0 ? t(table.head[0]) : `${t(table.head[i])} (${row[0]})`, row[i]);
+    }
+  }
+  return out.slice(0, 80);
 }
 
-/** The input a sent value goes into: the tool's first text field. */
+/** The input a sent value goes into: the tool's chainInput, else its first text field. */
 function textInput(tool) {
-  return tool.inputs?.find((i) => i.type === 'textarea' || i.type === 'text') || null;
+  const texts = (tool.inputs || []).filter((i) => i.type === 'textarea' || i.type === 'text');
+  return texts.find((i) => i.id === tool.chainInput) || texts[0] || null;
 }
 
 function openChain(result, chain) {
@@ -210,15 +221,17 @@ function openChain(result, chain) {
     ? field('Value to send', h('select', { class: 'select', onchange: (e) => { chosen = values[Number(e.target.value)].value; } },
       values.map((v, i) => h('option', { value: String(i) }, raw(`${v.label}: ${v.value.length > 60 ? `${v.value.slice(0, 60)}…` : v.value}`)))))
     : h('p', { class: 'mono chain-value' }, raw(values[0].value.length > 200 ? `${values[0].value.slice(0, 200)}…` : values[0].value));
-  const search = h('input', { class: 'input', type: 'search', placeholder: t('e.g. morse, numbers, caesar'), spellcheck: 'false', autocapitalize: 'off' });
+  const search = h('input', { class: 'input', type: 'search', placeholder: 'e.g. morse, numbers, caesar', spellcheck: 'false', autocapitalize: 'off' });
   const list = h('ul', { class: 'tool-list chain-list' });
   let sheet;
   const send = (tool) => {
     // Keep what was typed in this tool, so going back shows it again.
-    const here = toolHref(chain.tool.id, { ...chain.values, from: chain.from.length <= MAX_FROM ? chain.from : '' });
+    let here = toolHref(chain.tool.id, { ...chain.values, [FROM]: chain.from.length <= MAX_FROM ? chain.from : '' });
     history.replaceState(history.state, '', here);
+    // A long chain drops the older steps from the back link rather than the whole link.
+    if (here.length > MAX_FROM) here = toolHref(chain.tool.id, chain.values);
     sheet.close();
-    location.hash = toolHref(tool.id, { [textInput(tool).id]: chosen, from: here.length <= MAX_FROM ? here : '' });
+    location.hash = toolHref(tool.id, { [textInput(tool).id]: chosen, [FROM]: here.length <= MAX_FROM ? here : '' });
   };
   const renderList = () => {
     const q = search.value.trim();

@@ -33,9 +33,10 @@ permissions: {}
 env:
   VENDOR_DIR: vendor/geo-kit
   # The project's own set-up and tests (each may be several commands joined with &&; empty: skip).
-  SETUP_COMMAND: ''
+  # Pocket Brain: the smoke test (Playwright) is the one that runs geo-kit on the navigation page.
+  SETUP_COMMAND: python3 -m venv /tmp/pb-venv && /tmp/pb-venv/bin/pip install -q playwright && /tmp/pb-venv/bin/python -m playwright install chromium
   # The unit tests also check that sw.js lists every geo-kit file for offline use.
-  TEST_COMMAND: npm test
+  TEST_COMMAND: npm test && /tmp/pb-venv/bin/python tests/smoke_test.py
   # A bug fix is taken only when it has been out for this many days.
   WAIT_DAYS: 3
   GEO_KIT: https://github.com/BadBagel47/geo-kit.git
@@ -211,7 +212,7 @@ jobs:
             echo
             echo "Changes: https://github.com/BadBagel47/geo-kit/blob/v$TARGET/CHANGELOG.md"
             echo
-            echo "To take it in: merge \`$branch\` into the main branch."
+            echo "To take it in: merge \`$branch\` into the main branch, then raise APP_VERSION in js/app.js and CACHE_VERSION in sw.js (same number) so installed apps get it."
             echo "To skip this version: delete the branch and close this issue; it will not be proposed again."
           } > "$RUNNER_TEMP/issue.md"
           gh issue create --title "geo-kit v$TARGET is ready to take in" --body-file "$RUNNER_TEMP/issue.md"
