@@ -89,14 +89,14 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 - [x] v1 Reverse text (GT)
 - [x] v1 Vigenère with key (GT)
 - [x] v1 Text analysis: letter frequency, counts (GT)
-- [ ] v2 Affine (GT)
-- [ ] v2 Bacon (GT)
-- [ ] v2 Rail fence (GT)
-- [ ] v2 Playfair (GT)
-- [ ] v2 Gronsfeld (GT)
-- [ ] v2 Kamasutra (GT)
-- [ ] v2 Kenny code (GT)
-- [ ] v2 Substitution helper (manual, with frequency hints) (GT)
+- [x] v2 Affine (GT)
+- [x] v2 Bacon (GT)
+- [x] v2 Rail fence (GT)
+- [x] v2 Playfair (GT)
+- [x] v2 Gronsfeld (GT)
+- [x] v2 Kamasutra (GT)
+- [x] v2 Kenny code (GT)
+- [x] v2 Substitution helper (manual, with frequency hints) (GT)
 - [ ] v3 Vigenère decoder without key (GT)
 - [ ] v3 Automatic substitution solver
 - [ ] v3 ADFGX / ADFGVX (GT)
@@ -115,11 +115,11 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 - [x] v1 Phone keypad / T9 and vanity code (GT)
 - [x] v1 Prime numbers: check, nth prime, factors (GT)
 - [x] v1 Number words → digits in English and Swedish ("forty-two", "fyrtiotvå" → 42)
-- [ ] v2 Digits → number words in English and Swedish (42 → "forty-two", "fyrtiotvå")
-- [ ] v2 Angle unit conversion (GT)
-- [ ] v2 Digits of π, e, φ, γ: digit at position n, search (GT)
-- [ ] v2 Fibonacci and Lucas numbers (GT)
-- [ ] v2 Dates: day of year, weekday, Julian date
+- [x] v2 Digits → number words in English and Swedish (42 → "forty-two", "fyrtiotvå")
+- [x] v2 Angle unit conversion (GT)
+- [x] v2 Digits of π, e, φ, γ: digit at position n, search (GT)
+- [x] v2 Fibonacci and Lucas numbers (GT)
+- [x] v2 Dates: day of year, weekday, Julian date
 - [ ] v3 Sudoku solver (GT)
 
 ### 6.3 Symbols and alphabets
@@ -153,17 +153,17 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [x] v1 Projection (GT)
 - [x] v1 Distance, bearing and midpoint (GT)
 - [x] v1 Incomplete coordinates, as part of the formula workspace (GT)
-- [ ] v2 Antipodes (GT)
-- [ ] v2 Intersection of lines (GT)
-- [ ] v2 Intersection of circles (GT)
-- [ ] v2 GC code ↔ GC ID (GT)
+- [x] v2 Antipodes (GT)
+- [x] v2 Intersection of lines (GT)
+- [x] v2 Intersection of circles (GT)
+- [x] v2 GC code ↔ GC ID (GT)
 - [ ] v3 Dutch grid (RD) conversion (GT)
 - [ ] v3 what3words conversion – needs their service, see open questions (GT)
 
 ### 6.6 Words
 - [x] v1 Word value (A=1 for whole words) (GT)
-- [ ] v2 Pattern search with wildcards, e.g. `S?L??`, English and Swedish
-- [ ] v2 Anagrams, English and Swedish
+- [x] v2 Pattern search with wildcards, e.g. `S?L??`, English and Swedish
+- [x] v2 Anagrams, English and Swedish
 
 ### 6.7 Cheat sheets
 - [x] v1 Morse, NATO, Roman numerals, phone keypad
