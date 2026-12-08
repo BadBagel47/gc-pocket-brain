@@ -7,12 +7,15 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: a usable first version on the phone as soon as possible.
 
-- **A** – strong model, high level – Caching mode: caches and finals on the map, navigation, events
+- **A** – strong model, medium level – Swedish user interface
+  - F-026 – Choose English or Swedish for the whole app in Settings
+  - Question: Which language should the app start in? Recommendation: the phone's language (Swedish on a Swedish phone, otherwise English), and you can change it in Settings.
+- **B** – strong model, high level – Caching mode: caches and finals on the map, navigation, events
   - F-022 – Imported caches, stages and your solved finals on the map, navigate to a cache, waypoint or final, and mark found / did not find
   - F-023 – Offline maps for an area you choose
   - F-024 – Events overview: upcoming events, past ones on request
   - Question: Where should offline maps come from? The OpenStreetMap tile servers forbid saving areas for offline use. Recommendation: decide when F-023 starts; options are a provider that allows offline use (may cost money), or our own map files built from open map data and hosted with the app.
-- **B** – strong model, medium level – More tools
+- **C** – strong model, medium level – More tools
   - F-010 – v2 ciphers and number tools
   - F-013 – Pattern search and anagrams, English and Swedish
   - F-014 – Antipodes, line and circle intersections, GC code ↔ GC ID
@@ -41,6 +44,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), D-003 (check how a geoc
 | F-023 | Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download); needs a provider that allows it or own map files from open data | Medium | v2 |
 | F-024 | Events overview: list of upcoming events (Event, Mega, Giga, CITO and similar) from imported files, sorted by date with time, place and distance; toggle to also show past events. Only events included in an imported Pocket Query or list GPX can be shown. Builds on F-018 | Medium | v2 |
 | F-025 | Digits → number words in English and Swedish (42 → "forty-two", "fyrtiotvå"); the other direction is already in the Number words tool | Low | v2 |
+| F-026 | Swedish user interface: choose the app language (English or Swedish) in Settings. All screens, messages, tools and cheat sheets translated; the language choice is separate from the decode languages. Requested 2026-12-08 (the user expected the app to switch to Swedish) | High | v1 |
 
 ## Done
 
