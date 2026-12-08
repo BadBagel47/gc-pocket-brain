@@ -1,19 +1,23 @@
-// Navigate to a point (F-022, shares F-012): an arrow, the distance and the GPS
-// accuracy. The arrow turns with the phone when it has a compass; otherwise it
-// points as if the top of the phone faces north. The screen is kept on while
-// this page is open, and the GPS is switched off when you leave it.
+// Navigate to a point (F-022, F-027): an arrow, the distance and the GPS accuracy.
+// Position and compass come from geo-kit (vendor/geo-kit, the owner's shared module), so
+// its fixes reach this page too: true north, iPhone handling, calibration, weak-GPS notices
+// and an accuracy cone around the arrow. The phone is held flat like a map (decision
+// 2026-12-08); the compass is not required and computers without GPS may open the page.
+// geo-kit's screens (permissions, blocked access, calibration) cover only the navigation
+// area, so the back button always stays reachable. The screen is kept on while this page
+// is open, and GPS and compass are switched off when you leave it.
 
+import { GeoKit, mountGeoKitUI, accuracyCone, continuousAngle, getTexts, fill } from '../../vendor/geo-kit/index.js';
 import { parseCoordinate, inverse, formatDMM, formatDistance } from '../lib/coords.js';
 import { h, icon, ICONS, copyText, raw } from './dom.js';
 import { t, getLang } from '../i18n.js';
 
 let toast = () => {};
-let watchId = null;
+let kit = null;
+let ui = null;
+let unsubscribe = null;
 let target = null;
-let last = null; // last GPS fix { lat, lon, accuracy }
-let heading = null; // degrees clockwise from north, or null without a compass
 let wakeLock = null;
-let orientationOn = false;
 let active = false;
 let shownAngle = 0; // the arrow's angle so far, turned the short way round
 let frame = 0;
@@ -21,12 +25,35 @@ let frame = 0;
 const DIRS = { en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], sv: ['N', 'NO', 'Ö', 'SO', 'S', 'SV', 'V', 'NV'] };
 const compassWord = (deg) => DIRS[getLang()][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
+// geo-kit's status messages ("bar"), shown in the page's own status line.
+const BAR_TEXT = {
+  searching: 'barSearching', weak: 'barWeak', stale: 'barStale', flatter: 'barFlatter', 'hold-up': 'barHoldUp',
+  'hold-lower': 'barHoldLower', 'compass-stale': 'barCompassStale', calibrate: 'barCalibrate', course: 'barCourse',
+  'no-compass': 'barNoCompass', coarse: 'barCoarse', 'no-compass-device': 'barNoCompassDevice',
+};
+
+/** geo-kit's texts are written for games: these fit navigating to a cache. */
+function textOverrides() {
+  return {
+    app: 'Pocket Brain',
+    introTitle: t('Navigate with GPS'),
+    introBody: t('Pocket Brain shows the distance and the direction to the destination. It uses:'),
+    introCompassMap: t('The compass, to turn the arrow the way you face.'),
+    introPrivacy: t('Your position stays on this device.'),
+    continueWithoutCompass: t('Navigate without the compass'),
+    locationDeniedBody: t('Navigation needs your position. Allow it like this, then tap Try again:'),
+    barNoCompass: t('No compass: hold the phone with the top towards north.'),
+    barCalibrate: t('Compass unsure.'),
+  };
+}
+
 export function initNav(opts) {
   toast = opts.toast;
   document.addEventListener('visibilitychange', () => {
-    if (!active) return;
-    if (document.visibilityState === 'visible') { keepScreenOn(); startGps(); } else stopGps();
+    if (active && document.visibilityState === 'visible') keepScreenOn();
   });
+  document.getElementById('nav-compass').addEventListener('click', () => kit?.retryCompass());
+  document.getElementById('nav-calibrate').addEventListener('click', () => ui?.showCalibration());
 }
 
 /** Show the navigation page for #/nav?to=lat,lon&name=…&back=… Returns false without a target. */
@@ -35,8 +62,6 @@ export function showNav(params) {
   if (!point) return false;
   target = { ...point, name: (params.get('name') || '').slice(0, 120) };
   const back = params.get('back') || '';
-  active = true;
-  last = null;
   document.getElementById('nav-name').textContent = target.name || t('Destination');
   document.getElementById('nav-back').href = /^#\/(gc|caches|map|imported|events)\b/.test(back) ? back : '#/map';
   const coordText = formatDMM(target);
@@ -44,78 +69,48 @@ export function showNav(params) {
     h('span', { class: 'mono' }, raw(coordText)),
     h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
     h('a', { class: 'button button--small', href: `#/map?p=${target.lat.toFixed(6)},${target.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'));
+  if (!active) startKit(); // a new destination while open keeps GPS and compass running
+  active = true;
   render();
-  startGps();
-  startCompass(false);
   keepScreenOn();
   return true;
+}
+
+function startKit() {
+  // One GeoKit while the page is open. It starts by itself when the position is already
+  // allowed (on iPhone the compass then still needs a tap); otherwise its start screen asks.
+  kit = new GeoKit({ heading: 'map' });
+  ui = mountGeoKitUI(kit, {
+    lang: getLang() === 'sv' ? 'sv' : 'en',
+    texts: textOverrides(),
+    container: document.getElementById('nav-body'),
+    className: 'pb-geokit',
+    noGps: 'allow',
+    requireCompass: false,
+    waitForFix: false, // the page itself shows "Finding your position…"
+    showBar: false, // its messages go in the page's status line instead
+  });
+  unsubscribe = kit.subscribe(scheduleRender);
 }
 
 /** Called when leaving the page: GPS, compass and the screen lock are switched off. */
 export function stopNav() {
   if (!active) return;
   active = false;
-  stopGps();
-  if (orientationOn) {
-    window.removeEventListener('deviceorientationabsolute', onOrientation);
-    window.removeEventListener('deviceorientation', onOrientation);
-    orientationOn = false;
-  }
-  heading = null;
+  unsubscribe?.();
+  ui?.destroy();
+  kit?.stop();
+  kit?.destroy();
+  unsubscribe = ui = kit = null;
   wakeLock?.release?.().catch(() => {});
   wakeLock = null;
   cancelAnimationFrame(frame);
   frame = 0;
 }
 
-function startGps() {
-  if (watchId != null) return;
-  if (!('geolocation' in navigator)) {
-    setStatus(t('This browser cannot share your position.'));
-    return;
-  }
-  setStatus(t('Finding your position…'));
-  watchId = navigator.geolocation.watchPosition((pos) => {
-    last = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
-    render();
-  }, (err) => {
-    setStatus(t(err.code === 1 ? 'Position not allowed. You can allow it in the browser settings.' : 'Could not find your position.'));
-  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
-}
-
-function stopGps() {
-  if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  watchId = null;
-}
-
-function onOrientation(e) {
-  let deg = null;
-  if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) deg = e.webkitCompassHeading; // iPhone
-  else if (e.absolute && typeof e.alpha === 'number') deg = 360 - e.alpha; // Android
-  if (deg == null) return;
-  const screenAngle = (screen.orientation && screen.orientation.angle) || 0;
-  heading = (deg + screenAngle + 360) % 360;
-  // The compass fires many times a second: draw at most once per frame.
+// The compass fires many times a second: draw at most once per frame.
+function scheduleRender() {
   if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); });
-}
-
-/** Listen to the compass. On iPhone this needs a tap (fromTap) to ask for permission. */
-async function startCompass(fromTap) {
-  if (orientationOn) return;
-  const DOE = window.DeviceOrientationEvent;
-  if (!DOE) return;
-  if (typeof DOE.requestPermission === 'function') {
-    if (!fromTap) { render(); return; }
-    try {
-      if ((await DOE.requestPermission()) !== 'granted') { toast('Compass not allowed.'); return; }
-    } catch {
-      return;
-    }
-  }
-  window.addEventListener('deviceorientationabsolute', onOrientation);
-  window.addEventListener('deviceorientation', onOrientation);
-  orientationOn = true;
-  render();
 }
 
 async function keepScreenOn() {
@@ -133,43 +128,89 @@ async function keepScreenOn() {
   }
 }
 
-function setStatus(text) {
-  document.getElementById('nav-status').textContent = text;
+/** A wedge from the dial's centre, pointing up, ±half degrees wide (viewBox 0 0 100 100). */
+function wedgePath(half) {
+  const r = 48;
+  const a = (half * Math.PI) / 180;
+  const x = (s) => (50 + s * r * Math.sin(a)).toFixed(2);
+  const y = (50 - r * Math.cos(a)).toFixed(2);
+  return `M50 50 L${x(-1)} ${y} A${r} ${r} 0 ${half > 90 ? 1 : 0} 1 ${x(1)} ${y} Z`;
+}
+
+/** The status line: our own messages first, then geo-kit's notices. */
+function statusText(state, guidance, fix, close) {
+  if (state.location?.status === 'unsupported') return t('This browser cannot share your position.');
+  if (close) return t('You are close – start looking around.');
+  const bar = guidance?.bar;
+  if (bar && bar !== 'no-compass' && bar !== 'no-compass-device') {
+    const texts = getTexts(getLang() === 'sv' ? 'sv' : 'en', textOverrides());
+    return fill(texts[BAR_TEXT[bar]], { accuracy: guidance.values.accuracy ?? '' });
+  }
+  if (!fix && state.started) return t('Finding your position…');
+  return '';
+}
+
+function compassText(state) {
+  const { direction, compass } = state;
+  if (direction.source === 'course') return t('Direction from walking (no compass)');
+  if (direction.source !== 'compass' || direction.heading == null) {
+    if (compass?.needsGesture && compass.status === 'off') return t('Compass off');
+    return t('No compass: hold the phone with the top towards north.');
+  }
+  if (direction.accuracy == null) return t('Compass on');
+  return direction.accuracySource === 'estimated'
+    ? t('Compass ±{deg}° (estimated)', { deg: Math.round(direction.accuracy) })
+    : t('Compass ±{deg}°', { deg: Math.round(direction.accuracy) });
 }
 
 function render() {
-  if (!active || !target) return;
+  if (!active || !target || !kit) return;
+  const state = kit.getState();
+  const guidance = ui?.guidance();
+  const fix = state.location?.fix || null;
+  const { direction } = state;
   const arrow = document.getElementById('nav-arrow');
+  const cone = document.getElementById('nav-cone');
   const dist = document.getElementById('nav-distance');
   const info = document.getElementById('nav-info');
-  const compassBtn = document.getElementById('nav-compass');
-  const needsTap = !orientationOn && typeof window.DeviceOrientationEvent?.requestPermission === 'function';
-  compassBtn.hidden = !needsTap;
+  const compass = state.compass;
+  // On iPhone the compass needs a tap; the button stays if its first question was skipped.
+  document.getElementById('nav-compass').hidden = !(state.started && compass?.needsGesture && compass.status === 'off');
+  document.getElementById('nav-calibrate').hidden = direction.source !== 'compass' && guidance?.barAction !== 'calibrate';
 
-  if (!last) {
+  if (!fix) {
     dist.textContent = '–';
     arrow.classList.add('is-waiting');
+    cone.toggleAttribute('hidden', true);
     info.textContent = '';
+    document.getElementById('nav-status').textContent = statusText(state, guidance, null, false);
     return;
   }
-  const r = inverse(last, target);
+  const r = inverse(fix, target);
   const bearing = r.initialBearing;
+  const heading = direction.heading;
   const turn = heading == null ? bearing : bearing - heading;
   // Turn the short way: crossing north must not spin the arrow a full circle.
-  const delta = ((((turn - shownAngle) % 360) + 540) % 360) - 180;
-  shownAngle += delta;
+  shownAngle = continuousAngle(shownAngle, turn);
+  const rotate = `rotate(${Math.round(shownAngle)}deg)`;
   arrow.classList.remove('is-waiting');
-  arrow.style.transform = `rotate(${Math.round(shownAngle)}deg)`;
+  arrow.style.transform = rotate;
+
+  // The accuracy cone: how far off the arrow may be because of the compass (like map apps).
+  const c = direction.source === 'compass' ? accuracyCone(direction) : null;
+  cone.toggleAttribute('hidden', !c); // an SVG element has no .hidden property
+  if (c) {
+    cone.querySelector('path').setAttribute('d', wedgePath(c.halfAngle));
+    cone.classList.toggle('is-estimated', direction.accuracySource === 'estimated');
+    cone.style.transform = rotate;
+  }
+
   dist.textContent = formatDistance(r.distance);
-  const close = r.distance <= Math.max(8, last.accuracy || 0);
-  setStatus(close ? t('You are close – start looking around.') : '');
+  const close = r.distance <= Math.max(8, fix.accuracy || 0);
+  document.getElementById('nav-status').textContent = statusText(state, guidance, fix, close);
   info.textContent = [
     t('Bearing {deg}° ({dir})', { deg: Math.round(bearing), dir: compassWord(bearing) }),
-    t('GPS accuracy ±{m} m', { m: Math.round(last.accuracy || 0) }),
-    heading == null ? t('No compass: hold the phone with the top towards north.') : t('Compass on'),
+    t('GPS accuracy ±{m} m', { m: Math.round(fix.accuracy || 0) }),
+    compassText(state),
   ].join(' · ');
 }
-
-document.addEventListener('click', (e) => {
-  if (e.target.closest?.('#nav-compass')) startCompass(true);
-});

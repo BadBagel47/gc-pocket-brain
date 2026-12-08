@@ -131,6 +131,15 @@ def check(cond, msg):
     print("  ok -", msg)
 
 
+# Newer Chrome reports the test listing's onerror attribute as blocked by the Content
+# Security Policy while the description is parsed. Blocked is the expected outcome (the
+# listing test checks nothing ran), so only that report is not counted as an error (B-002).
+def console_error(m, state):
+    return m.type == "error" and not state["offline"] and not (
+        "Executing inline event handler violates" in m.text and "has been blocked" in m.text
+        and m.location.get("url", "").endswith("/js/ui/listing.js"))
+
+
 def check_release_files():
     """The service worker must list every shipped file, and versions must match."""
     print("Release files")
@@ -144,7 +153,8 @@ def check_release_files():
     for path in REPO.rglob("*"):
         rel = path.relative_to(REPO).as_posix()
         if path.is_file() and rel.split("/")[0] not in SKIP and not rel.startswith(".") \
-                and rel not in {"sw.js", "README.md", "AGENTS.md", "HANDOFF.md", "BACKLOG.md", "package.json"}:
+                and rel not in {"sw.js", "README.md", "AGENTS.md", "HANDOFF.md", "BACKLOG.md", "package.json",
+                                "vendor/geo-kit/README.md", "vendor/geo-kit/VERSION"}:
             shipped.add(rel)
     missing = sorted(shipped - listed)
     check(not missing, "every shipped file is listed in sw.js" + (f" – missing: {missing}" if missing else ""))
@@ -161,10 +171,11 @@ def run():
 
         print("Phone (390x844)")
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, accept_downloads=True,
-                                  geolocation={"latitude": 59.8580, "longitude": 17.6380, "accuracy": 6}, permissions=["geolocation"])
+                                  geolocation={"latitude": 59.8580, "longitude": 17.6380, "accuracy": 6},
+                                  permissions=["geolocation", "accelerometer", "gyroscope", "magnetometer"])
         stub_tiles(ctx)
         page = ctx.new_page()
-        page.on("console", lambda m: m.type == "error" and not state["offline"] and errors.append(m.text))
+        page.on("console", lambda m: console_error(m, state) and errors.append(m.text))
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         page.wait_for_load_state("networkidle")
@@ -387,7 +398,25 @@ def run():
         check(page.locator("#nav-name").inner_text() == "Smoke multi", "navigation shows the destination")
         check(" m" in page.locator("#nav-distance").inner_text(), "navigation shows the distance")
         check(page.locator("#nav-back").get_attribute("href") == "#/gc/GCTEST2", "navigation goes back to the cache")
+        # geo-kit (F-027): its screens cover only the navigation area, never the back button
+        page.wait_for_selector("#nav-body .gk-card")
+        back = page.locator("#nav-back").bounding_box()
+        check(page.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('#nav-back')",
+                            [back["x"] + back["width"] / 2, back["y"] + back["height"] / 2]), "geo-kit's screen leaves the back button reachable")
+        page.locator("#nav-body .gk-btn--primary").click()
+        # A simulated compass that wavers a little: the arrow turns and gets an accuracy cone
+        page.evaluate("""() => new Promise((done) => { let i = 0; const id = setInterval(() => {
+            window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 100 + Math.sin(i / 3) * 6, beta: 2, gamma: 1, absolute: true }));
+            if (++i > 120) { clearInterval(id); done(); } }, 20); })""")
+        wait_until(lambda: page.locator("#nav-cone").get_attribute("hidden") is None, seconds=3)
+        check(page.locator("#nav-body .gk-card").count() == 0, "the compass starts after one tap")
+        check("(estimated)" in page.locator("#nav-info").inner_text(), "an estimated compass accuracy is marked as such")
         page.screenshot(path=str(OUT / "phone-nav.png"))
+        page.locator("#nav-calibrate").click()
+        check(page.locator("#nav-body .gk-title").first.inner_text() == "Calibrate the compass", "the calibration screen opens")
+        page.locator("#nav-back").click()
+        page.wait_for_selector("#view-gc", state="visible")
+        check(page.locator(".gk-root").count() == 0, "leaving navigation removes geo-kit's screens")
 
         # App language (F-026): Swedish after a reload, then back to the phone's language
         page.goto(url + "#/more")
@@ -455,7 +484,7 @@ def run():
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
         stub_tiles(ctx)
         page = ctx.new_page()
-        page.on("console", lambda m: m.type == "error" and not state["offline"] and errors.append(m.text))
+        page.on("console", lambda m: console_error(m, state) and errors.append(m.text))
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url + "#/tools")
         page.wait_for_load_state("networkidle")

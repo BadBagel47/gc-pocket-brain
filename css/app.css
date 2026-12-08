@@ -777,7 +777,29 @@ label.button:has(+ input[type="file"]:focus-visible) { outline: 2px solid var(--
 .nav-dial__n { position: absolute; top: 6px; font: 600 13px var(--font-mono); color: var(--muted); }
 .nav-arrow { width: 62%; height: 62%; fill: var(--green); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; transition: transform 0.25s ease-out; }
 .nav-arrow.is-waiting { fill: var(--line); }
-@media (prefers-reduced-motion: reduce) { .nav-arrow { transition: none; } }
+.nav-dial > svg { grid-area: 1 / 1; }
+/* Accuracy cone (F-027): how far off the arrow may be because of the compass. */
+.nav-cone { width: 100%; height: 100%; transition: transform 0.25s ease-out; }
+.nav-cone path { fill: var(--green); fill-opacity: 0.18; stroke: var(--green); stroke-opacity: 0.5; stroke-width: 1; }
+.nav-cone.is-estimated path { stroke-dasharray: 3 3; }
+@media (prefers-reduced-motion: reduce) { .nav-arrow, .nav-cone { transition: none; } }
+.nav-actions { justify-content: center; }
+.nav-actions:not(:has(> :not([hidden]))) { display: none; }
+/* geo-kit's screens (permissions, calibration) cover only the navigation area, in the app's look. */
+.nav-body { position: relative; min-height: 460px; }
+.pb-geokit.gk-root {
+  position: absolute; z-index: 5;
+  --gk-font: var(--font-body); --gk-title-font: var(--font-head);
+  --gk-backdrop: color-mix(in srgb, var(--paper) 82%, transparent);
+  --gk-surface: var(--card); --gk-text: var(--ink); --gk-muted: var(--muted); --gk-border: var(--line);
+  --gk-accent: var(--green); --gk-accent-text: var(--green-ink); --gk-button-text: var(--ink);
+  --gk-ok: var(--green); --gk-warn: var(--orange); --gk-error: var(--orange-text); --gk-off: var(--line);
+  --gk-radius: var(--radius); --gk-button-radius: var(--radius); --gk-shadow: 4px 4px 0 var(--shadow);
+}
+.pb-geokit .gk-overlay { align-items: flex-start; border-radius: var(--radius); }
+.pb-geokit .gk-btn { min-height: var(--touch); }
+.pb-geokit .gk-btn:active { background: var(--track); }
+.pb-geokit .gk-btn--primary:active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .nav-distance { font: 700 40px/1.1 var(--font-mono); }
 .nav-status { font-weight: 600; color: var(--orange-text); min-height: 1.4em; }
 .nav-info { max-width: 36ch; }
