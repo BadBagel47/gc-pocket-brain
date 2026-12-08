@@ -157,3 +157,85 @@ export function replaceNumberWords(text, languages = ['en', 'sv']) {
   }
   return { text: out, count };
 }
+
+// ---------- Digits → words ----------
+
+const EN_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const EN_TENS_WORDS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+const SV_ONES = ['noll', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv',
+  'tretton', 'fjorton', 'femton', 'sexton', 'sjutton', 'arton', 'nitton'];
+const SV_TENS_WORDS = ['', '', 'tjugo', 'trettio', 'fyrtio', 'femtio', 'sextio', 'sjuttio', 'åttio', 'nittio'];
+
+/** The largest number the digits → words functions write (999 999 999). */
+export const MAX_NUMBER_WORDS = 999_999_999;
+
+function enBelowThousand(n, withAnd) {
+  const parts = [];
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  if (h) parts.push(`${EN_ONES[h]} hundred`);
+  if (rest) {
+    if (h && withAnd) parts.push('and');
+    parts.push(rest < 20 ? EN_ONES[rest] : EN_TENS_WORDS[Math.floor(rest / 10)] + (rest % 10 ? `-${EN_ONES[rest % 10]}` : ''));
+  }
+  return parts.join(' ');
+}
+
+/**
+ * English words for an integer, e.g. 42 → "forty-two", 105 → "one hundred five"
+ * (or "one hundred and five" with withAnd). Returns null outside ±999 999 999.
+ */
+export function numberToEnglish(n, { withAnd = false } = {}) {
+  if (!Number.isInteger(n) || Math.abs(n) > MAX_NUMBER_WORDS) return null;
+  if (n === 0) return 'zero';
+  if (n < 0) return `minus ${numberToEnglish(-n, { withAnd })}`;
+  const parts = [];
+  let rest = n;
+  for (const [size, name] of [[1_000_000, 'million'], [1000, 'thousand']]) {
+    const q = Math.floor(rest / size);
+    if (q) { parts.push(`${enBelowThousand(q, withAnd)} ${name}`); rest %= size; }
+  }
+  if (rest) {
+    // "one thousand and five": "and" also joins a last part below one hundred.
+    if (withAnd && parts.length && rest < 100) parts.push('and');
+    parts.push(enBelowThousand(rest, withAnd));
+  }
+  return parts.join(' ');
+}
+
+// Swedish below one thousand, written together. "ett" is the counting form
+// ("tjugoett"); 100 is "hundra" and 1000 "tusen", without a leading "ett".
+function svBelowThousand(n, wholeNumber) {
+  let out = '';
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  if (h) out += h === 1 && wholeNumber ? 'hundra' : `${SV_ONES[h]}hundra`;
+  if (rest) out += rest < 20 ? SV_ONES[rest] : SV_TENS_WORDS[Math.floor(rest / 10)] + (rest % 10 ? SV_ONES[rest % 10] : '');
+  return out;
+}
+
+/**
+ * Swedish words for an integer, written together below a million:
+ * 42 → "fyrtiotvå", 257 → "tvåhundrafemtiosju", 100 → "hundra", 1000 → "tusen",
+ * 21000 → "tjugoetttusen". Millions are separate words ("två miljoner femtusen").
+ * Returns null outside ±999 999 999.
+ */
+export function numberToSwedish(n) {
+  if (!Number.isInteger(n) || Math.abs(n) > MAX_NUMBER_WORDS) return null;
+  if (n === 0) return 'noll';
+  if (n < 0) return `minus ${numberToSwedish(-n)}`;
+  const parts = [];
+  const millions = Math.floor(n / 1_000_000);
+  // "miljon" is an en-word: "en miljon", "tjugoen miljoner".
+  if (millions) parts.push(millions === 1 ? 'en miljon' : `${svBelowThousand(millions, true).replace(/ett$/, 'en')} miljoner`);
+  const rest = n % 1_000_000;
+  const thousands = Math.floor(rest / 1000);
+  const below = rest % 1000;
+  let written = '';
+  if (thousands) written += thousands === 1 ? 'tusen' : `${svBelowThousand(thousands, true)}tusen`;
+  if (below) written += svBelowThousand(below, !thousands);
+  if (written) parts.push(written);
+  return parts.join(' ');
+}

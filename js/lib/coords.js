@@ -219,6 +219,144 @@ export function antipode(p) {
   return { lat: -p.lat, lon: normLon(p.lon + 180) };
 }
 
+// ---------- Intersections (F-014) ----------
+// A spherical first guess from vectors, then Newton iterations with the
+// ellipsoidal inverse/project functions above.
+
+const R_MEAN = 6371008.8;
+const toVec = ({ lat, lon }) => [Math.cos(lat * DEG) * Math.cos(lon * DEG), Math.cos(lat * DEG) * Math.sin(lon * DEG), Math.sin(lat * DEG)];
+const fromVec = ([x, y, z]) => ({ lat: Math.atan2(z, Math.hypot(x, y)) / DEG, lon: Math.atan2(y, x) / DEG });
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+/** Local east/north metres of point q as seen from p. */
+function localOffset(p, q) {
+  const r = inverse(p, q);
+  const b = r.initialBearing * DEG;
+  return [r.distance * Math.sin(b), r.distance * Math.cos(b)];
+}
+
+/** Solve the 2×2 system [[a, b], [c, d]]·x = [e, f]. Returns null if singular. */
+function solve2(a, b, c, d, e, f) {
+  const det = a * d - b * c;
+  if (Math.abs(det) < 1e-12) return null;
+  return [(e * d - b * f) / det, (a * f - e * c) / det];
+}
+
+/**
+ * Where two lines meet. Each line is { point, bearing } (degrees). The lines
+ * are geodesics, extended both ways; of the two places on Earth where they
+ * cross, the one nearer the two start points is returned.
+ * Returns { point, along: [metres from line 1's start, from line 2's start] }
+ * (negative = behind the start, against the bearing), or { error } when the
+ * lines are the same line ('parallel') or only cross more than 10 000 km from
+ * a start point ('far').
+ */
+export function intersectLines(l1, l2) {
+  const dirOf = ({ point, bearing }) => {
+    const [lat, lon, b] = [point.lat * DEG, point.lon * DEG, bearing * DEG];
+    const north = [-Math.sin(lat) * Math.cos(lon), -Math.sin(lat) * Math.sin(lon), Math.cos(lat)];
+    const east = [-Math.sin(lon), Math.cos(lon), 0];
+    return add(scale(north, Math.cos(b)), scale(east, Math.sin(b)));
+  };
+  const a1 = toVec(l1.point); const a2 = toVec(l2.point);
+  const n1 = cross(a1, dirOf(l1)); const n2 = cross(a2, dirOf(l2));
+  const x = cross(n1, n2);
+  const len = norm(x);
+  if (len < 1e-9) return { error: 'parallel' };
+  const c1 = scale(x, 1 / len); const c2 = scale(c1, -1);
+  const angle = (c) => Math.acos(Math.max(-1, Math.min(1, dot(c, a1)))) + Math.acos(Math.max(-1, Math.min(1, dot(c, a2))));
+  const nearest = angle(c1) <= angle(c2) ? c1 : c2;
+  // Lines that only cross on the far side of the Earth are, in practice, parallel.
+  if (Math.max(Math.acos(Math.max(-1, Math.min(1, dot(nearest, a1)))), Math.acos(Math.max(-1, Math.min(1, dot(nearest, a2))))) * R_MEAN > 10_000_000) return { error: 'far' };
+  const guess = fromVec(nearest);
+
+  // Signed distance along a line to the guess: negative if the point is behind.
+  const signed = (l, p) => {
+    const r = inverse(l.point, p);
+    const diff = Math.abs(((r.initialBearing - l.bearing + 540) % 360) - 180);
+    return diff > 90 ? -r.distance : r.distance;
+  };
+  let s1 = signed(l1, guess); let s2 = signed(l2, guess);
+  const at = (l, s) => project(l.point, l.bearing, s);
+  let best = at(l1, s1);
+  // Newton on the two distances along the lines, finite-difference Jacobian.
+  for (let i = 0; i < 25; i += 1) {
+    const p1 = at(l1, s1); const p2 = at(l2, s2);
+    const [fx, fy] = localOffset(p2, p1);
+    best = p1;
+    if (Math.hypot(fx, fy) < 1e-4) break;
+    const h = Math.max(1, Math.abs(s1) * 1e-6, Math.abs(s2) * 1e-6);
+    const [d1x, d1y] = localOffset(p2, at(l1, s1 + h));
+    const [d2x, d2y] = localOffset(at(l2, s2 + h), p1);
+    // F(s1, s2) = pos1(s1) − pos2(s2); d/ds1 = (d1 − F)/h, d/ds2 = (d2 − F)/h.
+    const j11 = (d1x - fx) / h; const j21 = (d1y - fy) / h;
+    const j12 = (d2x - fx) / h; const j22 = (d2y - fy) / h;
+    const step = solve2(j11, j12, j21, j22, -fx, -fy);
+    if (!step) break;
+    s1 += step[0]; s2 += step[1];
+  }
+  // Keep the spherical answer if the ellipsoidal iteration did not settle.
+  const [rx, ry] = localOffset(at(l2, s2), best);
+  const point = Math.hypot(rx, ry) < 1 ? best : guess;
+  return { point: { lat: point.lat, lon: normLon(point.lon) }, along: [Number.isFinite(s1) ? s1 : 0, Number.isFinite(s2) ? s2 : 0] };
+}
+
+/**
+ * Where two circles meet: centres c1, c2 and radii r1, r2 in metres.
+ * Returns { points: [p] | [p, q] } (one point when they only touch) or
+ * { error } with 'same' (same centre), 'apart' (too far from each other) or
+ * 'inside' (one circle lies inside the other).
+ */
+export function intersectCircles(c1, r1, c2, r2) {
+  if (!(r1 > 0) || !(r2 > 0)) return { error: 'radius' };
+  const d = inverse(c1, c2).distance;
+  if (d < 1e-6) return { error: 'same' };
+  const eps = 1e-3;
+  if (d > r1 + r2 + eps) return { error: 'apart' };
+  if (d < Math.abs(r1 - r2) - eps) return { error: 'inside' };
+  const touching = Math.abs(d - (r1 + r2)) <= eps || Math.abs(d - Math.abs(r1 - r2)) <= eps;
+
+  // Spherical first guess: x = u·a1 + v·a2 ± w·(a1 × a2).
+  const a1 = toVec(c1); const a2 = toVec(c2);
+  const cc = dot(a1, a2);
+  const det = 1 - cc * cc;
+  const cos1 = Math.cos(r1 / R_MEAN); const cos2 = Math.cos(r2 / R_MEAN);
+  const u = (cos1 - cc * cos2) / det; const v = (cos2 - cc * cos1) / det;
+  const base = add(scale(a1, u), scale(a2, v));
+  const axis = cross(a1, a2);
+  const w = Math.sqrt(Math.max(0, (1 - dot(base, base)) / dot(axis, axis)));
+  const guesses = (touching || w < 1e-12 ? [base] : [add(base, scale(axis, w)), add(base, scale(axis, -w))])
+    .map((x) => fromVec(scale(x, 1 / norm(x))));
+
+  const refine = (g) => {
+    let p = g;
+    for (let i = 0; i < 30; i += 1) {
+      const f1 = inverse(c1, p).distance - r1; const f2 = inverse(c2, p).distance - r2;
+      if (Math.abs(f1) < 1e-4 && Math.abs(f2) < 1e-4) break;
+      // Jacobian by finite differences in local east/north metres at p.
+      const h = 1;
+      const east = project(p, 90, h); const north = project(p, 0, h);
+      const j11 = (inverse(c1, east).distance - inverse(c1, p).distance) / h;
+      const j12 = (inverse(c1, north).distance - inverse(c1, p).distance) / h;
+      const j21 = (inverse(c2, east).distance - inverse(c2, p).distance) / h;
+      const j22 = (inverse(c2, north).distance - inverse(c2, p).distance) / h;
+      const step = solve2(j11, j12, j21, j22, -f1, -f2);
+      if (!step) break; // tangent circles: the Jacobian is singular
+      const moved = project(project(p, 90, step[0]), 0, step[1]);
+      if (!Number.isFinite(moved.lat)) break;
+      p = moved;
+    }
+    const ok = Math.abs(inverse(c1, p).distance - r1) < 0.05 && Math.abs(inverse(c2, p).distance - r2) < 0.05;
+    return ok || touching ? p : g;
+  };
+  const points = guesses.map((g) => { const p = refine(g); return { lat: p.lat, lon: normLon(p.lon) }; });
+  return { points };
+}
+
 function normDeg(d) { return ((d % 360) + 360) % 360; }
 function normLon(d) { return ((((d + 180) % 360) + 360) % 360) - 180; }
 

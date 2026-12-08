@@ -37,7 +37,17 @@ const WORDS = {
     svart vit titta hitta här nära nästa`,
 };
 
-const WORD_SETS = Object.fromEntries(Object.entries(WORDS).map(([lang, list]) => [lang, new Set(list.split(/\s+/).filter(Boolean))]));
+/** Letters of a language from most to least common, as a string ("ETAOIN…"). */
+export function letterOrder(lang) {
+  return Object.entries(FREQ[lang] || FREQ.en).sort((a, b) => b[1] - a[1]).map(([ch]) => ch).join('');
+}
+
+/** The small built-in list of common words of a language (lower case). */
+export function commonWords(lang) {
+  return [...(WORD_SETS[lang] || [])];
+}
+
+const WORD_SETS =Object.fromEntries(Object.entries(WORDS).map(([lang, list]) => [lang, new Set(list.split(/\s+/).filter(Boolean))]));
 
 function letters(text, lang) {
   const allowed = lang === 'sv' ? /[A-ZÅÄÖ]/ : /[A-Z]/;

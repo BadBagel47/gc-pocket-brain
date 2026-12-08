@@ -8,10 +8,22 @@ import {
   lettersToNumbers, numbersToLetters, wordValue, textToCodes, codesToText, extractNumbers, convertBaseList, baseToText,
   toRoman, fromRoman, digitSum, digitalRoot, multiTapDecode, multiTapEncode, lettersToKeys, isPrime, nthPrime, primeIndex, primeFactors, KEYPAD,
 } from '../lib/numbers.js';
-import { replaceNumberWords } from '../lib/numberwords.js';
+import { replaceNumberWords, numberToEnglish, numberToSwedish } from '../lib/numberwords.js';
+import {
+  affine, affineAll, affineMultipliers, baconEncode, baconDecode, looksLikeBacon, railFenceEncode, railFenceDecode,
+  playfairEncode, playfairDecode, playfairSquare, gronsfeld, parsePairs, kamasutra, parseMapping, applyMapping,
+  kennyEncode, kennyDecode, looksLikeKenny,
+} from '../lib/classic.js';
+import {
+  parseAngle, convertAngle, degreesToDMS, constantDigits, digitAt, findDigits, MAX_DIGITS, fibonacci, lucas, fibonacciIndex, lucasIndex, MAX_FIB_INDEX,
+  parseDate, dateInfo, daysBetween,
+} from '../lib/mathtools.js';
+import { gcCodeToId, gcIdToCode } from '../lib/gccode.js';
+import { findPattern, findAnagrams } from '../lib/words.js';
+import { scoreText, letterOrder } from '../lib/language.js';
 import {
   parseCoordinate, formatDMM, formatDMS, formatDD, inverse, project, midpoint, formatDistance,
-  toGrid, fromGrid, GRIDS, toUTM, parseGrid,
+  toGrid, fromGrid, GRIDS, toUTM, parseGrid, antipode, intersectLines, intersectCircles,
 } from '../lib/coords.js';
 import { t as tr, getLang } from '../i18n.js';
 
@@ -19,11 +31,11 @@ const ALPHABET_INPUT = { id: 'alphabet', label: 'Alphabet', type: 'select', opti
 const TEXT_INPUT = { id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' };
 
 export const GROUPS = [
-  { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Atbash, ROT13…' },
-  { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, keypad…' },
+  { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Playfair, rail fence, Bacon…' },
+  { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates…' },
   { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO alphabet…' },
-  { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, midpoint…', accent: true },
-  { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value…', accent: true },
+  { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
+  { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value, pattern search, anagrams…', accent: true },
   { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR, tones – later', soon: true },
 ];
 
@@ -80,6 +92,131 @@ export const TOOLS = [
       const rows = letterFrequency(text, alphabet).filter((r) => r.count).sort((a, b) => b.count - a.count)
         .map((r) => [r.letter, String(r.count), `${r.percent.toFixed(1)} %`]);
       return { table: { head: ['Letter', 'Count', 'Share'], rows } };
+    },
+  },
+
+  {
+    id: 'affine', group: 'text', title: 'Affine cipher', keywords: 'affine cipher multiply add a b key linear',
+    desc: 'Each letter number x becomes a·x + b. "Try all keys" lists the likeliest readings when the key is unknown.',
+    inputs: [TEXT_INPUT,
+      { id: 'a', label: 'a (multiplier)', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 5', default: '5' },
+      { id: 'b', label: 'b (shift)', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 8', default: '8' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode'], ['all', 'Try all keys']], default: 'decode' }, ALPHABET_INPUT],
+    run: ({ text, a, b, mode, alphabet }) => {
+      if (!text) return null;
+      if (mode === 'all') {
+        const langs = alphabet === 'sv' ? ['sv'] : ['en'];
+        const ranked = affineAll(text, alphabet).map((r) => ({ ...r, score: scoreText(r.text, langs).score }))
+          .sort((x, y) => y.score - x.score).slice(0, 12);
+        return { table: { head: ['a', 'b', 'Result'], rows: ranked.map((r) => [String(r.a), String(r.b), r.text]) } };
+      }
+      const an = Number(a); const bn = Number(b);
+      if (a === '' || b === '' || !Number.isInteger(an) || !Number.isInteger(bn)) return { error: 'a and b must be whole numbers.' };
+      const out = affine(text, an, bn, { decode: mode === 'decode', alphabetId: alphabet });
+      if (out === null) return { error: tr('a = {a} cannot be undone for this alphabet. Valid values: {list}.', { a: an, list: affineMultipliers(alphabet).join(', ') }) };
+      return { text: out };
+    },
+  },
+  {
+    id: 'bacon', group: 'text', title: 'Bacon cipher', keywords: 'bacon baconian ab binary five letters',
+    desc: 'Groups of five A/B (or 0/1) are letters. Both the 26-letter and the 24-letter version (I = J, U = V) are shown. Type text to encode it.',
+    inputs: [{ ...TEXT_INPUT, label: 'A/B groups or text', placeholder: 'e.g. AABBB ABAAA' }],
+    run: ({ text }) => {
+      if (!text) return null;
+      if (looksLikeBacon(text)) return { rows: [['26 letters', baconDecode(text, '26')], ['24 letters (I = J, U = V)', baconDecode(text, '24')]] };
+      const e26 = baconEncode(text, '26');
+      if (!e26) return { error: 'Type groups of A and B (five at a time), or text to encode.' };
+      return { rows: [['26 letters', e26], ['24 letters (I = J, U = V)', baconEncode(text, '24')]] };
+    },
+  },
+  {
+    id: 'railfence', group: 'text', title: 'Rail fence', keywords: 'rail fence zigzag transposition',
+    desc: 'The text is written in a zigzag over a number of rails and read off row by row. Spaces count as characters. "All" tries every number of rails.',
+    inputs: [TEXT_INPUT,
+      { id: 'rails', label: 'Rails', type: 'select', options: [['all', 'All'], ...Array.from({ length: 11 }, (_, i) => [String(i + 2), String(i + 2)])], default: 'all' },
+      { id: 'offset', label: 'Start offset', type: 'text', inputmode: 'numeric', placeholder: '0', default: '0' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
+    run: ({ text, rails, offset, mode }) => {
+      if (!text) return null;
+      const off = offset === '' ? 0 : Number(offset);
+      if (!Number.isInteger(off)) return { error: 'The offset must be a whole number.' };
+      const fn = mode === 'decode' ? railFenceDecode : railFenceEncode;
+      if (rails === 'all') {
+        const max = Math.min(12, Math.max(2, [...text].length - 1));
+        const rows = [];
+        for (let n = 2; n <= max; n += 1) rows.push([String(n), fn(text, n, off)]);
+        return { table: { head: ['Rails', 'Result'], rows } };
+      }
+      return { text: fn(text, Number(rails), off) };
+    },
+  },
+  {
+    id: 'playfair', group: 'text', title: 'Playfair', keywords: 'playfair digraph square key',
+    desc: 'Letters in pairs on a 5×5 square built from a key word (J counts as I). The result is letters only, in capitals.',
+    inputs: [TEXT_INPUT, { id: 'key', label: 'Key', type: 'text', placeholder: 'e.g. PLAYFAIR EXAMPLE' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
+    run: ({ text, key, mode }) => {
+      if (!text) return null;
+      if (!/[A-Za-z]/.test(text)) return { error: 'Playfair uses the letters A–Z.' };
+      const out = mode === 'decode' ? playfairDecode(text, key) : playfairEncode(text, key);
+      const rows = [['Result', out], ['Key square', playfairSquare(key).match(/.{5}/g).join(' ')]];
+      return { rows };
+    },
+  },
+  {
+    id: 'gronsfeld', group: 'text', title: 'Gronsfeld', keywords: 'gronsfeld vigenere number key digits',
+    desc: 'A repeating number as the key: each digit shifts one letter.',
+    inputs: [TEXT_INPUT, { id: 'key', label: 'Key (digits)', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 31415' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }, ALPHABET_INPUT],
+    run: ({ text, key, mode, alphabet }) => {
+      if (!text) return null;
+      if (!/\d/.test(key)) return { error: 'Type a key made of digits.' };
+      return { text: gronsfeld(text, key, { decode: mode === 'decode', alphabetId: alphabet }) };
+    },
+  },
+  {
+    id: 'kamasutra', group: 'text', title: 'Kamasutra cipher', keywords: 'kamasutra kama sutra pairs swap letters',
+    desc: 'The alphabet is split into pairs and each letter is swapped with its partner. The same pairs both encode and decode.',
+    inputs: [TEXT_INPUT, { id: 'pairs', label: 'Letter pairs', type: 'text', placeholder: 'e.g. AM BN CO DP EQ' }, ALPHABET_INPUT],
+    run: ({ text, pairs, alphabet }) => {
+      if (!text) return null;
+      const parsed = parsePairs(pairs, alphabet);
+      if (parsed.error === 'pair') return { error: 'Write the pairs as two letters each, separated by spaces: AM BN CO.' };
+      if (parsed.error === 'twice') return { error: 'Each letter may be in only one pair.' };
+      if (!parsed.map.size) return { error: 'Type the letter pairs.' };
+      return { text: kamasutra(text, parsed.map) };
+    },
+  },
+  {
+    id: 'kenny', group: 'text', title: 'Kenny code', keywords: 'kenny south park mmm mpf muffled',
+    desc: 'The South Park code: every letter is three of m, p and f (A = mmm, B = mmp). Use / between words.',
+    inputs: [{ ...TEXT_INPUT, label: 'Kenny code or text', placeholder: 'e.g. mfp mff' }],
+    run: ({ text }) => {
+      if (!text) return null;
+      if (looksLikeKenny(text)) return { text: kennyDecode(text) };
+      const out = kennyEncode(text);
+      return out ? { text: out } : { error: 'Type m, p and f in groups of three, or text to encode.' };
+    },
+  },
+  {
+    id: 'substitution', group: 'text', title: 'Substitution helper', keywords: 'substitution monoalphabetic cryptogram frequency solve manual',
+    desc: 'Work out a simple substitution cipher by hand. Give the guesses as pairs (X=E means cipher letter X is E); solved letters turn small, the rest stay capitals. Frequency hints included.',
+    inputs: [TEXT_INPUT, { id: 'map', label: 'Your guesses', type: 'text', placeholder: 'e.g. X=E Q=T' }, ALPHABET_INPUT],
+    run: ({ text, map, alphabet }) => {
+      if (!text) return null;
+      const parsed = parseMapping(map, alphabet);
+      if (parsed.error) return { error: 'Write the guesses as two letters each: X=E Q=T.' };
+      const freq = letterFrequency(text, alphabet).filter((r) => r.count).sort((a, b) => b.count - a.count || a.letter.localeCompare(b.letter));
+      const lang = alphabet === 'sv' ? 'sv' : 'en';
+      const left = freq.filter((r) => !parsed.map.has(r.letter));
+      const used = new Set(parsed.map.values());
+      const rows = [['Result', applyMapping(text, parsed.map, alphabet)],
+        ['Cipher letters, most common first', freq.map((r) => `${r.letter} ${r.count}`).join(' · ')],
+        ['Common letters in the language', letterOrder(lang).split('').join(' ')]];
+      if (left.length) rows.push(['Cipher letters not yet guessed', left.map((r) => r.letter).join(' ')]);
+      const free = letterOrder(lang).split('').filter((c) => !used.has(c));
+      if (used.size) rows.push(['Plain letters not yet used', free.join(' ')]);
+      return { rows };
     },
   },
 
@@ -172,6 +309,122 @@ export const TOOLS = [
     run: ({ text }, ctx) => (text ? { text: replaceNumberWords(text, ctx.languages).text } : null),
   },
 
+  {
+    id: 'digitswords', group: 'numbers', title: 'Digits → number words', keywords: 'number words spell out digits to words forty two fyrtiotvå',
+    desc: 'Writes numbers in words, English and Swedish: 42 → "forty-two", "fyrtiotvå". Swedish is written together ("tvåhundrafemtiosju"), 100 is "hundra" and 1000 "tusen". English is shown with and without "and". Up to 999 999 999; several numbers at once are fine.',
+    inputs: [{ id: 'text', label: 'Numbers', type: 'textarea', placeholder: 'e.g. 42 257 1000' }],
+    run: ({ text }) => {
+      if (!text) return null;
+      const found = text.match(/-?\d+/g);
+      if (!found) return { error: 'Type a whole number.' };
+      const rows = found.slice(0, 30).map((s) => {
+        const n = Number(s);
+        const en = numberToEnglish(n);
+        if (en === null) return [s, tr('Too large (the limit is 999 999 999)'), ''];
+        const enAnd = numberToEnglish(n, { withAnd: true });
+        return [s, enAnd === en ? en : `${en} / ${enAnd}`, numberToSwedish(n)];
+      });
+      return { table: { head: ['Number', 'English', 'Swedish'], rows } };
+    },
+  },
+  {
+    id: 'angles', group: 'numbers', title: 'Angle units', keywords: 'angle degrees radians gradians mils turns arcminutes arcseconds convert',
+    desc: 'Degrees, radians (write π as "pi", e.g. pi/4), gradians, turns, NATO mils, arcminutes and arcseconds. Degrees can be typed as 12°30\'15" or 12 30 15.',
+    inputs: [{ id: 'value', label: 'Angle', type: 'text', placeholder: 'e.g. 45 or 12°30\'15"' },
+      { id: 'unit', label: 'Unit', type: 'select', options: [['deg', 'Degrees'], ['rad', 'Radians'], ['grad', 'Gradians'], ['turn', 'Turns'], ['mil', 'Mils (NATO, 6400)'], ['arcmin', 'Arcminutes'], ['arcsec', 'Arcseconds']], default: 'deg' }],
+    run: ({ value, unit }) => {
+      if (!value) return null;
+      const v = parseAngle(value, unit);
+      if (v === null) return { error: 'Could not read that angle.' };
+      const fmt = (x) => String(Number(x.toPrecision(12)));
+      const deg = convertAngle(v, unit, 'deg');
+      const rows = [['Degrees', fmt(deg)], ['Degrees, minutes, seconds', degreesToDMS(deg)],
+        ['Radians', fmt(convertAngle(v, unit, 'rad'))], ['Radians (× π)', `${fmt(deg / 180)} π`], ['Gradians', fmt(convertAngle(v, unit, 'grad'))],
+        ['Turns', fmt(convertAngle(v, unit, 'turn'))], ['Mils (NATO, 6400)', fmt(convertAngle(v, unit, 'mil'))],
+        ['Arcminutes', fmt(convertAngle(v, unit, 'arcmin'))], ['Arcseconds', fmt(convertAngle(v, unit, 'arcsec'))]];
+      if (deg < 0 || deg >= 360) rows.splice(2, 0, ['Within one turn (0–360°)', fmt(((deg % 360) + 360) % 360)]);
+      return { rows };
+    },
+  },
+  {
+    id: 'constants', group: 'numbers', title: 'Digits of π, e, φ, γ', keywords: 'pi e phi golden ratio euler mascheroni gamma digits decimals constant',
+    desc: 'The first 1000 decimals of π, e, the golden ratio φ and Euler\'s γ, worked out on the device. Position 1 is the first digit after the decimal point (π: 3.14159…, so position 1 is 1). Look up a position, or search for a digit sequence.',
+    inputs: [{ id: 'constant', label: 'Constant', type: 'select', options: [['pi', 'π (pi)'], ['e', 'e (Euler\'s number)'], ['phi', 'φ (golden ratio)'], ['gamma', 'γ (Euler–Mascheroni)']], default: 'pi' },
+      { id: 'position', label: 'Digit at position', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 100' },
+      { id: 'find', label: 'Find the digits', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 1999' }],
+    run: ({ constant, position, find }) => {
+      const rows = [];
+      if (position !== '') {
+        const p = Number(position);
+        if (!/^\d+$/.test(position.trim()) || p > MAX_DIGITS) return { error: tr('The position must be a whole number from 0 to {max}.', { max: MAX_DIGITS }) };
+        rows.push(['Digit', digitAt(constant, p)]);
+        if (p >= 1) {
+          const { decimals } = constantDigits(constant);
+          const from = Math.max(1, p - 5);
+          rows.push(['Digits around it', `${decimals.slice(from - 1, p - 1)}[${decimals[p - 1]}]${decimals.slice(p, p + 5)}`]);
+        }
+      }
+      if (find !== '') {
+        const seq = find.replace(/[\s.,]/g, '');
+        if (!/^\d+$/.test(seq)) return { error: 'Search for digits only.' };
+        const hits = findDigits(constant, seq);
+        rows.push(['Found at position', hits.length ? hits.join(', ') : tr('Not in the first {max} decimals', { max: MAX_DIGITS })]);
+      }
+      if (!rows.length) {
+        const { whole, decimals } = constantDigits(constant, 100);
+        rows.push(['First 100 decimals', `${whole}.${decimals}`]);
+      }
+      return { rows };
+    },
+  },
+  {
+    id: 'fibonacci', group: 'numbers', title: 'Fibonacci and Lucas', keywords: 'fibonacci lucas sequence golden numbers',
+    desc: 'Fibonacci (0, 1, 1, 2, 3, 5…) and Lucas (2, 1, 3, 4, 7…) numbers: the number at a position, the position of a number, or a list. Positions up to 5000 (the first one is 0).',
+    inputs: [{ id: 'mode', label: 'What to find', type: 'select', options: [['at', 'Number at a position'], ['of', 'Position of a number'], ['list', 'List the first numbers']], default: 'at' },
+      { id: 'n', label: 'Number', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 20' }],
+    run: ({ mode, n }) => {
+      if (n === '') return null;
+      const s = n.trim();
+      if (!/^\d+$/.test(s)) return { error: 'Type a whole number, zero or more.' };
+      if (mode === 'of') {
+        if (s.length > 1000) return { error: 'That number is too long.' };
+        const f = fibonacciIndex(BigInt(s)); const l = lucasIndex(BigInt(s));
+        return { rows: [['Position in the Fibonacci sequence', f === null ? tr('Not a Fibonacci number') : String(f)], ['Position in the Lucas sequence', l === null ? tr('Not a Lucas number') : String(l)]] };
+      }
+      const k = Number(s);
+      if (mode === 'list') {
+        if (k < 1 || k > 60) return { error: 'Ask for between 1 and 60 numbers.' };
+        return { table: { head: ['Position', 'Fibonacci', 'Lucas'], rows: Array.from({ length: k }, (_, i) => [String(i), String(fibonacci(i)), String(lucas(i))]) } };
+      }
+      if (k > MAX_FIB_INDEX) return { error: tr('The position can be at most {max}.', { max: MAX_FIB_INDEX }) };
+      const f = String(fibonacci(k)); const l = String(lucas(k));
+      return { rows: [['Fibonacci number', f], ['Lucas number', l], ['Digits (Fibonacci / Lucas)', `${f.length} / ${l.length}`]] };
+    },
+  },
+  {
+    id: 'dates', group: 'numbers', title: 'Dates', keywords: 'date day of year weekday julian day number week calendar days between',
+    desc: 'Day of the year, weekday, week number and Julian date for a date (2026-12-08, 8.12.2026 or 20261208, day first with dots or slashes). Add a second date to count the days between.',
+    inputs: [{ id: 'date', label: 'Date', type: 'text', placeholder: 'e.g. 2026-12-08' },
+      { id: 'other', label: 'Second date (optional)', type: 'text', placeholder: 'e.g. 2027-06-21' }],
+    run: ({ date, other }) => {
+      if (!date) return null;
+      const d = parseDate(date);
+      if (!d) return { error: 'Could not read the date. Use 2026-12-08 or 8.12.2026.' };
+      const i = dateInfo(d);
+      const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      const rows = [['Weekday', tr(days[i.weekday])], ['Day of the year', `${i.dayOfYear} / ${i.daysInYear}`],
+        ['Week number (ISO)', `${i.isoYear}-W${String(i.isoWeek).padStart(2, '0')}`], ['Leap year', tr(i.leap ? 'Yes' : 'No')],
+        ['Julian date (00:00 UT)', String(i.julianDate)], ['Julian day number (noon)', String(i.julianDayNumber)], ['Modified Julian date', String(i.modifiedJulianDate)]];
+      if (other) {
+        const o = parseDate(other);
+        if (!o) return { error: 'Could not read the second date.' };
+        const diff = daysBetween(d, o);
+        const abs = Math.abs(diff);
+        rows.push(['Days to the second date', String(diff)], ['Weeks and days', `${Math.floor(abs / 7)} + ${abs % 7}`]);
+      }
+      return { rows };
+    },
+  },
   // ----- Symbols -----
   {
     id: 'morse', group: 'symbols', title: 'Morse code', keywords: 'morse dots dashes',
@@ -209,6 +462,44 @@ export const TOOLS = [
     },
   },
 
+  {
+    id: 'wordpattern', group: 'words', title: 'Pattern search', keywords: 'pattern search wildcard crossword missing letters repeat ABCCA find word',
+    desc: 'Finds words that fit a pattern, e.g. ?A??E (? is any letter, * any run of letters). Or switch to repeat patterns like ABCCA, where equal letters stand for equal letters. Uses our own list of about 1 700 English and 1 200 Swedish common words, so rare words and names are missing. At most 300 are shown.',
+    inputs: [{ id: 'pattern', label: 'Pattern', type: 'text', placeholder: 'e.g. ?A??E' },
+      { id: 'language', label: 'Language', type: 'select', options: [['en', 'English'], ['sv', 'Swedish']], default: 'en' },
+      { id: 'mode', label: 'Letters in the pattern', type: 'select', options: [['fixed', 'Mean themselves (? = any)'], ['repeat', 'Stand for any letter (ABCCA)']], default: 'fixed' }],
+    run: ({ pattern, language, mode }) => {
+      if (!pattern) return null;
+      const r = findPattern(pattern, { language, mode });
+      if (r.error) return { error: 'Use letters, ? and * in the pattern.' };
+      if (!r.total) return { error: 'No word in the built-in list fits.' };
+      const rows = [['Matches', String(r.total)], ['Words', r.words.join(' ')]];
+      if (r.total > r.words.length) rows.push(['Shown', tr('the first {n}', { n: r.words.length })]);
+      return { rows };
+    },
+  },
+  {
+    id: 'anagram', group: 'words', title: 'Anagrams', keywords: 'anagram scrambled letters rearrange words from letters blank',
+    desc: 'Words made from the given letters. Type ? for a blank (any letter). "Use all letters" finds true anagrams; "Use some letters" also finds shorter words. Uses our own list of about 1 700 English and 1 200 Swedish common words, so rare words are missing. At most 300 are shown.',
+    inputs: [{ id: 'letters', label: 'Letters', type: 'text', placeholder: 'e.g. LISTEN' },
+      { id: 'language', label: 'Language', type: 'select', options: [['en', 'English'], ['sv', 'Swedish']], default: 'en' },
+      { id: 'mode', label: 'Words that', type: 'select', options: [['exact', 'Use all letters'], ['sub', 'Use some letters']], default: 'exact' }],
+    run: ({ letters, language, mode }) => {
+      if (!letters) return null;
+      const r = findAnagrams(letters, { language, mode });
+      if (r.error === 'long') return { error: 'Too many letters (the limit is 30).' };
+      if (r.error) return { error: 'Use only letters and ? for blanks.' };
+      if (!r.total) return { error: 'No word in the built-in list fits.' };
+      const rows = [['Matches', String(r.total)]];
+      if (mode === 'sub') {
+        const byLength = new Map();
+        for (const w of r.words) byLength.set(w.length, [...(byLength.get(w.length) || []), w]);
+        for (const [len, words] of byLength) rows.push([tr('{n} letters', { n: len }), words.join(' ')]);
+      } else rows.push(['Words', r.words.join(' ')]);
+      if (r.total > r.words.length) rows.push(['Shown', tr('the first {n}', { n: r.words.length })]);
+      return { rows };
+    },
+  },
   // ----- Coordinates -----
   {
     id: 'convert', group: 'coords', title: 'Convert coordinates', keywords: 'convert coordinates dmm dms decimal sweref rt90 utm format',
@@ -284,6 +575,75 @@ export const TOOLS = [
       return { point: m, rows: [['Midpoint', formatDMM(m)], ['Distance to each', formatDistance(inverse(p, m).distance)]] };
     },
   },
+  {
+    id: 'antipode', group: 'coords', title: 'Antipode', keywords: 'antipode opposite side of the earth',
+    desc: 'The point on the exact opposite side of the Earth.',
+    inputs: [{ id: 'text', label: 'Coordinate', type: 'text', placeholder: 'e.g. N 59° 51.787 E 017° 38.164' }],
+    run: ({ text }) => {
+      if (!text) return null;
+      const p = parseCoordinate(text);
+      if (!p) return { error: 'Could not read that coordinate.' };
+      const q = antipode(p);
+      return { point: q, rows: [['Antipode', formatDMM(q)], ['Decimal', formatDD(q)]] };
+    },
+  },
+  {
+    id: 'lineintersect', group: 'coords', title: 'Intersection of lines', keywords: 'intersection lines bearing cross two points triangulate',
+    desc: 'Where two lines cross. Describe each line by a point and a bearing, or by two points: write a number (degrees) or a second coordinate in the second box. The crossing nearest the points is given.',
+    inputs: [{ id: 'p1', label: 'Line 1: point', type: 'text', placeholder: 'e.g. N 59° 51.787 E 017° 38.164' },
+      { id: 'd1', label: 'Line 1: bearing or second point', type: 'text', placeholder: 'e.g. 245 or a coordinate' },
+      { id: 'p2', label: 'Line 2: point', type: 'text', placeholder: 'e.g. N 59° 52.100 E 017° 38.900' },
+      { id: 'd2', label: 'Line 2: bearing or second point', type: 'text', placeholder: 'e.g. 310 or a coordinate' }],
+    run: ({ p1, d1, p2, d2 }) => {
+      if (!p1 || !d1 || !p2 || !d2) return null;
+      const l1 = readLine(p1, d1); const l2 = readLine(p2, d2);
+      for (const l of [l1, l2]) if (l.error) return { error: l.error };
+      const r = intersectLines(l1, l2);
+      if (r.error) return { error: 'The lines are parallel, the same line, or cross only very far away.' };
+      const side = (s) => `${formatDistance(Math.abs(s))} ${tr(s < 0 ? 'behind the start' : 'ahead')}`;
+      return { point: r.point, rows: [['Crossing', formatDMM(r.point)], ['Decimal', formatDD(r.point)],
+        ['From the start of line 1', side(r.along[0])], ['From the start of line 2', side(r.along[1])]] };
+    },
+  },
+  {
+    id: 'circleintersect', group: 'coords', title: 'Intersection of circles', keywords: 'intersection circles radius distance two points trilateration',
+    desc: 'Where two circles cross: the points that are exactly the first distance from the first centre and the second distance from the second. "Show on map" shows the first point.',
+    inputs: [{ id: 'c1', label: 'Circle 1: centre', type: 'text', placeholder: 'e.g. N 59° 51.787 E 017° 38.164' },
+      { id: 'r1', label: 'Circle 1: radius', type: 'text', inputmode: 'decimal', placeholder: 'e.g. 500' },
+      { id: 'c2', label: 'Circle 2: centre', type: 'text', placeholder: 'e.g. N 59° 52.100 E 017° 38.900' },
+      { id: 'r2', label: 'Circle 2: radius', type: 'text', inputmode: 'decimal', placeholder: 'e.g. 650' },
+      { id: 'unit', label: 'Unit', type: 'select', options: [['m', 'metres'], ['km', 'kilometres'], ['ft', 'feet'], ['mi', 'miles']], default: 'm' }],
+    run: ({ c1, r1, c2, r2, unit }) => {
+      if (!c1 || !c2 || r1 === '' || r2 === '') return null;
+      const a = parseCoordinate(c1); const b = parseCoordinate(c2);
+      if (!a || !b) return { error: tr(!a ? 'Could not read the first coordinate.' : 'Could not read the second coordinate.') };
+      const k = { m: 1, km: 1000, ft: 0.3048, mi: 1609.344 }[unit] || 1;
+      const ra = Number(String(r1).replace(',', '.')) * k; const rb = Number(String(r2).replace(',', '.')) * k;
+      if (!Number.isFinite(ra) || !Number.isFinite(rb) || ra <= 0 || rb <= 0) return { error: 'The radii must be numbers above zero.' };
+      const r = intersectCircles(a, ra, b, rb);
+      const errors = { same: 'The circles have the same centre.', apart: 'The circles do not meet: they are too far apart.', inside: 'The circles do not meet: one lies inside the other.', radius: 'The radii must be numbers above zero.' };
+      if (r.error) return { error: errors[r.error] };
+      const rows = [];
+      r.points.forEach((p, i) => rows.push([r.points.length === 1 ? 'Point (the circles touch)' : (i ? 'Second point' : 'First point'), formatDMM(p)], ['Decimal', formatDD(p)]));
+      return { point: r.points[0], rows };
+    },
+  },
+  {
+    id: 'gccode', group: 'coords', title: 'GC code ↔ GC ID', keywords: 'gc code id number geocaching reference gccode convert',
+    desc: 'Turns a cache code such as GC1A2B3 into its number (GC ID) and back. Type a code, or just the number.',
+    inputs: [{ id: 'text', label: 'GC code or GC ID', type: 'text', placeholder: 'e.g. GC1A2B3 or 812577' }],
+    run: ({ text }) => {
+      if (!text) return null;
+      const s = text.trim();
+      if (/^\d+$/.test(s)) {
+        const code = gcIdToCode(s);
+        return code ? { rows: [['GC code', code], ['GC ID', String(Number(s))]] } : { error: 'Type a whole number above zero.' };
+      }
+      const id = gcCodeToId(s);
+      if (id === null) return { error: 'Not a GC code. Codes use the digits and the letters A–Z except I, L, O, S and U.' };
+      return { rows: [['GC code', gcIdToCode(id)], ['GC ID', String(id)]] };
+    },
+  },
 ];
 
 export const SHEETS = [
@@ -296,6 +656,19 @@ export const SHEETS = [
 
 export function findTool(id) {
   return TOOLS.find((t) => t.id === id) || SHEETS.find((s) => s.id === id) || null;
+}
+
+/** A line from "point" + "bearing or second point". Returns { point, bearing } or { error }. */
+function readLine(pointText, directionText) {
+  const point = parseCoordinate(pointText);
+  if (!point) return { error: 'Could not read a start coordinate.' };
+  const dir = String(directionText).trim();
+  if (/^-?\d+(?:[.,]\d+)?\s*°?$/.test(dir)) return { point, bearing: Number(dir.replace(',', '.').replace('°', '')) };
+  const other = parseCoordinate(dir);
+  if (!other) return { error: 'Write a bearing in degrees or a second coordinate for each line.' };
+  const r = inverse(point, other);
+  if (r.distance < 0.01) return { error: 'The two points of a line must be different.' };
+  return { point, bearing: r.initialBearing };
 }
 
 function ordinal(n) {
