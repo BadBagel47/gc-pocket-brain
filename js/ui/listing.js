@@ -72,7 +72,11 @@ export function renderListing(text, isHtml, { guard = true } = {}) {
     return result;
   }
 
-  const doc = new DOMParser().parseFromString(`<!doctype html><body>${text}`, 'text/html');
+  // Rename event handler attributes (onerror=…) inside tags before parsing (B-002). They
+  // never ran (the Content Security Policy blocks them and walk() drops every attribute it
+  // does not know), but Chrome reports each one as a blocked script while parsing.
+  const defused = text.replace(/<[a-z][^>]*>/gi, (tag) => tag.replace(/(\s|\/)on([a-z]+\s*=)/gi, '$1data-pb-on$2'));
+  const doc = new DOMParser().parseFromString(`<!doctype html><body>${defused}`, 'text/html');
   const walk = (src, dest, hidden) => {
     for (const node of src.childNodes) {
       if (node.nodeType === 3) { dest.append(node.data); continue; }

@@ -2,7 +2,7 @@
 
 import { GROUPS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.js';
 import { getSettings } from '../settings.js';
-import { h, icon, ICONS, copyText, field, raw } from './dom.js';
+import { h, icon, ICONS, copyText, field, raw, openSheet } from './dom.js';
 import { t } from '../i18n.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
@@ -85,7 +85,14 @@ export function showTool(id, params) {
   if (!tool) return false;
   const group = GROUPS.find((g) => g.id === tool.group);
   document.getElementById('h-tool').textContent = t(tool.title);
-  document.getElementById('tool-group').textContent = t(tool.table ? 'Cheat sheet' : group ? group.title : '');
+  // A result sent here from another tool (F-011): the back button returns to that tool.
+  const from = params.get('from') || '';
+  const fromTool = /^#\/tools\/[\w-]+/.test(from) ? findTool(decodeURIComponent(from.slice(8).split('?')[0])) : null;
+  const back = document.getElementById('tool-back');
+  back.href = fromTool ? from : '#/tools';
+  back.setAttribute('aria-label', fromTool ? t('Back to {tool}', { tool: t(fromTool.title) }) : t('Back to tools'));
+  const groupText = t(tool.table ? 'Cheat sheet' : group ? group.title : '');
+  document.getElementById('tool-group').textContent = fromTool ? t('{group} · from {tool}', { group: groupText, tool: t(fromTool.title) }) : groupText;
   document.getElementById('tool-desc').textContent = t(tool.desc || '');
   const form = document.getElementById('tool-form');
   const output = document.getElementById('tool-output');
@@ -117,15 +124,22 @@ export function showTool(id, params) {
   }));
   form.onsubmit = (event) => event.preventDefault();
 
+  let shown = null; // the inputs the current result was made from
   const update = () => {
     const values = Object.fromEntries(Object.entries(controls).map(([k, c]) => [k, c.value]));
+    // A text field's change event fires when it loses focus, e.g. when a result button is
+    // tapped: redrawing then would remove the button mid-tap. Only redraw for new input.
+    const key = JSON.stringify(values);
+    if (key === shown) return;
+    shown = key;
     let result;
     try {
       result = tool.run(values, { languages: getSettings().languages });
     } catch (e) {
       result = { error: 'Something went wrong with this input.' };
     }
-    output.replaceChildren(result ? renderOutput(result) : h('p', { class: 'muted' }, 'The result shows up here as you type.'));
+    const chain = { tool, values, from: fromTool ? from : '' };
+    output.replaceChildren(result ? renderOutput(result, chain) : h('p', { class: 'muted' }, 'The result shows up here as you type.'));
   };
   // A short pause before working, so heavy tools do not run on every key press.
   let timer;
@@ -135,7 +149,7 @@ export function showTool(id, params) {
   return true;
 }
 
-function renderOutput(result) {
+function renderOutput(result, chain = null) {
   const box = h('div', { class: 'output' });
   if (result.error) {
     box.append(h('p', { class: 'output__error' }, result.error));
@@ -158,7 +172,63 @@ function renderOutput(result) {
   }
   const actions = h('div', { class: 'output__actions' },
     copyValue ? h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(result.rows ? result.rows[0][1] : copyValue, toastFn) }, icon(ICONS.copy, { size: 16 }), result.rows ? 'Copy first line' : 'Copy') : null,
-    result.point ? h('a', { class: 'button button--small', href: `#/map?p=${result.point.lat.toFixed(6)},${result.point.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map') : null);
+    result.point ? h('a', { class: 'button button--small', href: `#/map?p=${result.point.lat.toFixed(6)},${result.point.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map') : null,
+    chain && chainValues(result).length ? h('button', { type: 'button', class: 'button button--small', onclick: () => openChain(result, chain) }, icon(ICONS.arrow, { size: 16 }), 'Send to a tool') : null);
   if (actions.childNodes.length) box.append(actions);
   return box;
+}
+
+// ---------- Chains (F-011): send a result into the next tool ----------
+
+const MAX_FROM = 2000; // longer back links (long chains of long texts) are dropped
+
+/** The values a result offers to send on: [{ label, value }]. */
+export function chainValues(result) {
+  const out = [];
+  const add = (label, value) => {
+    const v = String(value ?? '').trim();
+    if (v && !out.some((o) => o.value === v)) out.push({ label, value: v });
+  };
+  if (result.text !== undefined) add(t('Result'), result.text);
+  for (const [k, v] of result.rows || []) add(t(k), v);
+  // Tables: the last column holds the answer (e.g. the text for each Caesar shift).
+  for (const row of result.table?.rows || []) add(row.slice(0, -1).join(' · '), row[row.length - 1]);
+  return out.slice(0, 60);
+}
+
+/** The input a sent value goes into: the tool's first text field. */
+function textInput(tool) {
+  return tool.inputs?.find((i) => i.type === 'textarea' || i.type === 'text') || null;
+}
+
+function openChain(result, chain) {
+  const values = chainValues(result);
+  const tools = TOOLS.filter((tl) => textInput(tl));
+  let chosen = values[0].value;
+
+  const valueField = values.length > 1
+    ? field('Value to send', h('select', { class: 'select', onchange: (e) => { chosen = values[Number(e.target.value)].value; } },
+      values.map((v, i) => h('option', { value: String(i) }, raw(`${v.label}: ${v.value.length > 60 ? `${v.value.slice(0, 60)}…` : v.value}`)))))
+    : h('p', { class: 'mono chain-value' }, raw(values[0].value.length > 200 ? `${values[0].value.slice(0, 200)}…` : values[0].value));
+  const search = h('input', { class: 'input', type: 'search', placeholder: t('e.g. morse, numbers, caesar'), spellcheck: 'false', autocapitalize: 'off' });
+  const list = h('ul', { class: 'tool-list chain-list' });
+  let sheet;
+  const send = (tool) => {
+    // Keep what was typed in this tool, so going back shows it again.
+    const here = toolHref(chain.tool.id, { ...chain.values, from: chain.from.length <= MAX_FROM ? chain.from : '' });
+    history.replaceState(history.state, '', here);
+    sheet.close();
+    location.hash = toolHref(tool.id, { [textInput(tool).id]: chosen, from: here.length <= MAX_FROM ? here : '' });
+  };
+  const renderList = () => {
+    const q = search.value.trim();
+    const shown = q ? searchTools(q).tools.filter((tl) => textInput(tl)) : tools;
+    list.replaceChildren(...shown.map((tl) => h('li', {}, h('button', { type: 'button', class: 'tool-link', onclick: () => send(tl) },
+      h('span', { class: 'tool-link__title' }, tl.title),
+      h('span', { class: 'tool-link__desc' }, GROUPS.find((g) => g.id === tl.group)?.title || '')))));
+    if (!shown.length) list.append(h('li', { class: 'muted' }, 'No tools match your search yet.'));
+  };
+  search.addEventListener('input', renderList);
+  renderList();
+  sheet = openSheet({ title: 'Send to a tool', content: [valueField, field('Find a tool', search), list] });
 }

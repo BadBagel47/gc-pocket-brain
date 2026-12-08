@@ -170,7 +170,7 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [ ] v2 Periodic table, Braille, semaphore
 
 ### 6.8 Other
-- [ ] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)
+- [x] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)
 - [ ] v3 QR code generator (GT)
 - [ ] v3 Log sheet generator (GT)
 - [x] v2 Events overview from imported files: upcoming events, past events on request (GT has an event calendar)

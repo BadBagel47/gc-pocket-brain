@@ -12,7 +12,7 @@ import { initNav, showNav, stopNav } from './ui/nav.js';
 import { initEvents, renderEvents } from './ui/events.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.

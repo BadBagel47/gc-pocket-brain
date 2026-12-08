@@ -131,15 +131,6 @@ def check(cond, msg):
     print("  ok -", msg)
 
 
-# Newer Chrome reports the test listing's onerror attribute as blocked by the Content
-# Security Policy while the description is parsed. Blocked is the expected outcome (the
-# listing test checks nothing ran), so only that report is not counted as an error (B-002).
-def console_error(m, state):
-    return m.type == "error" and not state["offline"] and not (
-        "Executing inline event handler violates" in m.text and "has been blocked" in m.text
-        and m.location.get("url", "").endswith("/js/ui/listing.js"))
-
-
 def check_release_files():
     """The service worker must list every shipped file, and versions must match."""
     print("Release files")
@@ -175,7 +166,7 @@ def run():
                                   permissions=["geolocation", "accelerometer", "gyroscope", "magnetometer"])
         stub_tiles(ctx)
         page = ctx.new_page()
-        page.on("console", lambda m: console_error(m, state) and errors.append(m.text))
+        page.on("console", lambda m: m.type == "error" and not state["offline"] and errors.append(m.text))
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         page.wait_for_load_state("networkidle")
@@ -213,6 +204,18 @@ def run():
         page.wait_for_timeout(400)
         check(page.locator("#tool-output").inner_text().strip().startswith("SOS"), "Morse tool decodes")
         page.screenshot(path=str(OUT / "phone-tool-morse.png"))
+        # Chains (F-011): with the text field still focused, one tap sends the result on
+        page.get_by_role("button", name="Send to a tool").click()
+        page.wait_for_selector("dialog.sheet")
+        page.fill("dialog.sheet input[type=search]", "rot13")
+        page.locator("dialog.sheet .tool-link").first.click()
+        page.wait_for_selector("#view-tool", state="visible")
+        check(page.locator("#h-tool").inner_text() == "ROT13" and page.locator("#tool-form textarea").input_value() == "SOS",
+              "a result goes into the next tool")
+        page.locator("#tool-back").click()
+        page.wait_for_timeout(300)
+        check(page.locator("#h-tool").inner_text() == "Morse code" and page.locator("#tool-form textarea").input_value() == "... --- ...",
+              "back returns to the first tool with its input")
         page.goto(url + "#/tools/convert?text=N%2059%C2%B0%2051.787%20E%20017%C2%B0%2038.164")
         page.wait_for_selector("#view-tool", state="visible")
         check("6639104" in page.locator("#tool-output").inner_text(), "coordinate converter shows SWEREF 99")
@@ -484,7 +487,7 @@ def run():
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
         stub_tiles(ctx)
         page = ctx.new_page()
-        page.on("console", lambda m: console_error(m, state) and errors.append(m.text))
+        page.on("console", lambda m: m.type == "error" and not state["offline"] and errors.append(m.text))
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url + "#/tools")
         page.wait_for_load_state("networkidle")

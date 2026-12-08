@@ -506,6 +506,10 @@ select:not([multiple]):not([size]) {
 .output__text { font-family: var(--font-mono); font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .output__error { color: var(--orange-text); font-weight: 600; }
 .output__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+/* Chains (F-011): the "Send to a tool" sheet */
+.chain-value { overflow-wrap: anywhere; background: var(--paper-2); border-radius: var(--radius); padding: 8px 10px; margin: 0 0 12px; }
+.chain-list { margin-top: 4px; }
+.chain-list .tool-link { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .rows { display: grid; gap: 10px; margin: 0; }
 .rows dt { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .rows dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 15px; overflow-wrap: anywhere; }
