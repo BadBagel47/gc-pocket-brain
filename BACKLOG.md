@@ -7,7 +7,10 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: a usable first version on the phone as soon as possible.
 
-- **A** – strong model, medium level – More tools
+- **A** – strong model, high level – Navigation with geo-kit
+  - F-027 – Use geo-kit for GPS and compass on the navigation page; the accuracy cone comes when geo-kit F-022 is done (iPhone could show it already)
+  - Questions (geo-kit's integration guide): How is the phone held while navigating? Recommendation: flat like a map (`map`), as with a map app. Must the compass work? Recommendation: no, the distance and an arrow towards north still help. Computers without GPS? Recommendation: allow, because the rest of the app works there.
+- **B** – strong model, medium level – More tools
   - F-010 – v2 ciphers and number tools
   - F-013 – Pattern search and anagrams, English and Swedish
   - F-014 – Antipodes, line and circle intersections, GC code ↔ GC ID
@@ -33,6 +36,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
 | F-025 | Digits → number words in English and Swedish (42 → "forty-two", "fyrtiotvå"); the other direction is already in the Number words tool | Low | v2 |
+| F-027 | Navigation with geo-kit (BadBagel47/geo-kit): use the owner's shared GPS and compass module on the navigation page instead of Pocket Brain's own code, so fixes made in geo-kit reach this app too (true north, iPhone handling, calibration screens, weak-GPS notices). Copy `dist/` at a pinned tag into `vendor/geo-kit` (the app's Content Security Policy and offline use rule out loading it from a CDN; geo-kit D-016 point 5). Then show the compass accuracy as a cone around the arrow, like Google Maps: iPhone reports it; Android needs an estimate, which waits for geo-kit F-022. Requested 2026-12-08 | Medium | v2 |
 
 ## Done
 
