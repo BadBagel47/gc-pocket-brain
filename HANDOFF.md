@@ -5,6 +5,7 @@ Inventory: 2026-11-28
 Project language: English (product text and README)
 
 ## Current state
+- Version 0.6.0 (2026-12-08): chains between tools (F-011), quieter parsing of cache descriptions (B-002), geo-kit update proposals by a daily workflow (F-028; when an issue "geo-kit vX.Y.Z is ready to take in" appears, merge its branch, bump the app version and release).
 - Version 0.5.0 (2026-12-08): navigation with geo-kit and an accuracy cone (F-027), 19 new tools: v2 ciphers and number tools (F-010), pattern search and anagrams (F-013), antipode, line/circle intersections and GC code ↔ ID (F-014), digits → number words (F-025). Logic for the new tools in `js/lib/classic.js`, `mathtools.js`, `gccode.js`, `words.js`, `wordlist.js`.
 - geo-kit: a copy of 0.6.0 in `vendor/geo-kit` (made with geo-kit's `scripts/vendor.mjs`; never edit it – fix geo-kit first, then copy a new tag and list its files in `APP_FILES`). Used only by `js/ui/nav.js`. geo-kit's own HANDOFF lists Pocket Brain as "Planned"; it should say "In use, 0.6.0" (reported to the owner 2026-12-08, this session cannot write to geo-kit).
 - Version 0.4.0 (2026-12-08): the whole app in English or Swedish (F-026, `js/i18n.js` + `js/i18n/sv.js`; text given to `h()` is translated, user data goes through `raw()`), caching mode (F-022: imported caches on the map, routes, navigation page, field notes, did-not-find, own waypoints and order) and the events overview (F-024).

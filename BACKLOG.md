@@ -13,11 +13,6 @@ Prioritised for: a usable first version on the phone as soon as possible.
 - **B** – strong model, high level – Symbol alphabets
   - F-009 – Symbol alphabets with search by appearance (PROJECT.md 6.3 v2)
   - Question: which alphabets first? Recommendation: about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
-- **C** – strong model, medium level – Chains (In progress 2026-12-08, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-011 – Send a result into the next tool
-- **D** – standard model, medium level – Upkeep (In progress 2026-12-08, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - B-002 – Parse cache descriptions in an inert template so newer Chrome does not even try (and log) blocked inline handlers
-  - F-028 – Automatic update proposals for geo-kit bug fixes (geo-kit's workflow template; opens an issue with a ready branch, never changes main)
 
 Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
@@ -26,10 +21,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| B-002 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Newer Chrome logs a Content Security Policy error when a cache description has inline handlers (e.g. `onerror`): the description is parsed with DOMParser and Chrome reports the blocked handler. Nothing runs (the policy blocks it and the handlers are dropped), but the attempt should not happen. Fix: parse into an inert `<template>` instead. Found 2026-12-08 by the smoke test, which now ignores that one report | Low | v2 |
-| F-028 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Automatic update proposals for geo-kit: copy geo-kit's `templates/update-geo-kit.yml` into `.github/workflows/`; once a day it looks for a geo-kit bug fix that has been out three days, puts it on a branch `geo-kit/vX.Y.Z`, runs the tests and opens an issue. Never changes main. Recommended by geo-kit's integration guide | Low | v2 |
 | F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
-| F-011 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Chains: send a result into the next tool | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
@@ -42,6 +34,9 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| F-011 | Chains (v0.6.0): "Send to a tool" under a result sends the text, a row or a table row into the first text field of a chosen tool; the back button returns to the first tool with its input | 2026-12-08 |
+| B-002 | Chrome no longer logs blocked scripts from cache descriptions (v0.6.0): event handler attributes are renamed inside tags before parsing (parsing in a template or an inert document did not help: Chrome reports at parse time). The smoke test exception is removed | 2026-12-08 |
+| F-028 | geo-kit update proposals (v0.6.0): `.github/workflows/update-geo-kit.yml` from geo-kit's template; daily, a bug fix three days old goes on a branch `geo-kit/vX.Y.Z` with an issue, never main. A unit test checks that `sw.js` lists every geo-kit file | 2026-12-08 |
 | F-027 | Navigation with geo-kit (v0.5.0): position and compass from a pinned copy of geo-kit 0.6.0 in `vendor/geo-kit` (true north, iPhone handling, calibration and weak-GPS notices, phone held flat); its screens cover only the navigation area; the compass accuracy is a cone around the arrow, dashed and marked "estimated" on Android | 2026-12-08 |
 | F-010 | v2 ciphers and number tools (v0.5.0): Affine, Bacon, Rail fence, Playfair, Gronsfeld, Kamasutra, Kenny, substitution helper; angle units, digits of π/e/φ/γ, Fibonacci and Lucas, dates (day of year, weekday, ISO week, Julian date, days between) | 2026-12-08 |
 | F-013 | Word tools (v0.5.0): pattern search (`?A??E`, `*`, repeat patterns like ABCCA) and anagrams, English and Swedish, on our own word lists (about 1,700 English and 1,200 Swedish words; not dictionaries) | 2026-12-08 |
