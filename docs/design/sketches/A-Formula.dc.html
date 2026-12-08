@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field notebook – Formula</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{-webkit-tap-highlight-color:transparent}
+:focus:not(:focus-visible){outline:none}
+button{font:inherit;cursor:pointer}
+a{color:#2F5D3A}a:hover{color:#1E3D26}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F3EEE2;color:#1E2A22;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;box-sizing:border-box">
+
+  <div style="display:flex;align-items:center;gap:6px;padding:10px 16px 0 6px">
+    <button aria-label="Back to my caches" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#1E2A22"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div style="flex:1;min-width:0">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#545C4E">GC7XQ2 · Multi · stage 3 of 4</div>
+      <div style="font-family:Bitter,serif;font-weight:700;font-size:20px;line-height:1.2">The Old Mill</div>
+    </div>
+    <span style="font-size:12px;font-weight:600;color:#9A4A12;border:1px solid #C4621D;border-radius:999px;padding:4px 9px">In progress</span>
+  </div>
+
+  <div role="tablist" aria-label="Input mode" style="display:flex;margin:14px 20px 0;border:1.5px solid #1E2A22;border-radius:6px;overflow:hidden">
+    <button role="tab" aria-selected="true" style="flex:1;height:44px;border:0;background:#1E2A22;color:#F3EEE2;font-size:14px;font-weight:600">Fill in</button>
+    <button role="tab" aria-selected="false" style="flex:1;height:44px;border:0;background:transparent;color:#1E2A22;font-size:14px;font-weight:600">Paste text</button>
+  </div>
+
+  <div style="margin:14px 20px 0;background:#FBF8F0;border:1.5px solid #1E2A22;border-radius:6px;box-shadow:3px 3px 0 #1E2A22;padding:12px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#545C4E">Final formula</span>
+      <button style="height:32px;padding:0 8px;border:0;background:transparent;font-size:13px;font-weight:600;color:#2F5D3A">Edit</button>
+    </div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:17px;line-height:1.7;margin-top:2px">
+      <div>N 59° 51.(<span style="color:#2F5D3A;font-weight:600">A</span>+<span style="color:#2F5D3A;font-weight:600">B</span>)(<span style="color:#2F5D3A;font-weight:600">C</span>)(<span style="color:#2F5D3A;font-weight:600">D</span>−2)</div>
+      <div>E 017° 38.(<span style="color:#2F5D3A;font-weight:600">E</span>)(<span style="color:#9A4A12;font-weight:600;text-decoration:underline wavy #C4621D">F</span>)(<span style="color:#2F5D3A;font-weight:600">A</span>)</div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px 0">
+    <h2 style="margin:0;font-family:Bitter,serif;font-size:18px">Values</h2>
+    <span style="font-size:12px;color:#545C4E">5 of 6 found</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px;padding:8px 20px 0">
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#545C4E"><span><b style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:#1E2A22">A</b> windows</span><input value="4" inputmode="numeric" style="height:44px;box-sizing:border-box;border:1.5px solid #1E2A22;border-radius:6px;background:#FBF8F0;font-family:'IBM Plex Mono',monospace;font-size:18px;text-align:center;color:#1E2A22"></label>
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#545C4E"><span><b style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:#1E2A22">B</b> bench slats</span><input value="3" inputmode="numeric" style="height:44px;box-sizing:border-box;border:1.5px solid #1E2A22;border-radius:6px;background:#FBF8F0;font-family:'IBM Plex Mono',monospace;font-size:18px;text-align:center;color:#1E2A22"></label>
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#545C4E"><span><b style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:#1E2A22">C</b> last digit</span><input value="8" inputmode="numeric" style="height:44px;box-sizing:border-box;border:1.5px solid #1E2A22;border-radius:6px;background:#FBF8F0;font-family:'IBM Plex Mono',monospace;font-size:18px;text-align:center;color:#1E2A22"></label>
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#545C4E"><span><b style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:#1E2A22">D</b> letters</span><input value="9" inputmode="numeric" style="height:44px;box-sizing:border-box;border:1.5px solid #1E2A22;border-radius:6px;background:#FBF8F0;font-family:'IBM Plex Mono',monospace;font-size:18px;text-align:center;color:#1E2A22"></label>
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#545C4E"><span><b style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:#1E2A22">E</b> stage 2</span><input value="1" inputmode="numeric" style="height:44px;box-sizing:border-box;border:1.5px solid #1E2A22;border-radius:6px;background:#FBF8F0;font-family:'IBM Plex Mono',monospace;font-size:18px;text-align:center;color:#1E2A22"></label>
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#9A4A12;font-weight:600"><span><b style="font-family:'IBM Plex Mono',monospace;font-size:15px">F</b> missing</span><input value="" placeholder="?" inputmode="numeric" style="height:44px;box-sizing:border-box;border:1.5px dashed #C4621D;border-radius:6px;background:transparent;font-family:'IBM Plex Mono',monospace;font-size:18px;text-align:center;color:#1E2A22"></label>
+  </div>
+  <div style="padding:8px 20px 0"><button style="height:36px;padding:0;border:0;background:transparent;font-size:13px;font-weight:600;color:#2F5D3A">+ Add value</button></div>
+
+  <div style="margin:8px 20px 0;background:#2F5D3A;color:#F3EEE2;border-radius:6px;padding:14px 16px">
+    <div style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#D8E4D3">Final coordinate</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;line-height:1.35;margin-top:4px">N 59° 51.787<br>E 017° 38.1<span style="background:#C4621D;color:#1E2A22;border-radius:3px;padding:0 3px">?</span>4</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:13px;line-height:1.4;color:#E7EEE3">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>
+      <span>F is missing, so 10 possible points. All of them are 0.6–0.8 km from stage 2, which looks plausible.</span>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;padding:12px 20px 0">
+    <button style="flex:1;height:44px;border:1.5px solid #1E2A22;border-radius:6px;background:transparent;font-size:13px;font-weight:600;color:#1E2A22">Show on map</button>
+    <button style="flex:1;height:44px;border:1.5px solid #1E2A22;border-radius:6px;background:transparent;font-size:13px;font-weight:600;color:#1E2A22">Copy</button>
+    <button style="flex:1;height:44px;border:1.5px solid #1E2A22;border-radius:6px;background:transparent;font-size:13px;font-weight:600;color:#1E2A22">Checker</button>
+  </div>
+
+  <nav aria-label="Main" style="margin-top:auto;display:flex;justify-content:space-around;border-top:1.5px solid #1E2A22;background:#EBE4D3;padding:6px 4px 10px">
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Solve</button>
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Tools</button>
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button>
+    <button aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#2F5D3A;font-size:11px;font-weight:700"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Caches</button>
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

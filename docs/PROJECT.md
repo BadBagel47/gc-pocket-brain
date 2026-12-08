@@ -186,7 +186,7 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 
 ## 8. Design: "Field notebook"
 
-Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe) (row A).
+Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe) (row A), with a copy and screenshots of every screen in [docs/design/](design/README.md).
 
 - **Look**: paper background, ink-dark text, faint topographic contour rings (perfect circles, always behind content), forest green and orange accents, hard offset shadow on cards.
 - **Colours**: paper `#F3EEE2`, card `#FBF8F0`, ink `#1E2A22`, muted text `#545C4E`, green `#2F5D3A`, orange accent `#C4621D` (orange text `#9A4A12`), lines `#B9B09A` / `#D9D1BE`.

@@ -13,7 +13,7 @@ Project language: English (product text and README)
 - Verify: `npm test` (unit tests, Node 22) and `python3 tests/smoke_test.py` (Playwright + Chrome, phone and desktop size, offline, map tiles stubbed, synthetic GPX files, Claude API answered with a made-up reply).
 - Ask Claude: model ids and prices (Haiku/Sonnet/Opus 5.5) were checked on platform.claude.com on 2026-12-07 and are in `js/lib/claude.js`. The answer is requested as structured JSON output (`output_config.format`), because Sonnet 5.5 and Opus 5.5 reject a forced `tool_choice` (B-001). This session has no API key, so requests are only tested against a made-up reply; the user tried the real API on 2026-12-07 (that is how B-001 was found).
 - Project description, tool catalogue and version plan: [docs/PROJECT.md](docs/PROJECT.md).
-- Design sketches (design canvas, outside the repo): https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe – row A is the chosen style and covers Solve, formula (both modes), My caches, Tools, Go to a point, Ask Claude and a desktop layout.
+- Design record: [docs/design/](docs/design/README.md) – a copy of the sketches from the design canvas (https://claude.ai/artifact/SM9KWGEc5naJVdvRjXnFhe, row A is the chosen style) and screenshots of every screen (phone in English and Swedish, desktop). Refresh the screenshots with `python3 tests/design_screens.py` after design changes.
 
 ## Next steps
 - Next runs: see "Proposed runs" in [BACKLOG.md](BACKLOG.md).

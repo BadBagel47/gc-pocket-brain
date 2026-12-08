@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field notebook – Go to a point</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{-webkit-tap-highlight-color:transparent}
+:focus:not(:focus-visible){outline:none}
+button{font:inherit;cursor:pointer}
+a{color:#2F5D3A}a:hover{color:#1E3D26}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F3EEE2;color:#1E2A22;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;box-sizing:border-box">
+
+  <div style="padding:18px 20px 0">
+    <h1 style="margin:0;font-family:Bitter,serif;font-size:28px">Go to a point</h1>
+  </div>
+  <div style="display:flex;gap:6px;padding:12px 20px 0">
+    <button aria-pressed="true" style="height:36px;padding:0 12px;border-radius:999px;border:1.5px solid #1E2A22;background:#1E2A22;color:#F3EEE2;font-size:12px;font-weight:600">Projection</button>
+    <button aria-pressed="false" style="height:36px;padding:0 10px;border-radius:999px;border:1.5px solid #1E2A22;background:transparent;color:#1E2A22;font-size:12px;font-weight:600">Midpoint</button>
+    <button aria-pressed="false" style="height:36px;padding:0 10px;border-radius:999px;border:1.5px solid #1E2A22;background:transparent;color:#1E2A22;font-size:12px;font-weight:600">Crossing</button>
+    <button aria-pressed="false" style="height:36px;padding:0 10px;border-radius:999px;border:1.5px solid #1E2A22;background:transparent;color:#1E2A22;font-size:12px;font-weight:600">Distance</button>
+  </div>
+
+  <div style="margin:14px 20px 0;background:#FBF8F0;border:1.5px solid #1E2A22;border-radius:6px;box-shadow:3px 3px 0 #1E2A22;padding:10px 14px 12px">
+    <div style="display:flex;align-items:center;gap:10px;min-height:40px;border-bottom:1px dashed #B9B09A">
+      <span style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#545C4E;width:44px">From</span>
+      <span style="flex:1;font-size:14px;font-weight:600">Stage 3 · Church door</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin-top:10px">
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#545C4E">Distance
+        <span style="display:flex;align-items:center;height:44px;border:1.5px solid #1E2A22;border-radius:6px;background:#F3EEE2;padding:0 10px"><input value="120" inputmode="decimal" style="flex:1;min-width:0;border:0;background:transparent;font-family:'IBM Plex Mono',monospace;font-size:18px;color:#1E2A22"><span style="font-size:14px;text-transform:none;letter-spacing:0;color:#545C4E">m</span></span>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#545C4E">Bearing
+        <span style="display:flex;align-items:center;height:44px;border:1.5px solid #1E2A22;border-radius:6px;background:#F3EEE2;padding:0 10px"><input value="245" inputmode="decimal" style="flex:1;min-width:0;border:0;background:transparent;font-family:'IBM Plex Mono',monospace;font-size:18px;color:#1E2A22"><span style="font-size:14px;color:#545C4E">°</span></span>
+      </label>
+    </div>
+    <div style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600"><span style="font-family:Inter,sans-serif;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#545C4E;margin-right:6px">Target</span>N 59° 51.760 E 017° 38.047</div>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-self:stretch;font-size:12px;color:#545C4E">
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#2F5D3A"></span>GPS ±4 m</span>
+      <span>Heading 238°</span>
+    </div>
+    <svg role="img" aria-label="Compass: target is 10 degrees to the right, 86 metres away" width="230" height="230" viewBox="0 0 230 230" style="margin-top:4px">
+      <circle cx="115" cy="115" r="106" fill="#FBF8F0" stroke="#1E2A22" stroke-width="2"/>
+      <circle cx="115" cy="115" r="96" fill="none" stroke="#1E2A22" stroke-width="8" stroke-dasharray="1.2 8.85" stroke-opacity="0.55"/>
+      <circle cx="115" cy="115" r="78" fill="none" stroke="#2F5D3A" stroke-opacity="0.18" stroke-width="1.5"/>
+      <circle cx="115" cy="115" r="58" fill="none" stroke="#2F5D3A" stroke-opacity="0.18" stroke-width="1.5"/>
+      <g transform="rotate(-238 115 115)"><text x="115" y="38" text-anchor="middle" font-family="Bitter, serif" font-size="14" font-weight="700" fill="#9A4A12">N</text></g>
+      <g transform="rotate(10 115 115)">
+        <path d="M115 26 L129 58 L115 51 L101 58 Z" fill="#C4621D" stroke="#1E2A22" stroke-width="1.5" stroke-linejoin="round"/>
+      </g>
+      <text x="115" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="40" font-weight="600" fill="#1E2A22">86</text>
+      <text x="115" y="144" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#545C4E">metres</text>
+    </svg>
+    <div style="font-family:Bitter,serif;font-size:17px;font-weight:700;margin-top:4px">Turn slightly right</div>
+  </div>
+
+  <div style="display:flex;gap:8px;padding:10px 20px 12px">
+    <button style="flex:1;height:48px;border:0;border-radius:6px;background:#2F5D3A;color:#F3EEE2;font-size:15px;font-weight:600">Save as stage 4</button>
+    <button style="height:48px;padding:0 16px;border:1.5px solid #1E2A22;border-radius:6px;background:transparent;color:#1E2A22;font-size:15px;font-weight:600">Copy</button>
+  </div>
+
+  <nav aria-label="Main" style="display:flex;justify-content:space-around;border-top:1.5px solid #1E2A22;background:#EBE4D3;padding:6px 4px 10px">
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Solve</button>
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Tools</button>
+    <button aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#2F5D3A;font-size:11px;font-weight:700"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button>
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Caches</button>
+    <button style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;border:0;background:transparent;color:#545C4E;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
