@@ -94,14 +94,14 @@ function railOrder(length, rails, offset) {
 export function railFenceEncode(text, rails, offset = 0) {
   const chars = [...String(text)];
   if (!Number.isInteger(rails) || rails < 2) return null;
-  if (rails >= chars.length) return chars.join('');
+  if (chars.length < 2) return chars.join('');
   return railOrder(chars.length, rails, offset).map((i) => chars[i]).join('');
 }
 
 export function railFenceDecode(text, rails, offset = 0) {
   const chars = [...String(text)];
   if (!Number.isInteger(rails) || rails < 2) return null;
-  if (rails >= chars.length) return chars.join('');
+  if (chars.length < 2) return chars.join('');
   const out = new Array(chars.length);
   railOrder(chars.length, rails, offset).forEach((target, k) => { out[target] = chars[k]; });
   return out.join('');

@@ -53,7 +53,7 @@ export function initNav(opts) {
     if (active && document.visibilityState === 'visible') keepScreenOn();
   });
   document.getElementById('nav-compass').addEventListener('click', () => kit?.retryCompass());
-  document.getElementById('nav-calibrate').addEventListener('click', () => ui?.showCalibration());
+  document.getElementById('nav-calibrate').addEventListener('click', () => { ui?.showCalibration(); scheduleRender(); });
 }
 
 /** Show the navigation page for #/nav?to=lat,lon&name=…&back=… Returns false without a target. */
@@ -79,7 +79,9 @@ export function showNav(params) {
 function startKit() {
   // One GeoKit while the page is open. It starts by itself when the position is already
   // allowed (on iPhone the compass then still needs a tap); otherwise its start screen asks.
-  kit = new GeoKit({ heading: 'map' });
+  // Computers have no compass: asking for one there would only show a pointless screen.
+  const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+  kit = new GeoKit({ heading: touch ? 'map' : false });
   ui = mountGeoKitUI(kit, {
     lang: getLang() === 'sv' ? 'sv' : 'en',
     texts: textOverrides(),
@@ -89,6 +91,12 @@ function startKit() {
     requireCompass: false,
     waitForFix: false, // the page itself shows "Finding your position…"
     showBar: false, // its messages go in the page's status line instead
+    onScreen: (screen) => {
+      // A closed screen takes the focused button with it: put keyboard focus back on the page.
+      if (screen || document.activeElement !== document.body) return;
+      const calibrate = document.getElementById('nav-calibrate');
+      (calibrate.hidden ? document.getElementById('h-nav') : calibrate).focus({ preventScroll: true });
+    },
   });
   unsubscribe = kit.subscribe(scheduleRender);
 }
@@ -101,6 +109,11 @@ export function stopNav() {
   ui?.destroy();
   kit?.stop();
   kit?.destroy();
+  // Workaround for a geo-kit 0.6.0 race (reported to the owner): a kit destroyed while it
+  // still checks the location permission (at most 1.2 s) starts GPS afterwards. Destroy it
+  // again once that check is over. Remove when geo-kit guards against it.
+  const old = kit;
+  if (old) setTimeout(() => old.destroy(), 1500);
   unsubscribe = ui = kit = null;
   wakeLock?.release?.().catch(() => {});
   wakeLock = null;
@@ -140,18 +153,23 @@ function wedgePath(half) {
 /** The status line: our own messages first, then geo-kit's notices. */
 function statusText(state, guidance, fix, close) {
   if (state.location?.status === 'unsupported') return t('This browser cannot share your position.');
-  if (close) return t('You are close – start looking around.');
+  if (guidance?.screen) return ''; // geo-kit's screen explains it
   const bar = guidance?.bar;
+  // A rough or weak position comes first: "you are close" would not be trustworthy then.
+  const gpsNotice = bar === 'coarse' || bar === 'weak' || bar === 'stale' || bar === 'searching';
+  if (close && !gpsNotice) return t('You are close – start looking around.');
   if (bar && bar !== 'no-compass' && bar !== 'no-compass-device') {
     const texts = getTexts(getLang() === 'sv' ? 'sv' : 'en', textOverrides());
     return fill(texts[BAR_TEXT[bar]], { accuracy: guidance.values.accuracy ?? '' });
   }
-  if (!fix && state.started) return t('Finding your position…');
+  const status = state.location?.status;
+  if (!fix && (status === 'searching' || status === 'requesting')) return t('Finding your position…');
   return '';
 }
 
 function compassText(state) {
   const { direction, compass } = state;
+  if (!compass && direction.source !== 'course') return t('North is up');
   if (direction.source === 'course') return t('Direction from walking (no compass)');
   if (direction.source !== 'compass' || direction.heading == null) {
     if (compass?.needsGesture && compass.status === 'off') return t('Compass off');
@@ -174,6 +192,10 @@ function render() {
   const dist = document.getElementById('nav-distance');
   const info = document.getElementById('nav-info');
   const compass = state.compass;
+  // While a geo-kit screen is open, the page under it cannot be used (Tab skips it), but
+  // the back button and screen readers still reach the rest: the screen is not modal.
+  document.querySelector('#nav-body .nav-card').inert = !!guidance?.screen;
+  for (const el of document.querySelectorAll('#nav-body [aria-modal]')) el.removeAttribute('aria-modal');
   // On iPhone the compass needs a tap; the button stays if its first question was skipped.
   document.getElementById('nav-compass').hidden = !(state.started && compass?.needsGesture && compass.status === 'off');
   document.getElementById('nav-calibrate').hidden = direction.source !== 'compass' && guidance?.barAction !== 'calibrate';
@@ -206,7 +228,8 @@ function render() {
   }
 
   dist.textContent = formatDistance(r.distance);
-  const close = r.distance <= Math.max(8, fix.accuracy || 0);
+  // Close: within the GPS accuracy, but never trust more than 30 m from a fix.
+  const close = state.location?.status === 'ok' && r.distance <= Math.max(8, Math.min(fix.accuracy || 0, 30));
   document.getElementById('nav-status').textContent = statusText(state, guidance, fix, close);
   info.textContent = [
     t('Bearing {deg}° ({dir})', { deg: Math.round(bearing), dir: compassWord(bearing) }),

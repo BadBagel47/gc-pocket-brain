@@ -320,17 +320,13 @@ export function intersectCircles(c1, r1, c2, r2) {
   if (d < Math.abs(r1 - r2) - eps) return { error: 'inside' };
   const touching = Math.abs(d - (r1 + r2)) <= eps || Math.abs(d - Math.abs(r1 - r2)) <= eps;
 
-  // Spherical first guess: x = u·a1 + v·a2 ± w·(a1 × a2).
-  const a1 = toVec(c1); const a2 = toVec(c2);
-  const cc = dot(a1, a2);
-  const det = 1 - cc * cc;
-  const cos1 = Math.cos(r1 / R_MEAN); const cos2 = Math.cos(r2 / R_MEAN);
-  const u = (cos1 - cc * cos2) / det; const v = (cos2 - cc * cos1) / det;
-  const base = add(scale(a1, u), scale(a2, v));
-  const axis = cross(a1, a2);
-  const w = Math.sqrt(Math.max(0, (1 - dot(base, base)) / dot(axis, axis)));
-  const guesses = (touching || w < 1e-12 ? [base] : [add(base, scale(axis, w)), add(base, scale(axis, -w))])
-    .map((x) => fromVec(scale(x, 1 / norm(x))));
+  // First guess in a local plane along the line between the centres (stable for circles of
+  // any size; a guess on the unit sphere loses the crossing to rounding for small circles).
+  const b12 = inverse(c1, c2).initialBearing;
+  const x = (d * d + r1 * r1 - r2 * r2) / (2 * d);
+  const h = Math.sqrt(Math.max(0, r1 * r1 - x * x));
+  const foot = project(c1, b12, x);
+  const guesses = touching || h < 1e-3 ? [foot] : [project(foot, b12 - 90, h), project(foot, b12 + 90, h)];
 
   const refine = (g) => {
     let p = g;
@@ -351,10 +347,12 @@ export function intersectCircles(c1, r1, c2, r2) {
       p = moved;
     }
     const ok = Math.abs(inverse(c1, p).distance - r1) < 0.05 && Math.abs(inverse(c2, p).distance - r2) < 0.05;
-    return ok || touching ? p : g;
+    return ok || touching ? p : null;
   };
-  const points = guesses.map((g) => { const p = refine(g); return { lat: p.lat, lon: normLon(p.lon) }; });
-  return { points };
+  const refined = guesses.map(refine);
+  // Never return a point that is not on both circles.
+  if (refined.some((p) => !p)) return { error: 'nosolve' };
+  return { points: refined.map((p) => ({ lat: p.lat, lon: normLon(p.lon) })) };
 }
 
 function normDeg(d) { return ((d % 360) + 360) % 360; }

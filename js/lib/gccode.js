@@ -5,6 +5,8 @@
 export const GC_ALPHABET = '0123456789ABCDEFGHJKMNPQRTVWXYZ';
 const OFFSET = 411120;
 const HEX_LIMIT = 0xFFFF;
+// The highest ID with at most eight characters after GC, the longest code gcCodeToId reads.
+const MAX_ID = 31 ** 8 - 1 - OFFSET;
 
 /** True if the characters after GC are only hex digits and at most four of them. */
 function isHexCode(body) { return body.length <= 4 && /^[0-9A-F]+$/.test(body); }
@@ -13,7 +15,7 @@ function isHexCode(body) { return body.length <= 4 && /^[0-9A-F]+$/.test(body); 
 export function gcCodeToId(code) {
   const body = String(code).trim().toUpperCase().replace(/^GC/, '');
   if (!body || body.length > 8) return null;
-  if (isHexCode(body)) return parseInt(body, 16);
+  if (isHexCode(body)) return parseInt(body, 16) || null; // GC0 is not a cache
   let value = 0;
   for (const ch of body) {
     const i = GC_ALPHABET.indexOf(ch);
@@ -28,7 +30,7 @@ export function gcCodeToId(code) {
 /** ID → "GC…" code, or null if it is not a positive whole number. */
 export function gcIdToCode(id) {
   const n = typeof id === 'string' ? Number(id.trim()) : id;
-  if (!Number.isInteger(n) || n < 1 || n > 1e12) return null;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_ID) return null;
   if (n <= HEX_LIMIT) return `GC${n.toString(16).toUpperCase()}`;
   let value = n + OFFSET;
   let out = '';

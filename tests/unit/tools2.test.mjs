@@ -217,7 +217,10 @@ test('digits to number words', () => {
   assert.equal(numberToSwedish(100), 'hundra');
   assert.equal(numberToSwedish(1000), 'tusen');
   assert.equal(numberToSwedish(21), 'tjugoett');
-  assert.equal(numberToSwedish(21000), 'tjugoetttusen');
+  assert.equal(numberToSwedish(21000), 'tjugoettusen');
+  assert.equal(numberToSwedish(101000), 'hundraettusen');
+  assert.equal(swedishWordToNumber('tjugoettusen'), 21000);
+  assert.equal(swedishWordToNumber('hundraettusen'), 101000);
   assert.equal(numberToSwedish(1_000_000), 'en miljon');
   assert.equal(numberToSwedish(2_000_000), 'två miljoner');
   assert.equal(numberToSwedish(-3), 'minus tre');
@@ -448,4 +451,20 @@ test('every text of the tools has a Swedish version', async () => {
     }
   }
   assert.deepEqual([...new Set(missing)], []);
+});
+
+test('review fixes: circles of geocaching size, rail fence offset, GC0', () => {
+  const c1 = { lat: 59.863, lon: 17.636 };
+  const c2 = project(c1, 90, 1000);
+  const r = intersectCircles(c1, 600, c2, 600);
+  assert.equal(r.points.length, 2);
+  for (const p of r.points) {
+    assert.ok(Math.abs(inverse(c1, p).distance - 600) < 0.05);
+    assert.ok(Math.abs(inverse(c2, p).distance - 600) < 0.05);
+  }
+  assert.equal(railFenceEncode('ABC', 3, 2), 'CBA');
+  assert.equal(railFenceDecode('CBA', 3, 2), 'ABC');
+  assert.equal(gcCodeToId('GC0'), null);
+  assert.equal(gcCodeToId(gcIdToCode(31 ** 8 - 1 - 411120)), 31 ** 8 - 1 - 411120);
+  assert.equal(gcIdToCode(31 ** 8 - 411120), null);
 });

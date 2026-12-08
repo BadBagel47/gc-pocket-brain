@@ -79,7 +79,8 @@ export function swedishWordToNumber(word) {
     const part = SV_PARTS.find(([p]) => s.startsWith(p, i));
     if (!part) return null;
     // "ettusen" is "ett" + "tusen" written with one t.
-    tokens.push(part[2] === 'scale1' ? { value: 1000, kind: 'scale' } : { value: part[1], kind: part[2] });
+    if (part[2] === 'scale1') tokens.push({ value: 1, kind: 'unit' }, { value: 1000, kind: 'scale' });
+    else tokens.push({ value: part[1], kind: part[2] });
     i += part[0].length;
   }
   if (!validSwedish(tokens)) return null;
@@ -219,7 +220,7 @@ function svBelowThousand(n, wholeNumber) {
 /**
  * Swedish words for an integer, written together below a million:
  * 42 → "fyrtiotvå", 257 → "tvåhundrafemtiosju", 100 → "hundra", 1000 → "tusen",
- * 21000 → "tjugoetttusen". Millions are separate words ("två miljoner femtusen").
+ * 21000 → "tjugoettusen" (three t's become two, as in "ettusen"). Millions are separate words ("två miljoner femtusen").
  * Returns null outside ±999 999 999.
  */
 export function numberToSwedish(n) {
@@ -234,7 +235,7 @@ export function numberToSwedish(n) {
   const thousands = Math.floor(rest / 1000);
   const below = rest % 1000;
   let written = '';
-  if (thousands) written += thousands === 1 ? 'tusen' : `${svBelowThousand(thousands, true)}tusen`;
+  if (thousands) written += thousands === 1 ? 'tusen' : `${svBelowThousand(thousands, true)}tusen`.replace(/etttusen$/, 'ettusen');
   if (below) written += svBelowThousand(below, !thousands);
   if (written) parts.push(written);
   return parts.join(' ');

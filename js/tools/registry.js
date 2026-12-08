@@ -311,7 +311,7 @@ export const TOOLS = [
 
   {
     id: 'digitswords', group: 'numbers', title: 'Digits → number words', keywords: 'number words spell out digits to words forty two fyrtiotvå',
-    desc: 'Writes numbers in words, English and Swedish: 42 → "forty-two", "fyrtiotvå". Swedish is written together ("tvåhundrafemtiosju"), 100 is "hundra" and 1000 "tusen". English is shown with and without "and". Up to 999 999 999; several numbers at once are fine.',
+    desc: 'Writes numbers in words, English and Swedish: 42 → "forty-two", "fyrtiotvå". Swedish is written together ("tvåhundrafemtiosju"), 100 is "hundra" and 1000 "tusen". English is shown with and without "and". Up to 999999999. Several numbers at once are fine: separate them with spaces and write each without spaces (1000, not 1 000).',
     inputs: [{ id: 'text', label: 'Numbers', type: 'textarea', placeholder: 'e.g. 42 257 1000' }],
     run: ({ text }) => {
       if (!text) return null;
@@ -403,7 +403,7 @@ export const TOOLS = [
   },
   {
     id: 'dates', group: 'numbers', title: 'Dates', keywords: 'date day of year weekday julian day number week calendar days between',
-    desc: 'Day of the year, weekday, week number and Julian date for a date (2026-12-08, 8.12.2026 or 20261208, day first with dots or slashes). Add a second date to count the days between.',
+    desc: 'Day of the year, weekday, week number and Julian date for a date (2026-12-08, 8.12.2026 or 20261208, day first with dots or slashes). Add a second date to count the days between. Dates before 15 October 1582 are counted in the Gregorian calendar extended backwards, not the Julian calendar used then.',
     inputs: [{ id: 'date', label: 'Date', type: 'text', placeholder: 'e.g. 2026-12-08' },
       { id: 'other', label: 'Second date (optional)', type: 'text', placeholder: 'e.g. 2027-06-21' }],
     run: ({ date, other }) => {
@@ -473,7 +473,8 @@ export const TOOLS = [
       const r = findPattern(pattern, { language, mode });
       if (r.error) return { error: 'Use letters, ? and * in the pattern.' };
       if (!r.total) return { error: 'No word in the built-in list fits.' };
-      const rows = [['Matches', String(r.total)], ['Words', r.words.join(' ')]];
+      // Words first, so "Copy first line" copies them.
+      const rows = [['Words', r.words.join(' ')], ['Matches', String(r.total)]];
       if (r.total > r.words.length) rows.push(['Shown', tr('the first {n}', { n: r.words.length })]);
       return { rows };
     },
@@ -490,12 +491,14 @@ export const TOOLS = [
       if (r.error === 'long') return { error: 'Too many letters (the limit is 30).' };
       if (r.error) return { error: 'Use only letters and ? for blanks.' };
       if (!r.total) return { error: 'No word in the built-in list fits.' };
-      const rows = [['Matches', String(r.total)]];
+      // Words first, so "Copy first line" copies them.
+      const rows = [];
       if (mode === 'sub') {
         const byLength = new Map();
         for (const w of r.words) byLength.set(w.length, [...(byLength.get(w.length) || []), w]);
         for (const [len, words] of byLength) rows.push([tr('{n} letters', { n: len }), words.join(' ')]);
       } else rows.push(['Words', r.words.join(' ')]);
+      rows.push(['Matches', String(r.total)]);
       if (r.total > r.words.length) rows.push(['Shown', tr('the first {n}', { n: r.words.length })]);
       return { rows };
     },
@@ -621,7 +624,7 @@ export const TOOLS = [
       const ra = Number(String(r1).replace(',', '.')) * k; const rb = Number(String(r2).replace(',', '.')) * k;
       if (!Number.isFinite(ra) || !Number.isFinite(rb) || ra <= 0 || rb <= 0) return { error: 'The radii must be numbers above zero.' };
       const r = intersectCircles(a, ra, b, rb);
-      const errors = { same: 'The circles have the same centre.', apart: 'The circles do not meet: they are too far apart.', inside: 'The circles do not meet: one lies inside the other.', radius: 'The radii must be numbers above zero.' };
+      const errors = { same: 'The circles have the same centre.', apart: 'The circles do not meet: they are too far apart.', inside: 'The circles do not meet: one lies inside the other.', radius: 'The radii must be numbers above zero.', nosolve: 'Could not work out where the circles meet.' };
       if (r.error) return { error: errors[r.error] };
       const rows = [];
       r.points.forEach((p, i) => rows.push([r.points.length === 1 ? 'Point (the circles touch)' : (i ? 'Second point' : 'First point'), formatDMM(p)], ['Decimal', formatDD(p)]));
