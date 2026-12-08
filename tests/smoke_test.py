@@ -411,6 +411,7 @@ def run():
         # Map: loads the map library and shows a point
         page.goto(url + "#/map?p=59.863117,17.636067")
         page.wait_for_selector("#map.leaflet-container", timeout=10000)
+        wait_until(lambda: "N 59° 51.787" in page.locator("#map-readout").inner_text(), seconds=5)
         check("N 59° 51.787" in page.locator("#map-readout").inner_text(), "the map shows a requested point")
         page.wait_for_timeout(800)
         page.screenshot(path=str(OUT / "phone-map.png"))
