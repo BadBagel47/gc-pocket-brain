@@ -7,27 +7,27 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: a usable first version on the phone as soon as possible.
 
-- **A** – strong model, high level – Navigation with geo-kit (In progress 2026-12-08, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-027 – Use geo-kit (v0.6.0) for GPS and compass on the navigation page, with the accuracy cone around the arrow (reported on iPhone, estimated on Android and marked as such; geo-kit F-022 is done since 2026-12-08)
-  - Questions (geo-kit's integration guide): How is the phone held while navigating? Recommendation: flat like a map (`map`), as with a map app. Must the compass work? Recommendation: no, the distance and an arrow towards north still help. Computers without GPS? Recommendation: allow, because the rest of the app works there.
-- **B** – strong model, medium level – More tools (In progress 2026-12-08, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-010 – v2 ciphers and number tools
-  - F-013 – Pattern search and anagrams, English and Swedish
-  - F-014 – Antipodes, line and circle intersections, GC code ↔ GC ID
-  - F-025 – Digits → number words
+- **A** – strong model, medium level – Logging finds without the API
+  - F-019 – Field notes export: build a drafts file from the caches marked found, for upload under Drafts on geocaching.com
+- **B** – strong model, high level – Symbol alphabets
+  - F-009 – Symbol alphabets with search by appearance (PROJECT.md 6.3 v2)
+- **C** – strong model, medium level – Chains
+  - F-011 – Send a result into the next tool
+- **D** – standard model, medium level – Upkeep
+  - B-002 – Parse cache descriptions in an inert template so newer Chrome does not even try (and log) blocked inline handlers
+  - F-028 – Automatic update proposals for geo-kit bug fixes (geo-kit's workflow template; opens an issue with a ready branch, never changes main)
 
-Not in a run yet: F-009, F-011, F-019 and v3 (F-015–F-017).
+Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
 ## Open
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
+| B-002 | Newer Chrome logs a Content Security Policy error when a cache description has inline handlers (e.g. `onerror`): the description is parsed with DOMParser and Chrome reports the blocked handler. Nothing runs (the policy blocks it and the handlers are dropped), but the attempt should not happen. Fix: parse into an inert `<template>` instead. Found 2026-12-08 by the smoke test, which now ignores that one report | Low | v2 |
+| F-028 | Automatic update proposals for geo-kit: copy geo-kit's `templates/update-geo-kit.yml` into `.github/workflows/`; once a day it looks for a geo-kit bug fix that has been out three days, puts it on a branch `geo-kit/vX.Y.Z`, runs the tests and opens an issue. Never changes main. Recommended by geo-kit's integration guide | Low | v2 |
 | F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
-| F-010 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). v2 ciphers and number tools (PROJECT.md 6.1, 6.2 v2) | Medium | v2 |
 | F-011 | Chains: send a result into the next tool | Medium | v2 |
-| F-013 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Word tools: pattern search and anagrams, English and Swedish | Medium | v2 |
-| F-014 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). v2 coordinate tools: antipodes, line and circle intersections, GC code ↔ GC ID | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
@@ -35,13 +35,16 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
-| F-025 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Digits → number words in English and Swedish (42 → "forty-two", "fyrtiotvå"); the other direction is already in the Number words tool | Low | v2 |
-| F-027 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Navigation with geo-kit (BadBagel47/geo-kit): use the owner's shared GPS and compass module on the navigation page instead of Pocket Brain's own code, so fixes made in geo-kit reach this app too (true north, iPhone handling, calibration screens, weak-GPS notices). Copy `dist/` at a pinned tag into `vendor/geo-kit` (the app's Content Security Policy and offline use rule out loading it from a CDN; geo-kit D-016 point 5). Then show the compass accuracy as a cone around the arrow, like Google Maps: iPhone reports it; Android gets an estimate (geo-kit F-022, done in geo-kit v0.6.0 on 2026-12-08). Requested 2026-12-08 | Medium | v2 |
 
 ## Done
 
 | ID | Title | Done |
 |---|---|---|
+| F-027 | Navigation with geo-kit (v0.5.0): position and compass from a pinned copy of geo-kit 0.6.0 in `vendor/geo-kit` (true north, iPhone handling, calibration and weak-GPS notices, phone held flat); its screens cover only the navigation area; the compass accuracy is a cone around the arrow, dashed and marked "estimated" on Android | 2026-12-08 |
+| F-010 | v2 ciphers and number tools (v0.5.0): Affine, Bacon, Rail fence, Playfair, Gronsfeld, Kamasutra, Kenny, substitution helper; angle units, digits of π/e/φ/γ, Fibonacci and Lucas, dates (day of year, weekday, ISO week, Julian date, days between) | 2026-12-08 |
+| F-013 | Word tools (v0.5.0): pattern search (`?A??E`, `*`, repeat patterns like ABCCA) and anagrams, English and Swedish, on our own word lists (about 1,700 English and 1,200 Swedish words; not dictionaries) | 2026-12-08 |
+| F-014 | v2 coordinate tools (v0.5.0): antipode, intersection of two lines (point + bearing or two points) and of two circles on the ellipsoid, GC code ↔ GC ID | 2026-12-08 |
+| F-025 | Digits → number words (v0.5.0) in English and Swedish, up to ±999,999,999 | 2026-12-08 |
 | F-026 | App language (v0.4.0): English or Swedish for the whole app, chosen in Settings, starting in the phone's language; dates in the chosen language; Ask Claude answers in it | 2026-12-08 |
 | F-022 | Caching mode (v0.4.0): imported caches on the map coloured by type and status with a legend and toggles; solved finals with a dashed line to the listed position (folder final, or corrected coordinates with an optional typed listed coordinate); one cache's route on the map (numbered stages joined by a line, parking and reference points, final); waypoint order changed with up/down arrows in the list (not by dragging on the map); waypoints added by hand (coordinate or GPS); hidden waypoints listed as "no coordinates"; status not started / solved / found / did not find and a field note per cache, kept on the device and in backups | 2026-12-08 |
 | F-012 | Live field navigation (v0.4.0, built with F-022): navigation page with arrow, distance, bearing and GPS accuracy; turns with the compass where the phone has one (iPhone asks first); keeps the screen on | 2026-12-08 |
