@@ -13,9 +13,9 @@ Prioritised for: a usable first version on the phone as soon as possible.
 - **B** – strong model, high level – Symbol alphabets
   - F-009 – Symbol alphabets with search by appearance (PROJECT.md 6.3 v2)
   - Question: which alphabets first? Recommendation: about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
-- **C** – strong model, medium level – Chains
+- **C** – strong model, medium level – Chains (In progress 2026-12-08, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - F-011 – Send a result into the next tool
-- **D** – standard model, medium level – Upkeep
+- **D** – standard model, medium level – Upkeep (In progress 2026-12-08, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - B-002 – Parse cache descriptions in an inert template so newer Chrome does not even try (and log) blocked inline handlers
   - F-028 – Automatic update proposals for geo-kit bug fixes (geo-kit's workflow template; opens an issue with a ready branch, never changes main)
 
@@ -26,10 +26,10 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| B-002 | Newer Chrome logs a Content Security Policy error when a cache description has inline handlers (e.g. `onerror`): the description is parsed with DOMParser and Chrome reports the blocked handler. Nothing runs (the policy blocks it and the handlers are dropped), but the attempt should not happen. Fix: parse into an inert `<template>` instead. Found 2026-12-08 by the smoke test, which now ignores that one report | Low | v2 |
-| F-028 | Automatic update proposals for geo-kit: copy geo-kit's `templates/update-geo-kit.yml` into `.github/workflows/`; once a day it looks for a geo-kit bug fix that has been out three days, puts it on a branch `geo-kit/vX.Y.Z`, runs the tests and opens an issue. Never changes main. Recommended by geo-kit's integration guide | Low | v2 |
+| B-002 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Newer Chrome logs a Content Security Policy error when a cache description has inline handlers (e.g. `onerror`): the description is parsed with DOMParser and Chrome reports the blocked handler. Nothing runs (the policy blocks it and the handlers are dropped), but the attempt should not happen. Fix: parse into an inert `<template>` instead. Found 2026-12-08 by the smoke test, which now ignores that one report | Low | v2 |
+| F-028 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Automatic update proposals for geo-kit: copy geo-kit's `templates/update-geo-kit.yml` into `.github/workflows/`; once a day it looks for a geo-kit bug fix that has been out three days, puts it on a branch `geo-kit/vX.Y.Z`, runs the tests and opens an issue. Never changes main. Recommended by geo-kit's integration guide | Low | v2 |
 | F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
-| F-011 | Chains: send a result into the next tool | Medium | v2 |
+| F-011 | In progress 2026-12-08 (session_019KYzrDb1sTnzVZgqFwhcsg). Chains: send a result into the next tool | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
