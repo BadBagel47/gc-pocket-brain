@@ -120,7 +120,7 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 - [x] v2 Digits of π, e, φ, γ: digit at position n, search (GT)
 - [x] v2 Fibonacci and Lucas numbers (GT)
 - [x] v2 Dates: day of year, weekday, Julian date
-- [ ] v3 Sudoku solver (GT)
+- [x] v3 Sudoku solver (GT): tap or paste the grid; says when there is no solution or more than one (F-017)
 
 ### 6.3 Symbols and alphabets
 Picked by tapping the symbol you see; v2 adds **search by appearance**.
@@ -159,8 +159,8 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [x] v2 Intersection of lines (GT)
 - [x] v2 Intersection of circles (GT)
 - [x] v2 GC code ↔ GC ID (GT)
-- [ ] v3 Dutch grid (RD) conversion (GT)
-- [ ] v3 what3words conversion – needs their service, see open questions (GT)
+- [x] v3 Dutch grid (RD) conversion (GT), in Convert coordinates (F-017)
+- Not planned: what3words conversion (GT) – left out on purpose, it needs their paid service and key (Q10, 2026-12-11)
 
 ### 6.6 Words
 - [x] v1 Word value (A=1 for whole words) (GT)
@@ -173,8 +173,8 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 
 ### 6.8 Other
 - [x] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)
-- [ ] v3 QR code generator (GT)
-- [ ] v3 Log sheet generator (GT)
+- [x] v3 QR code generator (GT): own encoder, error correction L/M/Q/H, saved as SVG or PNG (F-017)
+- [x] v3 Log sheet generator (GT): lines, table, stamp boxes or strips to roll up; A4, Letter or A5; printed or saved as SVG (F-017)
 - [x] v2 Events overview from imported files: upcoming events, past events on request (GT has an event calendar)
 - Not planned: track builder (GT) – not a solving tool.
 
@@ -200,7 +200,7 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 
 - Cache folders and settings are stored only on the device (browser storage). This is needed for the app to work; whether a notice is needed should be checked against PTS guidance on cookies and similar storage.
 - Location (GPS) is used only on the device and never sent anywhere.
-- Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google, what3words. See open questions.
+- Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google. (what3words is left out, Q10.)
 - Word lists and code tables must have licences that allow use; credit them on the About page.
 - Optional Claude solver (F-021): text the user chooses to send goes to Anthropic under the user's own API account and terms. Nothing is sent without the per-request confirmation. The key is stored only on the device; a key in browser storage could be read by malicious code on the page, so the app loads no third-party scripts and uses a strict Content Security Policy.
 - Imported listings are shown without loading anything from other sites: owner HTML is rebuilt from a list of harmless elements, scripts never run, and pictures become links the user can open. The app shows a trademark notice (Geocaching is a registered trademark of Groundspeak, Inc.; Pocket Brain is not connected to Geocaching HQ).

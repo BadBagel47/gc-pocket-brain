@@ -465,3 +465,37 @@ export function parseGrid(input) {
   const [n, e] = nums;
   return n > e ? { north: n, east: e } : { north: e, east: n };
 }
+
+// ---------- Dutch grid: RD (Rijksdriehoeksstelsel, EPSG:28992) ----------
+// Polynomial approximation by Schreutelkamp and Strang van Hees, straight
+// between RD and WGS84; good to about a metre in the Netherlands.
+
+const RD0 = { x: 155000, y: 463000, lat: 52.15517440, lon: 5.38720621 }; // Amersfoort
+const RD_TO_LAT = [[0, 1, 3235.65389], [2, 0, -32.58297], [0, 2, -0.2475], [2, 1, -0.84978], [0, 3, -0.0655], [2, 2, -0.01709],
+  [1, 0, -0.00738], [4, 0, 0.0053], [2, 3, -0.00039], [4, 1, 0.00033], [1, 1, -0.00012]];
+const RD_TO_LON = [[1, 0, 5260.52916], [1, 1, 105.94684], [1, 2, 2.45656], [3, 0, -0.81885], [1, 3, 0.05594], [3, 1, -0.05607],
+  [0, 1, 0.01199], [3, 2, -0.00256], [1, 4, 0.00128], [0, 2, 0.00022], [2, 0, -0.00022], [5, 0, 0.00026]];
+const LL_TO_X = [[0, 1, 190094.945], [1, 1, -11832.228], [2, 1, -114.221], [0, 3, -32.391], [1, 0, -0.705], [3, 1, -2.34],
+  [1, 3, -0.608], [0, 2, -0.008], [2, 3, 0.148]];
+const LL_TO_Y = [[1, 0, 309056.544], [0, 2, 3638.893], [2, 0, 73.077], [1, 2, -157.984], [3, 0, 59.788], [0, 1, 0.433],
+  [2, 2, -6.439], [1, 1, -0.032], [0, 4, 0.092], [1, 4, -0.054]];
+const poly = (terms, a, b) => terms.reduce((s, [p, q, c]) => s + c * a ** p * b ** q, 0);
+
+/** WGS84 { lat, lon } → RD { x, y } in metres. */
+export function toRD({ lat, lon }) {
+  const dF = 0.36 * (lat - RD0.lat);
+  const dL = 0.36 * (lon - RD0.lon);
+  return { x: RD0.x + poly(LL_TO_X, dF, dL), y: RD0.y + poly(LL_TO_Y, dF, dL) };
+}
+
+/** RD { x, y } in metres → WGS84 { lat, lon }. */
+export function fromRD({ x, y }) {
+  const dX = (x - RD0.x) * 1e-5;
+  const dY = (y - RD0.y) * 1e-5;
+  return { lat: RD0.lat + poly(RD_TO_LAT, dX, dY) / 3600, lon: RD0.lon + poly(RD_TO_LON, dX, dY) / 3600 };
+}
+
+/** RD numbers inside (and a little around) the Netherlands. */
+export const isRD = ({ x, y }) => x > -7000 && x < 300000 && y > 289000 && y < 629000;
+/** A point where the RD grid makes sense (the Netherlands and its borders). */
+export const inRDArea = ({ lat, lon }) => lat > 50.6 && lat < 53.8 && lon > 3.1 && lon < 7.4;

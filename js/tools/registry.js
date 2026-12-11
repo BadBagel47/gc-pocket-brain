@@ -28,7 +28,7 @@ import {
 } from '../lib/hardciphers.js';
 import {
   parseCoordinate, formatDMM, formatDMS, formatDD, inverse, project, midpoint, formatDistance,
-  toGrid, fromGrid, GRIDS, toUTM, parseGrid, antipode, intersectLines, intersectCircles,
+  toGrid, fromGrid, GRIDS, toUTM, parseGrid, antipode, intersectLines, intersectCircles, toRD, fromRD, isRD, inRDArea,
 } from '../lib/coords.js';
 import { getAlphabet, tokenize, tokensToText, mayaValue } from '../lib/symbols.js';
 import { parseColour, describeColour } from '../lib/colours.js';
@@ -45,6 +45,7 @@ export const GROUPS = [
   { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates, resistors, colours, elements…' },
   { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags, hexahue, keyboards…' },
   { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
+  { id: 'other', glyph: 'QR', title: 'Make and print', desc: 'QR codes, log sheets for cache owners…' },
   { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value, pattern search, anagrams…', accent: true },
   { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR, tones – later', soon: true },
 ];
@@ -639,6 +640,37 @@ export const TOOLS = [
     },
   },
 
+  // ----- Extras (F-017): sudoku, QR code generator, log sheet. Their pages are drawn by js/ui/extras.js. -----
+  {
+    id: 'sudoku', group: 'numbers', title: 'Sudoku solver', custom: 'sudoku', chainInput: 'text',
+    keywords: 'sudoku solver grid 9x9 puzzle number place',
+    desc: 'Type the given digits into the grid, or paste all 81 at once (0 or . for blanks). The solver says when there is no solution or more than one.',
+    inputs: [{ id: 'text', label: '81 digits', type: 'textarea', placeholder: 'e.g. 003020600900305001…' }],
+  },
+  {
+    id: 'qrcode', group: 'other', title: 'QR code generator', custom: 'qrcode', chainInput: 'text',
+    keywords: 'qr code generator make create 2d barcode link',
+    desc: 'Turns a text or a link into a QR code. More error correction gives a bigger code that can still be read when it is dirty or partly damaged. Save it as SVG or PNG.',
+    inputs: [{ id: 'text', label: 'Text or link', type: 'textarea', placeholder: 'e.g. https://coord.info/GC1A2B3' },
+      { id: 'ecc', label: 'Error correction', type: 'select', options: [['L', 'Low (7 %)'], ['M', 'Medium (15 %)'], ['Q', 'Quartile (25 %)'], ['H', 'High (30 %)']], default: 'M' }],
+  },
+  {
+    id: 'logsheet', group: 'other', title: 'Log sheet generator', custom: 'logsheet', chainInput: 'name',
+    keywords: 'log sheet logbook log strip print cache owner hide container',
+    desc: 'A printable log for your own cache: its name, GC code, a note, and lines, a table, boxes or strips to roll up for a small container.',
+    inputs: [
+      { id: 'name', label: 'Cache name', type: 'text', placeholder: 'e.g. The old oak' },
+      { id: 'code', label: 'GC code', type: 'text', placeholder: 'e.g. GC1A2B3' },
+      { id: 'owner', label: 'Note on the sheet (optional)', type: 'textarea', placeholder: 'e.g. Well found! Please put the cache back as you found it.' },
+      { id: 'qr', label: 'QR code with a link to the cache page', type: 'checkbox', default: '1' },
+      { id: 'layout', label: 'Layout', type: 'select', options: [['lines', 'Lines'], ['table', 'Table: date, name, comment'], ['boxes', 'Boxes for stamps'], ['strips', 'Strips to cut out and roll up']], default: 'lines' },
+      { id: 'columns', label: 'Columns', type: 'select', options: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], default: '1' },
+      { id: 'rows', label: 'Rows per column', type: 'select', options: [['0', 'Fill the page'], ...['5', '8', '10', '12', '15', '20', '25', '30', '40'].map((n) => [n, n])], default: '0' },
+      { id: 'page', label: 'Page size', type: 'select', options: [['a4', 'A4'], ['letter', 'US Letter'], ['a5', 'A5']], default: 'a4' },
+      { id: 'lang', label: 'Sheet language', type: 'select', options: [['en', 'English'], ['sv', 'Swedish']], default: 'en' },
+    ],
+  },
+
   // ----- Symbols -----
   {
     id: 'morse', group: 'symbols', title: 'Morse code', keywords: 'morse dots dashes',
@@ -787,15 +819,21 @@ export const TOOLS = [
   },
   // ----- Coordinates -----
   {
-    id: 'convert', group: 'coords', title: 'Convert coordinates', keywords: 'convert coordinates dmm dms decimal sweref rt90 utm format',
-    desc: 'Type a coordinate in any common way, or grid numbers for SWEREF 99 TM or RT90.',
+    id: 'convert', group: 'coords', title: 'Convert coordinates', keywords: 'convert coordinates dmm dms decimal sweref rt90 utm format rd rijksdriehoek dutch grid netherlands amersfoort',
+    desc: 'Type a coordinate in any common way, or grid numbers for SWEREF 99 TM, RT90 or the Dutch RD grid.',
     inputs: [{ id: 'text', label: 'Coordinate', type: 'text', placeholder: 'e.g. N 59° 51.787 E 017° 38.164' },
-      { id: 'system', label: 'Written as', type: 'select', options: [['auto', 'Latitude/longitude'], ['sweref99tm', 'SWEREF 99 TM (north east)'], ['rt90', 'RT90 2.5 gon V (X Y)']], default: 'auto' }],
+      { id: 'system', label: 'Written as', type: 'select', options: [['auto', 'Latitude/longitude'], ['sweref99tm', 'SWEREF 99 TM (north east)'], ['rt90', 'RT90 2.5 gon V (X Y)'], ['rd', 'RD, Dutch grid (X Y)']], default: 'auto' }],
     run: ({ text, system }) => {
       if (!text) return null;
       let p;
       if (system === 'auto') p = parseCoordinate(text);
-      else {
+      else if (system === 'rd') {
+        // RD (F-017): X (east) is always the smaller number in the Netherlands.
+        const g = parseGrid(text);
+        const rd = g && { x: g.east, y: g.north };
+        if (!rd || !isRD(rd)) return { error: 'RD is two numbers for the Netherlands: X (about 0–300 000) and Y (about 300 000–620 000).' };
+        p = fromRD(rd);
+      } else {
         const g = parseGrid(text);
         // Grid numbers must fall inside Sweden's grid, or the conversion means nothing.
         const okN = g && g.north > 6100000 && g.north < 7700000;
@@ -810,6 +848,10 @@ export const TOOLS = [
         const s = toGrid(p, GRIDS.sweref99tm);
         const r = toGrid(p, GRIDS.rt90);
         rows.push(['SWEREF 99 TM', `N ${Math.round(s.north)} E ${Math.round(s.east)}`], ['RT90 2.5 gon V', `X ${Math.round(r.north)} Y ${Math.round(r.east)}`]);
+      }
+      if (inRDArea(p)) {
+        const rd = toRD(p);
+        rows.push(['RD (Dutch grid)', `X ${Math.round(rd.x)} Y ${Math.round(rd.y)}`]);
       }
       if (p.lat >= -80 && p.lat <= 84) {
         const u = toUTM(p);

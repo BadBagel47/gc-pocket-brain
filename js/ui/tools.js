@@ -4,6 +4,7 @@ import { GROUPS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.
 import { getSettings } from '../settings.js';
 import { h, icon, ICONS, copyText, field, raw, openSheet } from './dom.js';
 import { t } from '../i18n.js';
+import { renderQrMaker, renderLogSheet, renderSudoku } from './extras.js';
 import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet, renderSegmentPicker } from './symbols.js';
 import { renderVisual, renderPad } from './visuals.js';
 import { renderSubSolver } from './subsolve.js';
@@ -114,6 +115,15 @@ export function showTool(id, params) {
   }
   form.hidden = false;
   form.onsubmit = (event) => event.preventDefault();
+  // Extras (F-017): pages that draw themselves; the log sheet keeps its settings in the address.
+  const extra = { qrcode: renderQrMaker, logsheet: renderLogSheet, sudoku: renderSudoku }[tool.custom];
+  if (extra) {
+    form.oninput = null;
+    form.onchange = null;
+    const onState = (values) => { if (location.hash.startsWith(toolHref(tool.id))) history.replaceState(history.state, '', toolHref(tool.id, values)); };
+    extra(form, output, { tool, params, toast: toastFn, onState });
+    return true;
+  }
   if (tool.custom === 'symbolsearch') {
     // Search by appearance (F-009): the chosen traits stay in the address, so Back returns to them.
     let tags = (params.get('tags') || '').split(',').filter(Boolean);

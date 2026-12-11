@@ -151,6 +151,140 @@ def check_release_files():
     check(not missing, "every shipped file is listed in sw.js" + (f" – missing: {missing}" if missing else ""))
 
 
+SUDOKU = "8..........36......7..9.2...5...7.......457.....1...3...1....68..85...1..9....4.."
+SUDOKU_SOLVED = "812753649943682175675491283154237896369845721287169534521974368438526917796318452"
+
+
+def check_extras(browser, url, errors):
+    """F-017: QR code generator, log sheet (incl. printing), sudoku solver and RD conversion."""
+    print("Extras (phone, light and dark, Swedish)")
+    for scheme in ("light", "dark"):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                  accept_downloads=True, color_scheme=scheme)
+        page = ctx.new_page()
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        suffix = "" if scheme == "light" else "-dark"
+
+        # QR code generator
+        page.goto(url + "#/tools/qrcode?text=https%3A%2F%2Fcoord.info%2FGC1A2B3")
+        page.wait_for_selector(".qr-svg")
+        rows = page.locator("#tool-output .rows").inner_text()
+        check("2 (25 × 25 modules)" in rows and "26 bytes" in rows, f"a QR code is drawn ({scheme})")
+        check(page.locator(".qr-svg").get_attribute("aria-label").startswith("QR code for: https://coord.info/GC1A2B3"), "the QR code has a name for screen readers")
+        page.screenshot(path=str(OUT / f"phone-tool-qrcode{suffix}.png"), full_page=True)
+        if scheme == "light":
+            page.select_option("#tool-form select", "H")
+            wait_until(lambda: "4 (33 × 33 modules)" in page.locator("#tool-output .rows").inner_text())
+            check("4 (33 × 33 modules)" in page.locator("#tool-output .rows").inner_text(), "more error correction gives a bigger code")
+            with page.expect_download() as dl:
+                page.get_by_role("button", name="Save as SVG").click()
+            svg = Path(dl.value.path()).read_text()
+            check(dl.value.suggested_filename == "qr-code.svg" and "<svg" in svg and 'viewBox="0 0 41 41"' in svg, "the QR code saves as SVG with a quiet zone")
+            with page.expect_download() as dl:
+                page.get_by_role("button", name="Save as PNG").click()
+            check(Path(dl.value.path()).read_bytes()[:4] == b"\x89PNG", "the QR code saves as PNG")
+            page.fill("#tool-form textarea", "x" * 1300)
+            wait_until(lambda: "Too long" in page.locator("#tool-output").inner_text())
+            check("at most 1273" in page.locator("#tool-output").inner_text(), "too long text is explained")
+
+        # Sudoku solver: typing moves on, arrows move, paste and solve
+        page.goto(url + "#/tools/sudoku")
+        page.wait_for_selector(".sudoku__cell")
+        check(page.locator(".sudoku__cell").count() == 81, "the sudoku grid has 81 cells")
+        cell = page.locator(".sudoku__cell")
+        cell.nth(0).click()
+        page.keyboard.type("8.")
+        check(page.evaluate("document.activeElement.dataset.i") == "2", "typing a digit or a dot moves to the next cell")
+        page.keyboard.press("ArrowDown")
+        check(page.evaluate("document.activeElement.dataset.i") == "11", "arrow keys move in the grid")
+        page.keyboard.type("8")
+        check(cell.nth(11).get_attribute("aria-invalid") == "true", "a repeated digit is marked")
+        page.click("#sudoku-solve")
+        check("8 appears more than once in box 1." in page.locator("#tool-output").inner_text(), "a broken grid is explained")
+        page.fill("#sudoku-text", SUDOKU)
+        check(cell.nth(0).input_value() == "8" and cell.nth(11).input_value() == "3", "81 pasted digits fill the grid")
+        page.click("#sudoku-solve")
+        page.wait_for_selector(".sudoku-solution")
+        out = page.locator("#tool-output").inner_text()
+        check("One solution." in out and "".join(page.locator(".sudoku-solution td").all_inner_texts()) == SUDOKU_SOLVED, f"a hard sudoku is solved ({scheme})")
+        page.screenshot(path=str(OUT / f"phone-tool-sudoku{suffix}.png"), full_page=True)
+        if scheme == "light":
+            page.fill("#sudoku-text", "." * 81)
+            page.click("#sudoku-solve")
+            check("More than one solution" in page.locator("#tool-output").inner_text(), "an empty grid has more than one solution")
+            page.fill("#sudoku-text", ".....5.8....6.1.43..........1.5........1.6...3.......553.....61........4.........")
+            page.click("#sudoku-solve")
+            check("No solution" in page.locator("#tool-output").inner_text(), "an impossible grid has no solution")
+            box = cell.nth(0).bounding_box()
+            # 9 cells cannot be 44 px on a 390 px phone; the grid uses the whole card width instead.
+            check(box["width"] >= 36, f"sudoku cells are as big as the phone allows ({box['width']:.0f} px)")
+
+        # Log sheet: preview, settings kept in the address, download and print
+        page.goto(url + "#/tools/logsheet?name=The%20old%20oak&code=GC1A2B3&owner=Well%20found!%20Please%20put%20the%20cache%20back.")
+        page.wait_for_selector(".logsheet-svg")
+        check("The old oak" in page.locator(".logsheet-svg").text_content() and page.locator(".logsheet-svg path").count() == 1, f"the log sheet preview shows the name and a QR code ({scheme})")
+        page.screenshot(path=str(OUT / f"phone-tool-logsheet{suffix}.png"), full_page=True)
+        if scheme == "light":
+            page.select_option("#tool-form select >> nth=0", "table")
+            wait_until(lambda: "Comment" in page.locator(".logsheet-svg").text_content())
+            check("Comment" in page.locator(".logsheet-svg").text_content(), "the table layout has a comment column")
+            check("layout=table" in page.url, "the settings stay in the address")
+            page.select_option("#tool-form select >> nth=0", "strips")
+            page.select_option("#tool-form select >> nth=1", "2")
+            with page.expect_download() as dl:
+                page.get_by_role("button", name="Save as SVG").click()
+            svg = Path(dl.value.path()).read_text()
+            check(dl.value.suggested_filename == "log-sheet-GC1A2B3.svg" and 'width="210mm"' in svg, "the log sheet saves as SVG")
+            page.evaluate("window.print = () => { window.__printed = true; }")
+            page.get_by_role("button", name="Print").click()
+            check(page.evaluate("window.__printed === true"), "Print opens the print dialog")
+            page.emulate_media(media="print")
+            check(not page.locator("#view-tool").is_visible() and page.locator("#print-area svg").is_visible(), "printing shows only the sheet")
+            page.screenshot(path=str(OUT / "phone-logsheet-print.png"), full_page=True)
+            page.emulate_media(media="screen")
+            page.goto(url + "#/tools")
+            page.wait_for_selector("#view-tools", state="visible")
+            check(page.locator("#print-area").count() == 0, "leaving the log sheet removes the print copy")
+
+            # Dutch grid (RD) in the converter
+            page.goto(url + "#/tools/convert?text=155000%20463000&system=rd")
+            page.wait_for_selector("#tool-output .rows")
+            out = page.locator("#tool-output").inner_text()
+            check("N 52° 09.310 E 005° 23.232" in out and "X 155000 Y 463000" in out, "RD grid numbers convert both ways")
+        ctx.close()
+
+    # Swedish: every new text is translated
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="sv-SE")
+    ctx.add_init_script("window.__pbMissing = new Set()")
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # Only text from the extras pages counts: the app shell is loaded first and its list cleared.
+    page.goto(url + "#/tools")
+    page.wait_for_selector("#view-tools", state="visible")
+    page.evaluate("window.__pbMissing.clear()")
+    page.goto(url + "#/tools/qrcode?text=Hej")
+    page.wait_for_selector(".qr-svg")
+    page.goto(url + "#/tools/sudoku?text=" + SUDOKU)
+    page.wait_for_selector(".sudoku-solution")
+    page.click("#sudoku-solve")
+    page.fill("#sudoku-text", "12")
+    page.goto(url + "#/tools/logsheet?code=GC1&layout=boxes")
+    page.wait_for_selector(".logsheet-svg")
+    page.goto(url + "#/tools/convert?text=155000%20463000&system=rd")
+    page.wait_for_selector("#tool-output .rows")
+    page.goto(url + "#/tools/sudoku")
+    page.wait_for_selector(".sudoku__cell")
+    page.fill("#sudoku-text", SUDOKU)
+    page.click("#sudoku-solve")
+    page.wait_for_selector(".sudoku-solution")
+    check(page.locator("#h-tool").inner_text() == "Sudokulösare" and "En lösning." in page.locator("#tool-output").inner_text(), "the sudoku page is in Swedish")
+    page.screenshot(path=str(OUT / "phone-tool-sudoku-sv.png"), full_page=True)
+    missing = [m for m in page.evaluate("Array.from(window.__pbMissing)") if re.search(r"[A-Za-z]{3}", m)]
+    check(not missing, "the extras have no untranslated text" + (f": {missing}" if missing else ""))
+    ctx.close()
+
+
 def run():
     OUT.mkdir(parents=True, exist_ok=True)
     check_release_files()
@@ -630,6 +764,8 @@ def run():
         check(page.locator("#view-solve").is_visible(), "app still starts offline after opening a licence file")
         ctx.set_offline(False); state["offline"] = False
         ctx.close()
+
+        check_extras(browser, url, errors)
 
         print("Desktop (1280x800)")
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
