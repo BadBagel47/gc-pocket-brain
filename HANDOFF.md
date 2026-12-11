@@ -55,6 +55,7 @@ Project language: English (product text and README)
 - 2026-12-11: Image and audio tools (F-015, Q9): files, the camera (QR and barcodes) and the microphone (Morse, DTMF) may be used, asked for only when the user taps; nothing leaves the phone.
 - 2026-12-11: what3words (F-017, Q10): left out – it needs their paid service and key.
 - 2026-12-11: Ask Claude (F-032, Q12): hidden everywhere (Solve tab and cache pages) until a key is saved; Settings says so.
+- 2026-12-11: Interface review (D-004, Q14): proposals as a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
