@@ -5,6 +5,7 @@
 
 import { h, icon, ICONS } from './dom.js';
 import { t } from '../i18n.js';
+import { soundFileSeconds } from '../lib/spectrum.js';
 
 // ---------- Sessions: one per open media tool page ----------
 
@@ -15,10 +16,15 @@ const pagePath = () => location.hash.split('?')[0];
  * Start a new session for a media page (the previous one stops). Streams and audio
  * contexts register a stop function with add(); they all run when the user leaves the
  * page (stop) or the app goes to the background (pause: the page stays, streams end).
+ * onLeave() functions run only when the page is left (e.g. freeing a picture preview).
+ * Every pause or stop bumps the generation: a camera or microphone start that began in
+ * an earlier generation gives up its stream when the permission answer arrives.
  */
 export function newSession() {
   current?.stop();
   const stops = new Set();
+  const leaves = new Set();
+  let generation = 0;
   const session = {
     path: pagePath(),
     stopped: false,
@@ -27,11 +33,24 @@ export function newSession() {
       stops.add(fn);
       return () => stops.delete(fn);
     },
+    onLeave(fn) {
+      if (session.stopped) { fn(); return () => {}; }
+      leaves.add(fn);
+      return () => leaves.delete(fn);
+    },
     pause() {
+      generation += 1;
       for (const fn of [...stops]) { stops.delete(fn); try { fn(); } catch { /* already stopped */ } }
     },
-    stop() { session.stopped = true; session.pause(); },
+    stop() {
+      session.stopped = true;
+      session.pause();
+      for (const fn of [...leaves]) { leaves.delete(fn); try { fn(); } catch { /* already done */ } }
+    },
     get live() { return !session.stopped && current === session; },
+    get generation() { return generation; },
+    /** True while a start begun in generation g may go on: same page, not paused since, app in view. */
+    still(g) { return session.live && generation === g && document.visibilityState !== 'hidden'; },
   };
   current = session;
   return session;
@@ -63,6 +82,39 @@ export function mediaError(err, kind) {
 
 export const canUseCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
 export const canUseMicrophone = canUseCamera;
+
+/**
+ * Ask for a camera or microphone stream for this session. When the page was left, the
+ * app hidden or paused while the permission question was open, the new stream is
+ * stopped at once and an Error('left') is thrown, so nothing runs in the background.
+ */
+export async function openStream(session, constraints) {
+  const g = session.generation;
+  if (!session.still(g)) throw new Error('left');
+  const stream = await navigator.mediaDevices.getUserMedia(constraints);
+  if (!session.still(g)) { stopStream(stream); throw new Error('left'); }
+  return { stream, generation: g };
+}
+
+/**
+ * Make a start/stop button safe against double taps: while a start is running (the
+ * permission question can take seconds) further taps are ignored and the button says so.
+ * start() returns a promise; isRunning() tells whether a stream is on (then a tap stops).
+ */
+export function startStopButton(button, { start, stop, isRunning }) {
+  let starting = false;
+  button.addEventListener('click', async () => {
+    if (starting) return;
+    if (isRunning()) { stop(); return; }
+    starting = true;
+    button.setAttribute('aria-disabled', 'true');
+    try { await start(); } finally {
+      starting = false;
+      button.removeAttribute('aria-disabled');
+    }
+  });
+  return { get starting() { return starting; } };
+}
 
 // ---------- Small building blocks ----------
 
@@ -113,7 +165,9 @@ export const MAX_PIXELS = 16_000_000; // about the largest canvas phones allow
 /**
  * The pixels of a picture file: { img: ImageData, scaled, naturalWidth, naturalHeight }.
  * Colours are read without colour management where the browser allows it, so hidden
- * bits survive. Very large pictures are scaled down to MAX_PIXELS.
+ * bits in visible pixels survive. A 2D canvas stores colours premultiplied by
+ * transparency, so the colour bits of fully or partly transparent pixels can be lost
+ * (the layers page says so). Very large pictures are scaled down to MAX_PIXELS.
  */
 export async function readPicture(file, maxPixels = MAX_PIXELS) {
   let source;
@@ -194,8 +248,25 @@ export function barcodeDetector() {
 
 const AudioCtx = () => globalThis.AudioContext || globalThis.webkitAudioContext;
 
-/** Decode a sound file to mono samples: { samples, sampleRate, duration, channels }. */
+export const MAX_SOUND_BYTES = 30 * 1024 * 1024;
+export const MAX_SOUND_SECONDS = 15 * 60;
+
+/** The length of a sound file in seconds from its header (no decoding), or NaN when unknown. */
+async function soundDuration(file) {
+  const part = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+  const head = await part(0, 65536);
+  const tail = file.size > 65536 ? await part(Math.max(65536, file.size - 65536), file.size) : head;
+  return soundFileSeconds(head, tail, file.size);
+}
+
+/**
+ * Decode a sound file to mono samples: { samples, sampleRate, duration, channels }.
+ * Decoding holds the whole sound in memory (about 10 MB a minute), so files over
+ * 30 MB or 15 minutes are refused with Error('too large') or Error('too long').
+ */
 export async function readSound(file) {
+  if (file.size > MAX_SOUND_BYTES) throw new Error('too large');
+  if (await soundDuration(file) > MAX_SOUND_SECONDS) throw new Error('too long');
   const data = await file.arrayBuffer();
   const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   if (!Offline) throw new Error('no audio');
@@ -205,6 +276,7 @@ export async function readSound(file) {
     const p = ctx.decodeAudioData(data, resolve, reject);
     if (p?.then) p.then(resolve, reject);
   });
+  if (buffer.duration > MAX_SOUND_SECONDS) throw new Error('too long');
   const chans = [];
   for (let c = 0; c < buffer.numberOfChannels; c += 1) chans.push(buffer.getChannelData(c));
   let samples = chans[0];
@@ -231,19 +303,22 @@ export async function listenMicrophone(session, onSamples, onStop) {
   // (iPhone Safari only starts sound from a tap), before the permission question.
   const ctx = newAudioContext();
   if (!ctx) throw new Error('no audio');
-  const resumed = ctx.resume?.();
+  const resumed = Promise.resolve(ctx.resume?.()).catch(() => {});
   let stream;
+  let generation;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
+    ({ stream, generation } = await openStream(session, {
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       video: false,
-    });
+    }));
+    await resumed;
   } catch (e) {
+    stopStream(stream);
     ctx.close?.().catch(() => {});
     throw e;
   }
-  if (!session.live) { stopStream(stream); ctx.close?.().catch(() => {}); throw new Error('left'); }
-  await resumed;
+  // Check again after the last wait: from here on everything runs without a pause.
+  if (!session.still(generation)) { stopStream(stream); ctx.close?.().catch(() => {}); throw new Error('left'); }
   const source = ctx.createMediaStreamSource(stream);
   // ScriptProcessorNode is old but works in every browser, including iPhone Safari,
   // without a separate worklet file; it hands over the samples in order without gaps.

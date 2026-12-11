@@ -121,7 +121,11 @@ export function showTool(id, params) {
   if (extra) {
     form.oninput = null;
     form.onchange = null;
-    const onState = (values) => { if (location.hash.startsWith(toolHref(tool.id))) history.replaceState(history.state, '', toolHref(tool.id, values)); };
+    // The settings go into the address; a back link from another tool (F-011) stays in it.
+    const onState = (values) => {
+      if (!location.hash.startsWith(toolHref(tool.id))) return;
+      history.replaceState(history.state, '', toolHref(tool.id, from ? { ...values, [FROM]: from } : values));
+    };
     extra(form, output, { tool, params, toast: toastFn, onState });
     return true;
   }

@@ -613,6 +613,8 @@ mark.mark-value { background: #CFE2C9; color: #1E2A22; border-radius: 2px; paddi
 #formula-area { margin-top: 12px; }
 .button:disabled { opacity: 0.6; cursor: default; }
 .button:disabled:active { transform: none; background: transparent; }
+.button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.button[aria-disabled="true"]:active { transform: none; }
 .textarea--formula { min-height: 64px; }
 /* Headings get focus after a page change (for screen readers); no ring needed there. */
 [tabindex="-1"]:focus { outline: none; }

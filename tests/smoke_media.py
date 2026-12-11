@@ -146,17 +146,53 @@ def file_payload(name, mime, data):
     return {"name": name, "mimeType": mime, "buffer": data}
 
 
-# Streams the page asks for are kept, so the test can see that they stop.
+# Streams the page asks for are kept, so the test can see that they stop. window.__gumDelay
+# makes the answer slow, like a person reading the permission question.
 TRACK_STREAMS = """
 (() => {
   const md = navigator.mediaDevices;
   if (!md || !md.getUserMedia) return;
   const orig = md.getUserMedia.bind(md);
   window.__streams = [];
-  md.getUserMedia = async (c) => { const s = await orig(c); window.__streams.push(s); return s; };
+  md.getUserMedia = async (c) => {
+    if (window.__gumDelay) await new Promise((r) => setTimeout(r, window.__gumDelay));
+    const s = await orig(c);
+    window.__streams.push(s);
+    return s;
+  };
 })();
 """
 LIVE_TRACKS = "(window.__streams || []).flatMap((s) => s.getTracks()).filter((t) => t.readyState === 'live').length"
+STREAM_COUNT = "(window.__streams || []).length"
+HIDE = "Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"
+SHOW = "delete document.visibilityState"
+# Two taps in a row on a button (the second one while the first start still waits).
+DOUBLE_TAP = "(name) => { const b = [...document.querySelectorAll('#tool-form button')].find((x) => x.textContent.includes(name)); b.click(); b.click(); }"
+TAP = "(name) => [...document.querySelectorAll('#tool-form button')].find((x) => x.textContent.includes(name)).click()"
+
+
+def check_slow_permission(page, button, stop_button, what, check, wait_until):
+    """A double tap while the permission question is open gives one stream, and Stop ends it;
+    hiding the app while the question is open stops the stream as soon as it arrives."""
+    page.evaluate("window.__gumDelay = 600")
+    before = page.evaluate(STREAM_COUNT)
+    page.evaluate(DOUBLE_TAP, button)
+    wait_until(lambda: page.evaluate(STREAM_COUNT) > before and page.evaluate(LIVE_TRACKS) > 0, seconds=5)
+    page.wait_for_timeout(900)
+    check(page.evaluate(STREAM_COUNT) == before + 1, f"{what}: a double tap while starting opens only one stream")
+    page.get_by_role("button", name=stop_button).click()
+    check(wait_until(lambda: page.evaluate(LIVE_TRACKS) == 0, seconds=3), f"{what}: Stop after a double tap turns it off")
+    before = page.evaluate(STREAM_COUNT)
+    page.evaluate(TAP, button)
+    page.wait_for_timeout(100)
+    page.evaluate(HIDE)
+    wait_until(lambda: page.evaluate(STREAM_COUNT) > before, seconds=5)
+    page.wait_for_timeout(300)
+    check(page.evaluate(STREAM_COUNT) > before and page.evaluate(LIVE_TRACKS) == 0,
+          f"{what}: hiding the app while it starts stops the new stream at once")
+    page.evaluate(SHOW)
+    page.evaluate("window.__gumDelay = 0")
+    check(page.get_by_role("button", name=button).is_visible(), f"{what}: the button can start it again")
 
 
 def check_media(p, url, launch, check, wait_until, out, errors):
@@ -196,6 +232,11 @@ def check_media(p, url, launch, check, wait_until, out, errors):
     check(page.locator('#tool-output a[href^="#/map?p=59.8631"]').count() == 1, "EXIF: the position can be shown on the map")
     page.locator("#tool-output details summary").click()
     check("THE FINAL IS BEHIND THE OAK" in page.locator("#tool-output details").inner_text(), "EXIF: readable text in the file is listed")
+    page.evaluate(HIDE)
+    # A fresh load of the preview's address fails once it is revoked (fetch is blocked by the CSP).
+    preview_ok = page.evaluate("((src) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src + '#' + Math.random(); }))(document.querySelector('.media-preview').src)")
+    page.evaluate(SHOW)
+    check(preview_ok, "EXIF: hiding the app keeps the picture preview")
     page.screenshot(path=str(out / "phone-tool-exif.png"), full_page=True)
 
     # Colour layers
@@ -241,6 +282,9 @@ def check_media(p, url, launch, check, wait_until, out, errors):
     page.goto(url + "#/tools")
     page.wait_for_selector("#view-tools", state="visible")
     check(wait_until(lambda: page.evaluate(LIVE_TRACKS) == 0, seconds=3), "QR: leaving the page stops the camera")
+    page.goto(url + "#/tools/qrscan")
+    page.wait_for_selector("#view-tool", state="visible")
+    check_slow_permission(page, "Scan with the camera", "Stop the camera", "QR camera", check, wait_until)
     page.evaluate("delete window.jsQR")  # the real reader again (it stays loaded)
 
     # Spectrogram
@@ -282,9 +326,10 @@ def check_media(p, url, launch, check, wait_until, out, errors):
     # The app going to the background stops the microphone too.
     page.get_by_role("button", name="Listen with the microphone").click()
     wait_until(lambda: page.evaluate(LIVE_TRACKS) > 0, seconds=5)
-    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.evaluate(HIDE)
     check(wait_until(lambda: page.evaluate(LIVE_TRACKS) == 0, seconds=3), "DTMF: hiding the app stops the microphone")
-    page.evaluate("delete document.visibilityState")
+    page.evaluate(SHOW)
+    check_slow_permission(page, "Listen with the microphone", "Stop listening", "DTMF microphone", check, wait_until)
 
     # Morse from audio
     page.goto(url + "#/tools/morseaudio")

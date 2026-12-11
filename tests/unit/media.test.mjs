@@ -501,3 +501,178 @@ test('the image and audio group is open and its tools have custom pages', () => 
     assert.deepEqual(t.inputs, []);
   }
 });
+
+// ---------- Review fixes (v0.9.0) ----------
+
+test('review fixes: odd EXIF values do not throw away the rest of the file', async () => {
+  const tiff = buildTiff(true,
+    [[0x010F, 2, 'Pocket'], [0x0110, 2, 'Cam']],
+    [[0x829A, 5, []], [0x829D, 5, []], [0x920A, 5, []], [0x8827, 3, []], [0x9003, 2, '2026:06:01 12:00:00']],
+    [[1, 2, 'N'], [2, 5, [[59, 1], [30, 1], [0, 1]]], [3, 2, 'E'], [4, 5, [[18, 1], [0, 1], [0, 1]]],
+      [6, 2, '25 m'], [0x11, 3, [90]], [7, 3, [10, 5, 0]], [0x1D, 2, '2026:06:01']]);
+  const d = describeTiff(readTiff(tiff));
+  assert.equal(d.camera, 'Pocket Cam');
+  assert.equal(d.date, '2026-06-01 12:00:00');
+  assert.ok(Math.abs(d.gps.lat - 59.5) < 1e-9 && d.gps.lon === 18);
+  const f = Object.fromEntries(d.fields.map((x) => [x.label, x.value]));
+  assert.equal(f['Camera direction'], '90°');
+  assert.equal(f['GPS time (UTC)'], '2026-06-01 10:05:00');
+  assert.equal(f['Altitude'], undefined);
+  assert.equal(f['Exposure'], undefined);
+  // A damaged block next to a good one: the good one still counts.
+  const good = buildTiff(true, [[0x010E, 2, 'Still here']], [], GPS);
+  const bad = buildTiff(true, [[0x010E, 2, 'x']]);
+  bad[9] = 0xFF; // an impossible entry count
+  const jpeg = Uint8Array.from([0xFF, 0xD8, ...segment(0xE1, [...enc.encode('Exif\0\0'), ...bad]), ...tinyJpeg(good).subarray(2)]);
+  const info = await readImageInfo(jpeg);
+  assert.ok(info.fields.some((x) => x.value === 'Still here'));
+  assert.ok(info.gps);
+});
+
+test('review fixes: number lists are read only for known tags and only when short', () => {
+  const n = 1 << 20;
+  const buf = new Uint8Array(8 + 2 + 3 * 12 + 4 + 4 * n);
+  const dv = new DataView(buf.buffer);
+  buf.set([0x49, 0x49]); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true);
+  dv.setUint16(8, 3, true);
+  const entry = (i, tag, type, count, value) => {
+    const at = 10 + i * 12;
+    dv.setUint16(at, tag, true); dv.setUint16(at + 2, type, true); dv.setUint32(at + 4, count, true); dv.setUint32(at + 8, value, true);
+  };
+  entry(0, 0xABCD, 4, n, 50); // an unknown tag with a million numbers
+  entry(1, 0x8827, 3, 1000, 50); // a known tag, far too long
+  entry(2, 0xABCE, 2, 4, 0x41424300); // unknown text is still read ("ABC" stored in the entry)
+  const tiff = readTiff(buf);
+  assert.equal(tiff.ifd0.has(0xABCD), false);
+  assert.equal(tiff.ifd0.has(0x8827), false);
+  assert.ok(tiff.ifd0.has(0xABCE));
+});
+
+test('review fixes: a compressed PNG text bomb is read only up to the limit', async () => {
+  const crcless = (type, body) => { const len = body.length; return [len >>> 24, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...enc.encode(type), ...body, 0, 0, 0, 0]; };
+  // 256 MB of zeros, compressed to a few hundred kB.
+  const cs = new CompressionStream('deflate');
+  const writer = cs.writable.getWriter();
+  const zeros = new Uint8Array(1 << 20);
+  (async () => { for (let i = 0; i < 256; i += 1) await writer.write(zeros); await writer.close(); })();
+  const bomb = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  const png = new Uint8Array([
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    ...crcless('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]),
+    ...crcless('tEXt', [...enc.encode('Comment\0Plain clue')]),
+    ...crcless('IEND', []),
+  ]);
+  const head = png.subarray(0, png.length - 12);
+  const z = [...enc.encode('Bomb\0'), 0];
+  const chunk = new Uint8Array(12 + z.length + bomb.length);
+  new DataView(chunk.buffer).setUint32(0, z.length + bomb.length);
+  chunk.set(enc.encode('zTXt'), 4);
+  chunk.set(z, 8);
+  chunk.set(bomb, 8 + z.length);
+  const file = new Uint8Array(head.length + chunk.length + 12);
+  file.set(head); file.set(chunk, head.length); file.set(png.subarray(png.length - 12), head.length + chunk.length);
+  const before = process.memoryUsage().arrayBuffers;
+  const info = await readImageInfo(file);
+  assert.ok(process.memoryUsage().arrayBuffers - before < 64 * 1024 * 1024, 'the whole bomb is never unpacked');
+  assert.equal(info.texts[0].value, 'Plain clue');
+  assert.equal(info.texts[1].label, 'Bomb');
+});
+
+test('review fixes: phone photos with MPF are not reported as hidden files', async () => {
+  const tiff = buildTiff(true, [[0x010F, 2, 'Phone']]);
+  const second = [0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 2, 0xFF, 0xD9, 1, 2, 3, 4];
+  const base = tinyJpeg(tiff);
+  const mpf = Uint8Array.from([0xFF, 0xD8, ...segment(0xE2, [...enc.encode('MPF\0'), 0x49, 0x49, 0x2A, 0]), ...base.subarray(2), ...second]);
+  const withMpf = await readImageInfo(mpf);
+  assert.equal(withMpf.trailing.kind, 'a second picture made by the camera');
+  assert.equal(withMpf.trailing.camera, true);
+  const plain = await readImageInfo(Uint8Array.from([...base, ...second]));
+  assert.equal(plain.trailing.kind, 'another JPEG picture');
+  assert.ok(!plain.trailing.camera);
+});
+
+test('review fixes: readable text has limits per run and in all', () => {
+  const long = enc.encode('the final is under the old oak '.repeat(800));
+  const one = findStrings(long);
+  assert.equal(one.length, 1);
+  assert.ok(one[0].text.length <= 2000);
+  const many = [];
+  for (let i = 0; i < 300; i += 1) many.push(...enc.encode(`Word${i} ${'xyzzy '.repeat(100)}`), 0);
+  const found = findStrings(Uint8Array.from(many), { maxTotal: 10000 });
+  const total = found.reduce((n, s) => n + s.text.length, 0);
+  assert.ok(found.length < 300 && total < 10000 + 2000, `total ${total}`);
+});
+
+test('review fixes: DTMF tones 1.5 % off pitch still decode, 3.5 % off do not', () => {
+  const keys = '0123456789*#ABCD';
+  const offTones = (rate, lowK, highK) => {
+    const parts = [];
+    for (const k of keys) {
+      const [lo, hi] = dtmfFrequencies(k);
+      parts.push(Float32Array.from({ length: Math.round(rate * 0.1) }, (_, i) => 0.35 * (Math.sin((2 * Math.PI * lo * lowK * i) / rate) + Math.sin((2 * Math.PI * hi * highK * i) / rate))));
+      parts.push(new Float32Array(Math.round(rate * 0.08)));
+    }
+    const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  };
+  for (const rate of [8000, 44100]) {
+    for (const [a, b] of [[1.015, 1.015], [0.985, 0.985], [1.015, 0.985], [0.985, 1.015]]) {
+      const s = offTones(rate, a, b);
+      assert.equal(decodeDtmf(s, rate).keys, keys, `${rate} ${a} ${b}`);
+      assert.equal(decodeDtmf(addNoise(s, 0.3), rate).keys, keys, `noise ${rate} ${a} ${b}`);
+    }
+    assert.equal(decodeDtmf(offTones(rate, 1.035, 1.035), rate).keys, '', `3.5 % at ${rate}`);
+  }
+});
+
+test('review fixes: Morse decoding stays fast on a long recording with blips', () => {
+  // 3 minutes of 5 ms steps of very fast Morse (thousands of marks) with one-step blips:
+  // the listener decodes all of it again every 400 ms.
+  const env = [];
+  let x = 5;
+  const rnd = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; };
+  while (env.length < 36000) {
+    const mark = rnd() < 0.5 ? 2 : 6;
+    for (let i = 0; i < mark; i += 1) env.push(1);
+    if (rnd() < 0.3) env.push(0, 1); // a one-step drop inside a mark
+    env.push(0, 0);
+  }
+  const t0 = performance.now();
+  const r = decodeEnvelope(env);
+  assert.ok(performance.now() - t0 < 150, `decodes in well under the listener interval (${Math.round(performance.now() - t0)} ms)`);
+  assert.ok(Math.abs(r.unit - 0.01) < 0.002, `unit ${r.unit}`);
+  assert.match(r.morse, /^[.\- /]+$/);
+  assert.ok(r.morse.length > 5000);
+});
+
+test('review fixes: the length of a sound file is read from its header before decoding', async () => {
+  const { soundFileSeconds } = await import('../../js/lib/spectrum.js');
+  // WAV: 8 kHz, 16 bit mono, 20 minutes of data.
+  const wav = new Uint8Array(44);
+  const w = new DataView(wav.buffer);
+  wav.set(enc.encode('RIFF'), 0); wav.set(enc.encode('WAVEfmt '), 8);
+  w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, 8000, true); w.setUint32(28, 16000, true);
+  wav.set(enc.encode('data'), 36); w.setUint32(40, 16000 * 1200, true);
+  assert.equal(soundFileSeconds(wav, wav, 44 + 16000 * 1200), 1200);
+  // MP3 at 128 kbit/s without a VBR header: the length follows from the size.
+  const mp3 = Uint8Array.from([0xFF, 0xFB, 0x90, 0x64, ...new Array(200).fill(0)]);
+  assert.ok(Math.abs(soundFileSeconds(mp3, mp3, 16000 * 60) - 60) < 0.01);
+  // MP3 with a Xing header: 1000 frames of 1152 samples at 44.1 kHz.
+  const xing = Uint8Array.from([0xFF, 0xFB, 0x90, 0x64, ...new Array(32).fill(0), ...enc.encode('Xing'), 0, 0, 0, 1, 0, 0, 0x03, 0xE8, ...new Array(100).fill(0)]);
+  assert.ok(Math.abs(soundFileSeconds(xing, xing, 99999999) - (1000 * 1152) / 44100) < 1e-9);
+  // FLAC: 44.1 kHz, 441000 samples.
+  const flac = new Uint8Array(42);
+  flac.set(enc.encode('fLaC'));
+  flac.set([0x0A, 0xC4, 0x40, 0xF0, 0x00, 0x06, 0xBA, 0xA8], 18); // rate 44100 in 20 bits, then 4 + 32 bits of samples
+  assert.equal(soundFileSeconds(flac, flac, 1000), 10);
+  // MP4/M4A: a movie header with time scale 1000 and 900 000 (15 minutes).
+  const mp4 = new Uint8Array(64);
+  const m = new DataView(mp4.buffer);
+  mp4.set(enc.encode('ftypM4A '), 4);
+  mp4.set(enc.encode('mvhd'), 20);
+  m.setUint32(36, 1000); m.setUint32(40, 900000);
+  assert.equal(soundFileSeconds(mp4, mp4, 64), 900);
+  assert.ok(Number.isNaN(soundFileSeconds(enc.encode('not a sound file'), new Uint8Array(0), 16)));
+});

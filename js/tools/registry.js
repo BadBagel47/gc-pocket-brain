@@ -45,9 +45,9 @@ export const GROUPS = [
   { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates, resistors, colours, elements…' },
   { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags, hexahue, keyboards…' },
   { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
-  { id: 'other', glyph: 'QR', title: 'Make and print', desc: 'QR codes, log sheets for cache owners…' },
   { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value, pattern search, anagrams…', accent: true },
   { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR and barcodes, spectrogram, DTMF, Morse from audio…' },
+  { id: 'other', glyph: 'QR', title: 'Make and print', desc: 'QR codes, log sheets for cache owners…' },
 ];
 
 export const TOOLS = [

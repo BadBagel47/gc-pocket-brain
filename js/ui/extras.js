@@ -2,7 +2,7 @@
 // sudoku solver. The logic lives in js/lib/qr.js, logsheet.js and sudoku.js.
 
 import { encodeQR, qrPath, qrSvg } from '../lib/qr.js';
-import { buildLogSheet, logSheetSvg, PAGES } from '../lib/logsheet.js';
+import { buildLogSheet, logSheetSvg, PAGES, MAX_NAME, MAX_OWNER } from '../lib/logsheet.js';
 import { parseSudoku, solveSudoku, formatSudoku, findConflicts } from '../lib/sudoku.js';
 import { gcCodeToId } from '../lib/gccode.js';
 import { h, raw, field, icon, ICONS, copyText } from './dom.js';
@@ -171,6 +171,11 @@ export function renderLogSheet(form, output, { tool, params, toast, onState }) {
   const { controls, fieldOf, values } = controlsFor(tool, params, { lang: getLang() });
   controls.code.classList.add('input--mono');
   controls.code.setAttribute('autocapitalize', 'characters');
+  // Longer text would never fit on the sheet (and the name can come from a link).
+  for (const [id, max] of [['name', MAX_NAME], ['owner', MAX_OWNER], ['code', 40]]) {
+    controls[id].maxLength = max;
+    if (controls[id].value.length > max) controls[id].value = [...controls[id].value].slice(0, max).join('');
+  }
   form.replaceChildren(
     fieldOf('name'), fieldOf('code'), fieldOf('owner'), fieldOf('qr'),
     fieldOf('layout'),
@@ -256,12 +261,15 @@ export function renderSudoku(form, output, { tool, params, toast }) {
   form.oninput = null;
   form.onchange = null;
 
+  // Only the verdict is a live region; the solution table and buttons sit beside it.
   const status = h('div', { role: 'status' });
-  output.replaceChildren(h('div', { class: 'output' }, status));
+  const result = h('div', { class: 'sudoku-result' });
+  output.replaceChildren(h('div', { class: 'output' }, status, result));
 
   const showPrompt = () => {
     const givens = cells.filter(Boolean).length;
     status.replaceChildren(h('p', { class: 'muted' }, givens ? raw(t('{n} digits given. Press Solve when the grid is ready.', { n: givens })) : 'Fill in the grid, then press Solve.'));
+    result.replaceChildren();
   };
   const markConflicts = () => {
     const bad = new Set(findConflicts(cells).flatMap((cf) => cf.cells));
@@ -296,7 +304,9 @@ export function renderSudoku(form, output, { tool, params, toast }) {
   });
   grid.addEventListener('input', (e) => {
     const i = Number(e.target.dataset.i);
-    const typed = e.target.value.replace(/\s/g, ' ').slice(-1);
+    // The typed character itself (e.data); the value's last character is wrong when
+    // the caret was not at the end. Pasted or autofilled text has no e.data.
+    const typed = (typeof e.data === 'string' && e.data ? e.data : e.target.value).replace(/\s/g, ' ').slice(-1);
     if (/[1-9]/.test(typed)) { setCell(i, Number(typed)); changed(); if (i < 80) focusCell(i + 1); }
     else if (/[0. ]/.test(typed)) { setCell(i, 0); changed(); if (i < 80) focusCell(i + 1); }
     else { setCell(i, cells[i] && e.target.value ? cells[i] : 0); changed(); }
@@ -346,21 +356,23 @@ export function renderSudoku(form, output, { tool, params, toast }) {
   function solve() {
     const r = solveSudoku(cells);
     const parts = [];
+    const extra = [];
     if (r.status === 'conflict') {
       parts.push(h('p', { class: 'output__error' }, 'No solution: the grid breaks the rules.'));
-      parts.push(h('ul', { class: 'sudoku-problems' }, r.conflicts.map((cf) => h('li', {}, raw(t(UNIT_TEXT[cf.unit], { digit: cf.digit, n: cf.index + 1 }))))));
+      extra.push(h('ul', { class: 'sudoku-problems' }, r.conflicts.map((cf) => h('li', {}, raw(t(UNIT_TEXT[cf.unit], { digit: cf.digit, n: cf.index + 1 }))))));
     } else if (r.status === 'none') {
       parts.push(h('p', { class: 'output__error' }, 'No solution: these digits cannot all be right. Check what you typed.'));
     } else if (r.status === 'gave-up') {
       parts.push(h('p', { class: 'output__error' }, 'This grid takes too long to work out. Check the digits you typed.'));
     } else {
       parts.push(h('p', { class: 'sudoku-verdict' }, r.status === 'unique' ? 'One solution.' : 'More than one solution – here is one of them. A real sudoku has only one, so check the digits you typed.'));
-      parts.push(solutionTable(r.solution));
+      extra.push(solutionTable(r.solution));
       const digits = r.solution.join('');
-      parts.push(h('div', { class: 'output__actions' },
+      extra.push(h('div', { class: 'output__actions' },
         h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(digits, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy the 81 digits')));
     }
     status.replaceChildren(...parts);
+    result.replaceChildren(...extra);
   }
   solveBtn.onclick = solve;
   clearBtn.onclick = () => {

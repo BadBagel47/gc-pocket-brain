@@ -9,7 +9,7 @@ import { decodeMorseAudio, createMorseListener } from '../lib/morseaudio.js';
 import { heatPalette } from '../lib/imagefx.js';
 import {
   fileButton, privacyNote, statusLine, sectionTitle, readSound, newAudioContext, listenMicrophone,
-  levelBar, level, mediaError, canUseMicrophone,
+  levelBar, level, mediaError, canUseMicrophone, startStopButton,
 } from './mediabase.js';
 
 const SOUND_TYPES = 'audio/*,video/*,.wav,.mp3,.ogg,.oga,.opus,.m4a,.aac,.flac,.webm';
@@ -18,7 +18,11 @@ const FLOOR = -120; // the quietest level stored in the spectrogram (dB)
 const seconds = (s) => `${s.toLocaleString(locale(), { maximumFractionDigits: s < 10 ? 2 : 1 })} s`;
 
 function readFailed(status, e) {
-  status.textContent = e?.message === 'no audio' ? t('This browser cannot read sound files.') : t('Could not read that sound file. Try WAV, MP3, OGG or M4A.');
+  const why = e?.message;
+  status.textContent = why === 'no audio' ? t('This browser cannot read sound files.')
+    : why === 'too large' ? t('That sound file is too large (over 30 MB). Cut out the part you need and try again.')
+      : why === 'too long' ? t('That sound is too long (over 15 minutes). Cut out the part you need and try again.')
+        : t('Could not read that sound file. Try WAV, MP3, OGG or M4A.');
 }
 
 // ---------- Spectrogram ----------
@@ -296,6 +300,7 @@ export function dtmfPage(form, output, { session, renderOutput, chain }) {
     heard = '';
     let det = null;
     try {
+      // Only one start runs at a time (startStopButton ignores taps meanwhile).
       stopMic = await listenMicrophone(session, (samples, rate) => {
         det = det || createDtmfDetector(rate);
         bar.set(level(samples));
@@ -312,7 +317,7 @@ export function dtmfPage(form, output, { session, renderOutput, chain }) {
       });
     } catch (e) {
       stopMic = null;
-      if (e?.message !== 'left') micStatus.textContent = mediaError(e, 'microphone');
+      micStatus.textContent = e?.message === 'left' ? t('Stopped.') : mediaError(e, 'microphone');
       return;
     }
     bar.hidden = false;
@@ -320,7 +325,7 @@ export function dtmfPage(form, output, { session, renderOutput, chain }) {
     micStatus.textContent = t('Listening… hold the phone near the sound.');
     results.replaceChildren(h('div', { class: 'output' }, h('p', { class: 'muted' }, 'Tones show up here as they are heard.')));
   };
-  micBtn.addEventListener('click', () => (stopMic ? stopMic() : startMic()));
+  startStopButton(micBtn, { start: startMic, stop: () => stopMic?.(), isRunning: () => Boolean(stopMic) });
 
   // Playing tones for typed keys.
   const keysInput = h('input', { class: 'input input--mono', type: 'text', placeholder: 'e.g. 0701234567', inputmode: 'tel', spellcheck: 'false', autocapitalize: 'off' });
@@ -425,7 +430,7 @@ export function morseAudioPage(form, output, { session, renderOutput, chain }) {
       });
     } catch (e) {
       stopMic = null;
-      if (e?.message !== 'left') micStatus.textContent = mediaError(e, 'microphone');
+      micStatus.textContent = e?.message === 'left' ? t('Stopped.') : mediaError(e, 'microphone');
       return;
     }
     bar.hidden = false;
@@ -440,8 +445,8 @@ export function morseAudioPage(form, output, { session, renderOutput, chain }) {
       if (!r.error) show(r, true);
     }, 400);
   };
-  micBtn.addEventListener('click', () => (stopMic ? stopMic() : startMic()));
-  toneInput.addEventListener('change', () => { if (lastFile && !stopMic) fromFile(lastFile); });
+  const micControl = startStopButton(micBtn, { start: startMic, stop: () => stopMic?.(), isRunning: () => Boolean(stopMic) });
+  toneInput.addEventListener('change', () => { if (lastFile && !stopMic && !micControl.starting) fromFile(lastFile); });
 
   form.replaceChildren(
     sectionTitle('From a sound file'),

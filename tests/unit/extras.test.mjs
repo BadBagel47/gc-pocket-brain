@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   encodeQR, byteCapacity, rsRemainder, formatBits, versionBits, alignmentPositions, penalty, qrSvg, qrPath, chooseVersion,
 } from '../../js/lib/qr.js';
-import { buildLogSheet, logSheetSvg, wrapText, fitText, PAGES } from '../../js/lib/logsheet.js';
+import { buildLogSheet, logSheetSvg, wrapText, fitText, textWidth, PAGES } from '../../js/lib/logsheet.js';
 import { toRD, fromRD, isRD, inRDArea, inverse } from '../../js/lib/coords.js';
 import { parseSudoku, solveSudoku, formatSudoku, findConflicts } from '../../js/lib/sudoku.js';
 
@@ -230,3 +230,28 @@ test('sudoku and extras tools are in the registry with Swedish texts', async () 
   const { findTool } = await import('../../js/tools/registry.js');
   for (const id of ['sudoku', 'qrcode', 'logsheet']) assert.ok(findTool(id), id);
 });
+
+test('review fixes: long log sheet text is cut fast, Make and print is the last group', async () => {
+  const { MAX_NAME, MAX_OWNER } = await import('../../js/lib/logsheet.js');
+  const { GROUPS } = await import('../../js/tools/registry.js');
+  const huge = 'W'.repeat(200000);
+  const t0 = performance.now();
+  const cut = fitText(huge, 4, 50);
+  assert.ok(performance.now() - t0 < 500, 'fitText uses a binary search');
+  assert.ok(cut.endsWith('…') && textFits(cut, 4, 50));
+  // The longest text that fits is chosen (same answer as dropping one character at a time).
+  for (const s of ['A very long cache name indeed', 'Räksmörgås med extra allt', 'iiiiiiiiiiiiiiiiiiiiiiiiiiiiiWWW']) {
+    for (const w of [5, 12, 20, 33]) {
+      const chars = [...s];
+      while (chars.length && textWidth(`${chars.join('')}…`, 4) > w) chars.pop();
+      const slow = textWidth(s, 4) <= w ? s : `${chars.join('').trimEnd()}…`;
+      assert.equal(fitText(s, 4, w), slow, `${s} at ${w}`);
+    }
+  }
+  const sheet = buildLogSheet({ name: huge, owner: 'word '.repeat(100000), layout: 'strips', columns: 4 });
+  const texts = sheet.items.filter((i) => i.tag === 'text').map((i) => i.text);
+  assert.ok(texts.every((x) => x.length <= MAX_OWNER) && MAX_NAME === 200);
+  assert.equal(GROUPS[GROUPS.length - 1].id, 'other');
+});
+
+function textFits(s, size, w) { return textWidth(s, size) <= w; }

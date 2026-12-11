@@ -26,6 +26,10 @@ const MARGIN = 12;
 // Default height of one entry for "fill the page", and the smallest allowed.
 const ROW_HEIGHT = { lines: 8, table: 8, boxes: 30, strips: 22 };
 const MIN_HEIGHT = { lines: 6, table: 6, boxes: 14, strips: 14 };
+// Longest texts used (the name can come from a link); more would never fit on the sheet.
+export const MAX_NAME = 200;
+export const MAX_OWNER = 1000;
+const cut = (value, max) => [...String(value || '')].slice(0, max).join('').trim();
 
 /** Rough text width in mm (average glyph widths; good enough to fit and wrap). */
 export function textWidth(text, size, family = 'body') {
@@ -37,10 +41,16 @@ export function textWidth(text, size, family = 'body') {
 
 /** Cut a text to fit a width, with "…" when shortened. */
 export function fitText(text, size, maxWidth, family = 'body') {
-  const chars = [...String(text)];
   if (textWidth(text, size, family) <= maxWidth) return String(text);
-  while (chars.length && textWidth(`${chars.join('')}…`, size, family) > maxWidth) chars.pop();
-  return `${chars.join('').trimEnd()}…`;
+  const chars = [...String(text)];
+  // Binary search for the most characters that fit together with the "…".
+  let lo = 0;
+  let hi = chars.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (textWidth(`${chars.slice(0, mid).join('')}…`, size, family) <= maxWidth) lo = mid; else hi = mid - 1;
+  }
+  return `${chars.slice(0, lo).join('').trimEnd()}…`;
 }
 
 /** Break a text into lines that fit a width; at most maxLines (the last one cut with "…"). */
@@ -94,9 +104,9 @@ export function buildLogSheet(options = {}) {
   const W = page.width;
   const H = page.height;
   const columns = Math.min(4, Math.max(1, Math.round(Number(options.columns) || 1)));
-  const name = String(options.name || '').trim();
-  const code = String(options.code || '').trim().toUpperCase();
-  const owner = String(options.owner || '').trim();
+  const name = cut(options.name, MAX_NAME);
+  const code = cut(options.code, 40).toUpperCase();
+  const owner = cut(options.owner, MAX_OWNER);
   const items = [rect(0, 0, W, H, { fill: '#ffffff', stroke: 'none', width: 0 })];
 
   // ----- Header: label, cache name, GC code, QR code and the owner's text -----

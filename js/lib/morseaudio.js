@@ -38,18 +38,28 @@ export function toneEnvelope(samples, sampleRate, freq, block = BLOCK) {
 
 const percentile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * (sorted.length - 1))))];
 
-/** Split durations in two groups (short/long) on a log scale; returns the split value or null. */
+/**
+ * Split durations in two groups (short/long) on a log scale; returns the split value or null.
+ * Tries every split point with running sums, so it stays fast for long recordings.
+ */
 function splitTwo(values) {
-  const v = [...values].sort((a, b) => a - b);
-  if (v.length < 2) return null;
-  const logs = v.map(Math.log);
+  if (values.length < 2) return null;
+  const logs = Float64Array.from(values, Math.log).sort();
+  const n = logs.length;
+  let all = 0;
+  let allSq = 0;
+  for (const x of logs) { all += x; allSq += x * x; }
+  let sum = 0;
+  let sq = 0;
   let best = null;
-  for (let i = 1; i < v.length; i += 1) {
-    const a = logs.slice(0, i);
-    const b = logs.slice(i);
-    const ma = a.reduce((s, x) => s + x, 0) / a.length;
-    const mb = b.reduce((s, x) => s + x, 0) / b.length;
-    const cost = a.reduce((s, x) => s + (x - ma) ** 2, 0) + b.reduce((s, x) => s + (x - mb) ** 2, 0);
+  for (let i = 1; i < n; i += 1) {
+    sum += logs[i - 1];
+    sq += logs[i - 1] ** 2;
+    const nb = n - i;
+    const ma = sum / i;
+    const mb = (all - sum) / nb;
+    // Sum of squared distances from the mean, for each group: Σx² − (Σx)²/n.
+    const cost = (sq - (sum * sum) / i) + ((allSq - sq) - ((all - sum) ** 2) / nb);
     if (!best || cost < best.cost) best = { cost, ma, mb };
   }
   // Two real groups only when the long ones are clearly longer (a dash is 3 dots).
@@ -70,7 +80,7 @@ export function decodeEnvelope(env, block = BLOCK) {
   const on = lo + 0.5 * (hi - lo);
   const off = lo + 0.3 * (hi - lo);
   // On/off runs with a little hysteresis, so a wobbling level does not split a dash.
-  const runs = [];
+  let runs = [];
   let state = false;
   for (const x of env) {
     const next = state ? x > off : x > on;
@@ -78,14 +88,14 @@ export function decodeEnvelope(env, block = BLOCK) {
     else runs.push({ on: next, n: 1 });
     state = next;
   }
-  // Merge blips of one step into their neighbours.
-  for (let i = 1; i < runs.length - 1; i += 1) {
-    if (runs[i].n < 2) {
-      runs[i - 1].n += runs[i].n + runs[i + 1].n;
-      runs.splice(i, 2);
-      i -= 1;
-    }
+  // Merge blips of one step into their neighbours (one pass, no splicing).
+  const merged = runs.length ? [runs[0]] : [];
+  let i = 1;
+  while (i < runs.length - 1) {
+    if (runs[i].n < 2) { merged[merged.length - 1].n += runs[i].n + runs[i + 1].n; i += 2; } else { merged.push(runs[i]); i += 1; }
   }
+  for (; i < runs.length; i += 1) merged.push(runs[i]);
+  runs = merged;
   while (runs.length && !runs[0].on) runs.shift();
   while (runs.length && !runs[runs.length - 1].on) runs.pop();
   const marks = runs.filter((r) => r.on).map((r) => r.n);

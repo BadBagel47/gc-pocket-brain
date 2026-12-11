@@ -1578,4 +1578,10 @@ export const SV = Object.freeze({
   "Listening to a tone of {f} Hz.": "Lyssnar på en ton på {f} Hz.",
   "Tone (Hz)": "Ton (Hz)",
   "Leave empty to find the tone by itself, or type it (e.g. 700) when other sounds are louder.": "Lämna tomt för att hitta tonen automatiskt, eller skriv den (t.ex. 700) när andra ljud är starkare.",
+  // Review fixes for F-015 (v0.9.0)
+  "That sound file is too large (over 30 MB). Cut out the part you need and try again.": "Ljudfilen är för stor (över 30 MB). Klipp ut den del du behöver och försök igen.",
+  "That sound is too long (over 15 minutes). Cut out the part you need and try again.": "Ljudet är för långt (över 15 minuter). Klipp ut den del du behöver och försök igen.",
+  "That file is too large (over 100 MB) to read here.": "Filen är för stor (över 100 MB) för att läsas här.",
+  "{size} after the end of the picture, starting at byte {offset}: a second picture made by the camera. Phones store a depth map or a preview like this; it is normal and not a hidden file.": "{size} efter slutet av bilden, från byte {offset}: en andra bild som kameran har gjort. Mobiler sparar en djupkarta eller en förhandsbild på det här sättet; det är normalt och ingen gömd fil.",
+  "The browser loses the colour of fully transparent pixels and rounds it in partly transparent ones, so bits hidden there cannot be shown.": "Webbläsaren tappar färgen i helt genomskinliga pixlar och avrundar den i delvis genomskinliga, så bitar som gömts där kan inte visas.",
 });

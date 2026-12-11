@@ -46,13 +46,19 @@ export function dtmfSequence(keys, sampleRate, { tone = 0.12, gap = 0.08 } = {})
   return out;
 }
 
+const PITCH_STEPS = [0.985, 1, 1.015];
+
 /** Which key (if any) one block of samples holds. */
 export function detectBlock(samples, start, length, sampleRate) {
   let energy = 0;
   for (let i = 0; i < length; i += 1) energy += (samples[start + i] || 0) ** 2;
   if (energy / length < 1e-6) return null; // silence (below about -60 dB)
-  const low = DTMF_LOW.map((f) => goertzel(samples, start, length, f, sampleRate));
-  const high = DTMF_HIGH.map((f) => goertzel(samples, start, length, f, sampleRate));
+  // ITU-T Q.24 asks receivers to accept tones up to 1.5 % off pitch. One filter per tone
+  // loses most of a tone that far off (the filter is only about 40 Hz wide), so each tone
+  // is also measured 1.5 % below and above and the strongest of the three counts.
+  const power = (f) => Math.max(...PITCH_STEPS.map((k) => goertzel(samples, start, length, f * k, sampleRate)));
+  const low = DTMF_LOW.map(power);
+  const high = DTMF_HIGH.map(power);
   const best = (arr) => arr.reduce((b, v, i) => (v > arr[b] ? i : b), 0);
   const li = best(low);
   const hi = best(high);

@@ -12,6 +12,10 @@ const utf16le = new TextDecoder('utf-16le');
 const utf16be = new TextDecoder('utf-16be');
 
 const MAX_TEXT = 20000; // longer text fields are cut (a picture can hold megabytes of XMP)
+const MAX_NUMBERS = 64; // longest list of numbers read from one EXIF tag
+const MAX_INFLATE = 1 << 20; // most bytes unpacked from one compressed PNG text chunk
+const MAX_INFLATE_TOTAL = 8 << 20; // most bytes unpacked from all chunks of one file
+export const MAX_SCAN_BYTES = 100 * 1024 * 1024; // larger files are not searched for readable text
 
 /** Bytes as text: UTF-8 when valid, else Latin-1. Trailing NULs and spaces are dropped. */
 function bytesToText(bytes) {
@@ -55,8 +59,7 @@ export function readTiff(bytes) {
     const size = TYPE_SIZE[type] || 1;
     if (at < 0 || at + size * count > bytes.length) return undefined;
     switch (type) {
-      case 2: return bytes.subarray(at, at + count);
-      case 1: case 6: case 7: return bytes.subarray(at, at + count);
+      case 1: case 2: case 6: case 7: return bytes.subarray(at, at + count); // a view, no copy
       case 3: return Array.from({ length: count }, (_, i) => view.getUint16(at + 2 * i, le));
       case 8: return Array.from({ length: count }, (_, i) => view.getInt16(at + 2 * i, le));
       case 4: return Array.from({ length: count }, (_, i) => view.getUint32(at + 4 * i, le));
@@ -67,7 +70,10 @@ export function readTiff(bytes) {
     }
   };
 
-  const readIfd = (offset) => {
+  // Bytes and text are views into the file and cost nothing; lists of numbers are only
+  // built for tags that are shown or followed, and only short ones (a crafted file
+  // could ask for a million numbers in each of a thousand tags).
+  const readIfd = (offset, gpsIfd = false) => {
     const map = new Map();
     if (!offset || seen.has(offset) || offset + 2 > bytes.length) return map;
     seen.add(offset);
@@ -78,7 +84,9 @@ export function readTiff(bytes) {
       const tag = view.getUint16(e, le);
       const type = view.getUint16(e + 2, le);
       const n = view.getUint32(e + 4, le);
-      if (!TYPE_SIZE[type] || n > 1 << 20) continue;
+      if (!TYPE_SIZE[type]) continue;
+      const bytesType = type === 1 || type === 2 || type === 6 || type === 7;
+      if (!bytesType && (n > MAX_NUMBERS || !(gpsIfd ? tag <= 0x1F : TAGS[tag] || POINTERS.has(tag)))) continue;
       const size = TYPE_SIZE[type] * n;
       const at = size <= 4 ? e + 8 : view.getUint32(e + 8, le);
       const v = value(type, n, at);
@@ -90,17 +98,22 @@ export function readTiff(bytes) {
   const ifd0 = readIfd(view.getUint32(4, le));
   const ptr = (map, tag) => map.get(tag)?.value?.[0];
   const exif = readIfd(ptr(ifd0, 0x8769));
-  const gps = readIfd(ptr(ifd0, 0x8825));
+  const gps = readIfd(ptr(ifd0, 0x8825), true);
   return { ifd0, exif, gps, littleEndian: le };
 }
 
-const ratio = ([n, d]) => (d ? n / d : NaN);
+/** A rational [numerator, denominator] as a number; NaN for anything else. */
+const ratio = (r) => (Array.isArray(r) && r[1] ? r[0] / r[1] : NaN);
+/** A rational or a plain number (some cameras store GPS values as whole numbers). */
+const num = (r) => (Array.isArray(r) ? ratio(r) : typeof r === 'number' ? r : NaN);
+/** The first number of a numeric tag; NaN for text and bytes. */
+const firstNumber = (entry) => (entry && ![1, 2, 6, 7].includes(entry.type) ? num(entry.value?.[0]) : NaN);
 
 function gpsAngle(entry, ref) {
   const v = entry?.value;
   if (!Array.isArray(v) || !v.length) return NaN;
-  const [d, m = [0, 1], s = [0, 1]] = v;
-  const deg = ratio(d) + ratio(m) / 60 + ratio(s) / 3600;
+  const [d, m = 0, s = 0] = v;
+  const deg = num(d) + num(m) / 60 + num(s) / 3600;
   return /^[SW]/i.test(ref) ? -deg : deg;
 }
 
@@ -129,19 +142,27 @@ export function describeTiff(tiff) {
   for (const map of [tiff.ifd0, tiff.exif]) {
     for (const [tag, entry] of map) {
       if (POINTERS.has(tag)) continue;
-      let text = '';
-      if (XP_TAGS.has(tag)) text = utf16le.decode(entry.value instanceof Uint8Array ? entry.value : new Uint8Array(entry.value)).replace(/\0+$/g, '').trim();
-      else if (tag === 0x9286) text = userComment(entry.value, tiff.littleEndian);
-      else if (tag === 0x829A && entry.type === 5) { const [n, d] = entry.value[0]; text = n && d ? (n < d ? `1/${Math.round(d / n)} s` : `${formatNumber(n / d)} s`) : ''; }
-      else if (tag === 0x829D && entry.type === 5) text = `f/${formatNumber(ratio(entry.value[0]))}`;
-      else if (tag === 0x920A && entry.type === 5) text = `${formatNumber(ratio(entry.value[0]))} mm`;
-      else if (tag === 0x8827) text = String(entry.value[0] ?? '');
-      else if (entry.type === 2) text = tagText(entry);
-      else continue;
-      if (!text) continue;
-      if (DATE_TAGS.has(tag)) text = exifDate(text);
-      const label = TAGS[tag] || `EXIF tag 0x${tag.toString(16).toUpperCase().padStart(4, '0')}`;
-      fields.push({ label, value: text, tag });
+      // One odd tag must not hide the rest of the file's information.
+      try {
+        const first = entry.value?.[0];
+        let text = '';
+        if (XP_TAGS.has(tag)) text = utf16le.decode(entry.value instanceof Uint8Array ? entry.value : new Uint8Array(entry.value)).replace(/\0+$/g, '').trim();
+        else if (tag === 0x9286) text = userComment(entry.value, tiff.littleEndian);
+        else if (tag === 0x829A && entry.type === 5) {
+          const [n, d] = Array.isArray(first) ? first : [0, 0];
+          text = n && d ? (n < d ? `1/${Math.round(d / n)} s` : `${formatNumber(n / d)} s`) : '';
+        } else if (tag === 0x829D && entry.type === 5) text = Number.isFinite(ratio(first)) ? `f/${formatNumber(ratio(first))}` : '';
+        else if (tag === 0x920A && entry.type === 5) text = Number.isFinite(ratio(first)) ? `${formatNumber(ratio(first))} mm` : '';
+        else if (tag === 0x8827) text = typeof first === 'number' ? String(first) : '';
+        else if (entry.type === 2) text = tagText(entry);
+        else continue;
+        if (!text) continue;
+        if (DATE_TAGS.has(tag)) text = exifDate(text);
+        const label = TAGS[tag] || `EXIF tag 0x${tag.toString(16).toUpperCase().padStart(4, '0')}`;
+        fields.push({ label, value: text, tag });
+      } catch {
+        // Skip this tag.
+      }
     }
   }
   const make = fields.find((f) => f.tag === 0x010F)?.value || '';
@@ -150,26 +171,34 @@ export function describeTiff(tiff) {
   out.date = (fields.find((f) => f.tag === 0x9003) || fields.find((f) => f.tag === 0x9004) || fields.find((f) => f.tag === 0x0132))?.value || '';
 
   const g = tiff.gps;
-  if (g.size) {
-    const latRef = tagText(g.get(1));
-    const lonRef = tagText(g.get(3));
-    const lat = gpsAngle(g.get(2), latRef);
-    const lon = gpsAngle(g.get(4), lonRef);
-    if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-      out.gps = { lat, lon };
-      const alt = g.get(6)?.value?.[0];
-      if (alt) {
-        const a = ratio(alt) * (g.get(5)?.value?.[0] === 1 ? -1 : 1);
-        if (Number.isFinite(a)) { out.gps.alt = a; fields.push({ label: 'Altitude', value: `${formatNumber(a)} m` }); }
+  if (g?.size) {
+    try {
+      const latRef = tagText(g.get(1));
+      const lonRef = tagText(g.get(3));
+      const lat = gpsAngle(g.get(2), latRef);
+      const lon = gpsAngle(g.get(4), lonRef);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+        out.gps = { lat, lon };
+        const extra = [];
+        try {
+          const a = firstNumber(g.get(6)) * (g.get(5)?.value?.[0] === 1 ? -1 : 1);
+          if (Number.isFinite(a)) { out.gps.alt = a; extra.push({ label: 'Altitude', value: `${formatNumber(a)} m` }); }
+        } catch { /* no altitude */ }
+        try {
+          const dir = firstNumber(g.get(0x11));
+          if (Number.isFinite(dir)) extra.push({ label: 'Camera direction', value: `${formatNumber(dir)}°` });
+        } catch { /* no direction */ }
+        try {
+          const day = tagText(g.get(0x1D));
+          const time = g.get(7)?.value;
+          const parts = Array.isArray(time) && time.length === 3 ? time.map(num) : [];
+          const hms = parts.length && parts.every(Number.isFinite) ? parts.map((x) => String(Math.floor(x)).padStart(2, '0')).join(':') : '';
+          if (day || hms) extra.push({ label: 'GPS time (UTC)', value: [exifDate(day), hms].filter(Boolean).join(' ') });
+        } catch { /* no time */ }
+        fields.push(...extra);
       }
-      const dir = g.get(0x11)?.value?.[0];
-      if (dir && Number.isFinite(ratio(dir))) fields.push({ label: 'Camera direction', value: `${formatNumber(ratio(dir))}°` });
-      const day = tagText(g.get(0x1D));
-      const time = g.get(7)?.value;
-      if (day || time) {
-        const hms = Array.isArray(time) ? time.map((r) => String(Math.floor(ratio(r))).padStart(2, '0')).join(':') : '';
-        fields.push({ label: 'GPS time (UTC)', value: [exifDate(day), hms].filter(Boolean).join(' ') });
-      }
+    } catch {
+      out.gps = null;
     }
   }
   return out;
@@ -228,14 +257,16 @@ export function parseXmpAngle(s) {
 /**
  * Runs of readable characters (ASCII and UTF-8 letters such as å ä ö) of at least
  * minLength characters that look like text rather than picture data.
- * Returns [{ offset, text }].
+ * A run keeps at most maxRun characters (the rest of a very long run is skipped) and
+ * at most maxTotal characters are collected in all. Returns [{ offset, text }].
  */
-export function findStrings(bytes, { minLength = 8, max = 400 } = {}) {
+export function findStrings(bytes, { minLength = 8, max = 400, maxRun = 2000, maxTotal = 200000 } = {}) {
   const out = [];
   const seen = new Set();
+  let total = 0;
   let start = -1;
   let chars = [];
-  const flush = (end) => {
+  const flush = () => {
     if (chars.length >= minLength) {
       const text = chars.join('').trim();
       const solid = text.replace(/\s/g, '');
@@ -247,29 +278,29 @@ export function findStrings(bytes, { minLength = 8, max = 400 } = {}) {
       const sequence = steps / (text.length - 1) > 0.6;
       if (text.length >= minLength && good >= 4 && letters >= 2 && good / solid.length >= 0.6 && !sequence && !seen.has(text)) {
         seen.add(text);
-        if (out.length < max) out.push({ offset: start, text: text.slice(0, 2000) });
+        if (out.length < max) { out.push({ offset: start, text }); total += text.length; }
       }
     }
     chars = [];
     start = -1;
-    return end;
+  };
+  const add = (i, ch) => {
+    if (start < 0) start = i;
+    if (chars.length < maxRun) chars.push(ch);
   };
   for (let i = 0; i < bytes.length; i += 1) {
     const b = bytes[i];
-    if ((b >= 0x20 && b < 0x7F) || b === 9) {
-      if (start < 0) start = i;
-      chars.push(String.fromCharCode(b));
-    } else if ((b & 0xE0) === 0xC0 && i + 1 < bytes.length && (bytes[i + 1] & 0xC0) === 0x80) {
+    if ((b >= 0x20 && b < 0x7F) || b === 9) add(i, String.fromCharCode(b));
+    else if ((b & 0xE0) === 0xC0 && i + 1 < bytes.length && (bytes[i + 1] & 0xC0) === 0x80) {
       const cp = ((b & 0x1F) << 6) | (bytes[i + 1] & 0x3F);
       if (cp >= 0xC0 && cp <= 0x24F) {
-        if (start < 0) start = i;
-        chars.push(String.fromCharCode(cp));
+        add(i, String.fromCharCode(cp));
         i += 1;
-      } else flush(i);
-    } else flush(i);
-    if (out.length >= max) break;
+      } else flush();
+    } else flush();
+    if (out.length >= max || total >= maxTotal) return out;
   }
-  flush(bytes.length);
+  flush();
   return out;
 }
 
@@ -306,6 +337,8 @@ function jpegParts(bytes, out) {
     if (len < 2) return;
     const body = bytes.subarray(i + 4, Math.min(bytes.length, i + 2 + len));
     if (marker === 0xE1 && ascii(body, 0, 6) === 'Exif\0\0') out.tiffs.push(body.subarray(6));
+    // Multi-Picture Format: phones store a second picture (depth map, preview) after the first.
+    else if (marker === 0xE2 && ascii(body, 0, 4) === 'MPF\0') out.mpf = true;
     else if (marker === 0xE1 && ascii(body, 0, 29) === 'http://ns.adobe.com/xap/1.0/\0') out.xmp.push(bytesToText(body.subarray(29)));
     else if (marker === 0xFE) out.comments.push(bytesToText(body));
     else if (marker >= 0xC0 && marker <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(marker) && body.length >= 5) {
@@ -320,18 +353,46 @@ function jpegParts(bytes, out) {
   }
 }
 
-async function inflate(data, format) {
-  if (typeof DecompressionStream === 'undefined') return null;
+/**
+ * Unpack compressed PNG text, reading at most `limit` bytes: a tiny chunk can unpack
+ * to gigabytes, so the stream is read piece by piece and cancelled at the limit.
+ */
+async function inflate(data, format, limit = MAX_INFLATE) {
+  if (typeof DecompressionStream === 'undefined' || limit <= 0) return null;
+  let reader = null;
   try {
-    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream(format));
-    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
-    return buf.subarray(0, 1 << 20);
+    reader = new Blob([data]).stream().pipeThrough(new DecompressionStream(format)).getReader();
+    const parts = [];
+    let n = 0;
+    while (n < limit) {
+      const { done, value } = await reader.read();
+      if (done) { reader = null; break; }
+      parts.push(value);
+      n += value.length;
+    }
+    reader?.cancel().catch(() => {});
+    const buf = new Uint8Array(Math.min(n, limit));
+    let at = 0;
+    for (const p of parts) {
+      if (at >= buf.length) break;
+      const piece = p.subarray(0, buf.length - at);
+      buf.set(piece, at);
+      at += piece.length;
+    }
+    return buf;
   } catch {
+    reader?.cancel().catch(() => {});
     return null;
   }
 }
 
 async function pngParts(bytes, out) {
+  let budget = MAX_INFLATE_TOTAL;
+  const unpack = async (data) => {
+    const raw = await inflate(data, 'deflate', Math.min(MAX_INFLATE, budget));
+    if (raw) budget -= raw.length;
+    return raw;
+  };
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let i = 8;
   while (i + 12 <= bytes.length) {
@@ -347,7 +408,7 @@ async function pngParts(bytes, out) {
     } else if (type === 'zTXt') {
       const z = body.indexOf(0);
       if (z > 0) {
-        const raw = await inflate(body.subarray(z + 2), 'deflate');
+        const raw = await unpack(body.subarray(z + 2));
         out.texts.push({ label: latin1.decode(body.subarray(0, z)), value: raw ? latin1.decode(raw).slice(0, MAX_TEXT) : '(compressed text that could not be read)' });
       }
     } else if (type === 'iTXt') {
@@ -359,7 +420,7 @@ async function pngParts(bytes, out) {
         const transEnd = langEnd < 0 ? -1 : body.indexOf(0, langEnd + 1);
         if (transEnd >= 0) {
           let data = body.subarray(transEnd + 1);
-          if (compressed) data = (await inflate(data, 'deflate')) || new Uint8Array();
+          if (compressed) data = (await unpack(data)) || new Uint8Array();
           const text = utf8.decode(data).slice(0, MAX_TEXT);
           if (key === 'XML:com.adobe.xmp') out.xmp.push(text); else out.texts.push({ label: key, value: text });
         }
@@ -430,7 +491,8 @@ function gifParts(bytes, out) {
 /**
  * Everything readable about a picture file. Returns
  * { format, width, height, fields: [{label, value}], gps, date, camera, comments, xmp, xmpFields,
- *   texts: [{label, value}], trailing: { offset, length, kind } | null, strings: [{offset, text}] }.
+ *   texts: [{label, value}], trailing: { offset, length, kind, camera? } | null, strings: [{offset, text}],
+ *   stringsSkipped (true when the file was too large to search for text) }.
  */
 export async function readImageInfo(bytes, { minLength = 8 } = {}) {
   const out = { format: 'unknown', width: 0, height: 0, tiffs: [], xmp: [], comments: [], texts: [], end: 0 };
@@ -446,9 +508,13 @@ export async function readImageInfo(bytes, { minLength = 8 } = {}) {
   const fields = [];
   let gps = null; let date = ''; let camera = '';
   for (const t of out.tiffs) {
-    const d = describeTiff(readTiff(t));
-    fields.push(...d.fields);
-    gps = gps || d.gps; date = date || d.date; camera = camera || d.camera;
+    try {
+      const d = describeTiff(readTiff(t));
+      fields.push(...d.fields);
+      gps = gps || d.gps; date = date || d.date; camera = camera || d.camera;
+    } catch {
+      // A damaged EXIF block: the other blocks and the rest of the file still count.
+    }
   }
   const xmp = out.xmp.filter(Boolean).join('\n');
   const xf = xmp ? xmpFields(xmp) : [];
@@ -464,11 +530,14 @@ export async function readImageInfo(bytes, { minLength = 8 } = {}) {
     // A few padding bytes after the end are common and mean nothing.
     if (rest.some((b) => b !== 0 && b !== 0xFF && b !== 0x0A && b !== 0x0D && b !== 0x20)) {
       trailing = { offset: out.end, length: rest.length, kind: sniffData(rest) };
+      // A phone photo with an MPF block: the extra JPEG is the camera's own second picture.
+      if (out.mpf && trailing.kind === 'another JPEG picture') { trailing.kind = 'a second picture made by the camera'; trailing.camera = true; }
     }
   }
+  const scan = bytes.length <= MAX_SCAN_BYTES;
   return {
     format: out.format, width: out.width, height: out.height, fields, gps, date, camera,
     comments: out.comments.filter(Boolean), xmp, xmpFields: xf, texts: out.texts.filter((x) => x.value),
-    trailing, strings: findStrings(bytes, { minLength }),
+    trailing, strings: scan ? findStrings(bytes, { minLength }) : [], stringsSkipped: !scan,
   };
 }

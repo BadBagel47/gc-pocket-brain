@@ -3,13 +3,13 @@
 
 import { h, raw, field, icon, ICONS } from './dom.js';
 import { t } from '../i18n.js';
-import { readImageInfo } from '../lib/exif.js';
+import { readImageInfo, MAX_SCAN_BYTES } from '../lib/exif.js';
 import { applyView, lsbText, VIEWS } from '../lib/imagefx.js';
 import { readBarcodes } from '../lib/barcode.js';
 import { formatDMM, parseCoordinate } from '../lib/coords.js';
 import {
   fileButton, privacyNote, statusLine, sectionTitle, formatBytes, readPicture, paint,
-  loadJsQR, barcodeDetector, stopStream, mediaError, canUseCamera,
+  loadJsQR, barcodeDetector, stopStream, mediaError, canUseCamera, openStream, startStopButton,
 } from './mediabase.js';
 
 const PICTURE_TYPES = 'image/*,.jpg,.jpeg,.png,.gif,.webp,.heic';
@@ -31,8 +31,15 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
   minSel.value = '8';
   const empty = () => output.replaceChildren(h('div', { class: 'output' }, h('p', { class: 'muted' }, 'Pick a picture to see what it holds.')));
 
+  // The preview is freed when the page is left (not when the app is only hidden).
+  session.onLeave(() => { if (preview) URL.revokeObjectURL(preview); preview = ''; });
+
   const run = async () => {
     if (!file) return;
+    if (file.size > MAX_SCAN_BYTES) {
+      status.textContent = t('That file is too large (over 100 MB) to read here.');
+      return;
+    }
     status.textContent = t('Reading {name}…', { name: file.name });
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -50,7 +57,6 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
   const show = (info, size) => {
     if (preview) URL.revokeObjectURL(preview);
     preview = info.format !== 'unknown' ? URL.createObjectURL(file) : '';
-    if (preview) session.add(() => URL.revokeObjectURL(preview));
     const parts = [];
     if (preview) parts.push(h('img', { class: 'media-preview', src: preview, alt: 'The chosen picture' }));
     const rows = [];
@@ -61,7 +67,10 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
     rows.push(['File', `${file.name} · ${info.format === 'unknown' ? t('unknown type') : info.format}${dims} · ${formatBytes(size)}`]);
     parts.push(renderOutput({ rows, ...(info.gps ? { point: info.gps } : {}), note: info.gps ? '' : t('No GPS position in this file.') }, chain));
 
-    if (info.trailing) {
+    if (info.trailing?.camera) {
+      parts.push(h('p', { class: 'muted small media-note' }, icon(ICONS.info, { size: 16 }),
+        h('span', {}, raw(t('{size} after the end of the picture, starting at byte {offset}: a second picture made by the camera. Phones store a depth map or a preview like this; it is normal and not a hidden file.', { size: formatBytes(info.trailing.length), offset: info.trailing.offset })))));
+    } else if (info.trailing) {
       const what = info.trailing.kind ? t(KIND_TEXT[info.trailing.kind] || info.trailing.kind) : t('unknown data');
       parts.push(h('p', { class: 'warning media-warning' }, icon(ICONS.info, { size: 18 }),
         h('span', {}, raw(t('{size} after the end of the picture, starting at byte {offset}: {what}. Puzzle owners sometimes hide a file or a message there.', { size: formatBytes(info.trailing.length), offset: info.trailing.offset, what })))));
@@ -198,7 +207,9 @@ export function layersPage(form, output, { session }) {
     privacyNote('The picture is read on this device and never sent anywhere.'),
   );
   wrap.hidden = true;
-  output.replaceChildren(wrap, found, h('p', { class: 'muted small media-hint' }, 'Tip: the lowest bit planes (0 and 1) show text hidden in tiny colour differences; "Random colours" shows shapes in areas that look like one colour.'));
+  output.replaceChildren(wrap, found,
+    h('p', { class: 'muted small media-hint' }, 'Tip: the lowest bit planes (0 and 1) show text hidden in tiny colour differences; "Random colours" shows shapes in areas that look like one colour.'),
+    h('p', { class: 'muted small media-hint' }, 'The browser loses the colour of fully transparent pixels and rounds it in partly transparent ones, so bits hidden there cannot be shown.'));
   draw();
 }
 
@@ -243,7 +254,11 @@ async function detectCodes(canvas, { thorough = true } = {}) {
 
 function pointIn(text) {
   const geo = String(text).match(/^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/i);
-  if (geo) return { lat: Number(geo[1]), lon: Number(geo[2]) };
+  if (geo) {
+    const lat = Number(geo[1]);
+    const lon = Number(geo[2]);
+    return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+  }
   if (text.length > 60 || !/[NSEW°]|\d+\.\d+.*\d+\.\d+/i.test(text)) return null;
   return parseCoordinate(text);
 }
@@ -296,12 +311,12 @@ export function qrPage(form, output, { session, renderOutput, chain }) {
     status.textContent = t('Starting the camera…');
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      // openStream stops the stream at once if the page was left or the app hidden meanwhile.
+      ({ stream } = await openStream(session, { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }));
     } catch (e) {
-      status.textContent = mediaError(e, 'camera');
+      status.textContent = e?.message === 'left' ? t('Camera stopped.') : mediaError(e, 'camera');
       return;
     }
-    if (!session.live) { stopStream(stream); return; }
     let running = true;
     let timer = 0;
     let remove = () => {};
@@ -322,6 +337,7 @@ export function qrPage(form, output, { session, renderOutput, chain }) {
     camWrap.hidden = false;
     camBtn.replaceChildren(icon(['M6 6h12v12H6z'], { size: 18 }), t('Stop the camera'));
     try { await video.play(); } catch { /* autoplay with muted video normally works */ }
+    if (!running) return;
     status.textContent = t('Point the camera at a QR code or barcode.');
     const tick = async () => {
       if (!running) return;
@@ -342,7 +358,8 @@ export function qrPage(form, output, { session, renderOutput, chain }) {
     tick();
   };
 
-  camBtn.addEventListener('click', () => (stopCamera ? stopCamera() : startCamera()));
+  // Taps while the camera is starting are ignored, so two taps never open two streams.
+  startStopButton(camBtn, { start: startCamera, stop: () => stopCamera?.(), isRunning: () => Boolean(stopCamera) });
   form.replaceChildren(
     sectionTitle('Picture or camera'),
     h('div', { class: 'button-row media-buttons' },
