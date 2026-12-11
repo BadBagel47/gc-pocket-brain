@@ -6,12 +6,13 @@ import {
 } from '../lib/symbols.js';
 import { h, raw, icon } from './dom.js';
 import { t, tn } from '../i18n.js';
+import { SEGMENT_PATHS, SEGMENT_IDS, charsForSegments } from '../lib/symbolextra.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const GAP = 2.4; // width of the thin gap around limbs and bodies
 
 /** Height in px of a symbol on a key; the width follows the alphabet's viewBox. */
-const KEY_HEIGHT = { braille: 30, runes: 34, signalflags: 27, semaphore: 44, dancingmen: 44, fingeralphabet: 46 };
+const KEY_HEIGHT = { braille: 30, runes: 34, signalflags: 27, hexahue: 36, sevensegment: 40, semaphore: 44, dancingmen: 44, fingeralphabet: 46 };
 const keyHeight = (alphabet) => KEY_HEIGHT[alphabet.id] || 30;
 
 function svgEl(tag, attrs) {
@@ -35,7 +36,7 @@ function drawSteps(parent, steps, alphabet) {
       parent.append(svgEl('path', { d: step[1], fill: 'none', class: 'sym-gap', 'stroke-width': GAP }));
       parent.append(svgEl('path', { d: step[1], fill: 'currentColor' }));
     } else if (kind === 'h') parent.append(svgEl('path', { d: step[1], class: 'sym-hole' }));
-    else if (kind === 'k') parent.append(svgEl('path', { d: step[1], fill: FLAG_COLOURS[step[2]] }));
+    else if (kind === 'k') parent.append(svgEl('path', { d: step[1], fill: FLAG_COLOURS[step[2]] || step[2] }));
     else if (kind === 'e') parent.append(svgEl('path', { d: step[1], fill: 'none', stroke: 'currentColor', 'stroke-width': alphabet.stroke }));
     else if (kind === 'm') parent.append(svgEl('path', { d: step[1], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3, 'stroke-dasharray': '2.2 1.8' }));
     else if (kind === 'G') {
@@ -226,4 +227,46 @@ export function renderSymbolSheet(hrefFor) {
     onclick: () => { const head = document.getElementById(`symsheet-${alphabet.id}`); head.scrollIntoView({ block: 'start' }); head.focus({ preventScroll: true }); },
   }, alphabet.name)));
   return h('div', { class: 'symsheet' }, jump, ...sections);
+}
+
+// ---------- Seven-segment picker ----------
+
+const SEGMENT_NAMES = { a: 'top', b: 'upper right', c: 'lower right', d: 'bottom', e: 'lower left', f: 'upper left', g: 'middle' };
+
+/** A big display: tap the segments that are lit, see which character they make and add it to the text. */
+export function renderSegmentPicker(control, onChange) {
+  const lit = new Set();
+  const svg = svgEl('svg', { viewBox: '-2 -2 24 38', width: 120, height: 190, class: 'segpick__svg', role: 'group', 'aria-label': t('Seven-segment display') });
+  const status = h('p', { class: 'segpick__status', role: 'status' });
+  const add = h('button', { type: 'button', class: 'button button--small', onclick: () => {
+    const [ch] = charsForSegments(lit);
+    if (!ch) return;
+    control.value += ch;
+    lit.clear();
+    refresh();
+    onChange();
+  } });
+  const reset = h('button', { type: 'button', class: 'button button--small', onclick: () => { lit.clear(); refresh(); } }, 'Reset the segments');
+  const segs = [...SEGMENT_IDS].map((id) => {
+    const g = svgEl('g', { class: 'segpick__seg', role: 'switch', tabindex: 0, 'aria-checked': 'false', 'aria-label': t('Segment {id} ({where})', { id, where: t(SEGMENT_NAMES[id]) }) });
+    g.append(svgEl('path', { d: SEGMENT_PATHS[id], class: 'segpick__hit', fill: 'none', stroke: 'transparent', 'stroke-width': 7, 'stroke-linejoin': 'round' }));
+    g.append(svgEl('path', { d: SEGMENT_PATHS[id], class: 'segpick__shape', fill: 'currentColor' }));
+    const toggle = () => { if (lit.has(id)) lit.delete(id); else lit.add(id); refresh(); };
+    g.addEventListener('click', toggle);
+    g.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+    svg.append(g);
+    return [id, g];
+  });
+  function refresh() {
+    for (const [id, g] of segs) g.setAttribute('aria-checked', lit.has(id) ? 'true' : 'false');
+    const chars = charsForSegments(lit);
+    add.disabled = chars.length === 0;
+    add.replaceChildren(chars.length ? t('Add {ch}', { ch: chars[0] }) : t('Add'));
+    status.textContent = !lit.size ? t('Tap the segments that are lit.')
+      : chars.length ? t('This shows {ch}.', { ch: chars.join(' ') }) : t('No character looks like this.');
+  }
+  refresh();
+  return h('div', { class: 'symkeypad segpick' },
+    h('p', { class: 'label symkeypad__title' }, 'Tap the segments that are lit'),
+    h('div', { class: 'segpick__row' }, svg, h('div', { class: 'segpick__side' }, status, add, reset)));
 }
