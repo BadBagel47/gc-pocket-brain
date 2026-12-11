@@ -7,9 +7,9 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: a usable first version on the phone as soon as possible.
 
-- **A** – strong model, medium level – Travel there with Vilse – waits for vilse (a link that opens Vilse with a destination)
+- **A** – strong model, medium level – Travel there with Vilse – waits for vilse F-075 (destination link, being built)
   - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page: opens the owner's public transport app Vilse with the destination (and, for events, arrival by the start time)
-  - Decided 2026-12-11 (Q5–Q7): button on the cache page, event cards and the navigation page; the same point as Navigate (the solved final); events planned to arrive by the start time. The button is off by default and turned on in Settings, since Vilse is only made for local use (owner, 2026-12-11). Asked the Vilse session to add a destination link (2026-12-11).
+  - Decided 2026-12-11 (Q5–Q7): button on the cache page, event cards and the navigation page; the same point as Navigate (the solved final); events planned to arrive by the start time. The button is off by default and turned on in Settings, since Vilse is only made for local use (owner, 2026-12-11). Vilse builds it as vilse F-075 (2026-12-11); final format: `https://badbagel47.github.io/vilse/#till=LAT,LON&namn=NAME&framme=YYYY-MM-DDTHH:MM` (decimal degrees with a point; name URL-encoded, at most 80 characters; arrival in Swedish local time, optional, ignored when passed). Waits for vilse F-075 to be published.
 
 Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
