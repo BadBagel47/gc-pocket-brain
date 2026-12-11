@@ -18,6 +18,8 @@
 
 export const FLAG_COLOURS = { red: '#C8202F', blue: '#1D4E9E', yellow: '#F2C21B', black: '#1B1B1B', white: '#FFFFFF' };
 
+import { extraAlphabets } from './symbolextra.js';
+
 const LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 // ---------- Pigpen (freemason) ----------
@@ -466,5 +468,5 @@ function fingerAlphabet() {
 }
 
 export function buildAlphabets() {
-  return [pigpen(), templar(), braille(), moon(), semaphore(), signalFlags(), runes(), dancingMen(), fingerAlphabet(), maya()];
+  return [pigpen(), templar(), braille(), moon(), semaphore(), signalFlags(), runes(), dancingMen(), fingerAlphabet(), maya(), ...extraAlphabets()];
 }

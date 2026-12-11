@@ -26,6 +26,10 @@ import {
   toGrid, fromGrid, GRIDS, toUTM, parseGrid, antipode, intersectLines, intersectCircles,
 } from '../lib/coords.js';
 import { getAlphabet, tokenize, tokensToText, mayaValue } from '../lib/symbols.js';
+import { parseColour, describeColour } from '../lib/colours.js';
+import { parseBands, decodeBands, encodeValue, formatOhms, TOLERANCES, TEMPCOS } from '../lib/resistor.js';
+import { LAYOUTS, LAYOUT_IDS, convertLayout, shiftKeys } from '../lib/keyboard.js';
+import { ELEMENTS, elementByNumber, elementBySymbol, formatMass, splitIntoElements } from '../lib/elements.js';
 import { t as tr, getLang } from '../i18n.js';
 
 const ALPHABET_INPUT = { id: 'alphabet', label: 'Alphabet', type: 'select', options: [['en', 'English (A–Z)'], ['sv', 'Swedish (A–Ö)']], default: 'en' };
@@ -33,8 +37,8 @@ const TEXT_INPUT = { id: 'text', label: 'Text', type: 'textarea', placeholder: '
 
 export const GROUPS = [
   { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Playfair, rail fence, Bacon…' },
-  { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates…' },
-  { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags…' },
+  { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates, resistors, colours, elements…' },
+  { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags, hexahue, keyboards…' },
   { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
   { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value, pattern search, anagrams…', accent: true },
   { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR, tones – later', soon: true },
@@ -426,6 +430,88 @@ export const TOOLS = [
       return { rows };
     },
   },
+  // ----- Resistors, colours and elements (F-030) -----
+  {
+    id: 'resistor', group: 'numbers', title: 'Resistor colour code', pad: 'resistor', chainInput: 'text',
+    keywords: 'resistor colour color code bands ohm tolerance electronics e series',
+    desc: 'Colour bands to ohms with tolerance (3 to 6 bands), or a value like 4.7k to its bands. Read from the end where the bands sit closest together; gold or silver is last. Colour names in English or Swedish.',
+    inputs: [
+      { id: 'text', label: 'Colours or value', type: 'textarea', placeholder: 'e.g. brown black red gold, or 4.7k' },
+      { id: 'bands', label: 'Bands (for a value)', type: 'select', options: [['auto', 'Automatic'], ['4', '4 bands'], ['5', '5 bands'], ['6', '6 bands']], default: 'auto' },
+      { id: 'tolerance', label: 'Tolerance (for a value)', type: 'select', options: TOLERANCES.map((v) => [String(v), `±${v} %`]), default: '5' },
+      { id: 'tempco', label: 'Temperature coefficient in ppm/K (6 bands)', type: 'select', options: TEMPCOS.map((v) => [String(v), String(v)]), default: '100' },
+    ],
+    run: ({ text, bands, tolerance, tempco }) => {
+      if (!text.trim()) return null;
+      const dec = getLang() === 'sv' ? ',' : '.';
+      const pct = (v) => `${String(v).replace('.', dec)} %`;
+      const parsed = parseBands(text);
+      if (parsed.ids.length && !parsed.unknown.length) {
+        const r = decodeBands(parsed.ids);
+        if (r.error) return { error: r.error };
+        const rows = [['Value', formatOhms(r.ohms, dec)], ['Tolerance', `±${pct(r.tolerance)}`],
+          ['Range', `${formatOhms(r.min, dec)} – ${formatOhms(r.max, dec)}`]];
+        if (r.tempco !== null) rows.push(['Temperature coefficient', `${r.tempco} ppm/K`]);
+        rows.push(['Colours', r.bands.map((b) => tr(b)).join(' ')]);
+        return { rows, visual: { type: 'resistor', bands: r.bands }, note: r.reversed ? tr('The bands were read from the other end, because gold or silver cannot be the first band.') : '' };
+      }
+      const counts = bands === 'auto' ? [4, 5] : [Number(bands)];
+      const rows = []; let first = null; let lastError = null;
+      for (const n of counts) {
+        const r = encodeValue(text, n, Number(tolerance), Number(tempco));
+        if (r.error) { lastError = r.error; continue; }
+        first = first || r.bands;
+        rows.push([`${n} bands`, r.bands.map((b) => tr(b)).join(' ')]);
+      }
+      if (!rows.length) return { error: parsed.ids.length ? tr('Unknown colour: {list}', { list: parsed.unknown.join(' ') }) : lastError };
+      return { rows, visual: { type: 'resistor', bands: first } };
+    },
+  },
+  {
+    id: 'colour', group: 'numbers', title: 'Colour converter', pad: 'colour', chainInput: 'text',
+    keywords: 'colour color hex rgb hsl css name convert nearest swatch html',
+    desc: 'Hex, RGB, HSL and the 148 CSS colour names, with a swatch and the nearest named colour. The names are the English CSS names; there are no Swedish colour names here.',
+    inputs: [{ id: 'text', label: 'Colour', type: 'text', placeholder: 'e.g. #ff8800, rgb(255, 136, 0), hsl(32, 100%, 50%) or tomato' }],
+    run: ({ text }) => {
+      if (!text.trim()) return null;
+      const p = parseColour(text);
+      if (p.error) return { error: p.error };
+      const d = describeColour(p.rgb);
+      const near = d.nearest.map((c) => `${c.name} (${c.hex})`);
+      const rows = [['Hex', d.hex], ['RGB', d.rgbText], ['HSL', d.hslText]];
+      if (d.names.length) rows.push(['CSS name', d.names.join(' = ')]);
+      else rows.push(['Nearest CSS name', near[0]], ['Next closest', near.slice(1).join(', ')]);
+      return { rows, visual: { type: 'swatch', hex: d.hex, hex2: d.names.length ? null : d.nearest[0].hex, label: d.hex, label2: d.nearest[0].name } };
+    },
+  },
+  {
+    id: 'elements', group: 'numbers', title: 'Elements ↔ numbers', chainInput: 'text',
+    keywords: 'periodic table elements chemistry atomic number symbol element spelling words',
+    desc: 'Element numbers to symbols (6 8 → C O) and words to element numbers (CO → 6 8, or 27 for cobalt). Several ways are shown when a word can be split in more than one way.',
+    inputs: [{ id: 'text', label: 'Numbers or symbols', type: 'textarea', placeholder: 'e.g. 6 8, or CO' }],
+    run: ({ text }) => {
+      const s = text.trim();
+      if (!s) return null;
+      if (/^[\d\s,;.-]+$/.test(s)) {
+        const nums = s.split(/[\s,;.-]+/).filter(Boolean).map(Number);
+        if (nums.some((n) => n < 1 || n > 118)) return { error: 'Element numbers go from 1 to 118.' };
+        const els = nums.map((n) => elementByNumber(n));
+        return { rows: [['Symbols', els.map((e) => e.symbol).join(' ')], ['Symbols joined', els.map((e) => e.symbol).join('')],
+          ['Names', els.map((e) => e.en).join(', ')], ['Swedish names', els.map((e) => e.sv).join(', ')]] };
+      }
+      const rows = []; const missing = [];
+      for (const word of s.split(/[\s,;]+/).filter(Boolean)) {
+        const letters = word.replace(/[^A-Za-z]/g, '');
+        if (/\d/.test(word) || !letters) { missing.push(word); continue; }
+        const ways = splitIntoElements(letters, 8);
+        if (!ways.length) { missing.push(word); continue; }
+        for (const way of ways) rows.push([way.join(' '), way.map((sym) => elementBySymbol(sym).number).join(' ')]);
+      }
+      if (!rows.length) return { error: 'This cannot be written with element symbols.' };
+      return { rows, note: missing.length ? tr('Not possible with element symbols: {list}', { list: missing.join(' ') }) : '' };
+    },
+  },
+
   // ----- Symbols -----
   {
     id: 'morse', group: 'symbols', title: 'Morse code', keywords: 'morse dots dashes',
@@ -471,11 +557,15 @@ export const TOOLS = [
       'The American one-hand finger alphabet, the one most puzzles use, drawn simply. J and Z move (shown with an arrow). The Swedish hand alphabet is different. Å, Ä and Ö are not included.'],
     ['maya', 'Maya numerals', 'maya mayan numerals numbers dots bars base 20 vigesimal',
       'A dot is 1, a bar is 5 and the shell is 0, from 0 to 19. Bigger numbers are stacked: each step up is worth 20 times more. Type numbers to see them as Maya numerals.'],
+    ['hexahue', 'Hexahue', 'hexahue colour colours blocks squares six cells 2x3 color code',
+      'Each letter is a block of six coloured squares, two wide and three tall, read row by row. Digits use white, grey and black. Å, Ä and Ö are not part of it.'],
+    ['sevensegment', 'Seven-segment display', 'seven segment display lcd led digits calculator 7 segment',
+      'The lit segments of a digital display: digits and the letters a display can show. Tap segments to find the character. O, I, S and Z are shown like the digits 0, 1, 5 and 2. Å, Ä and Ö are not part of it.'],
   ].map(([id, title, keywords, desc]) => ({
-    id, group: 'symbols', title, keywords, desc, symbols: id,
+    id, group: 'symbols', title, keywords, desc, symbols: id, ...(id === 'sevensegment' ? { pad: 'segments' } : {}),
     inputs: [id === 'maya'
       ? { id: 'text', label: 'Numbers', type: 'textarea', placeholder: 'Tap the numbers below, or type e.g. 365' }
-      : { id: 'text', label: 'Text', type: 'textarea', placeholder: 'Tap the symbols below, or type text' }],
+      : { id: 'text', label: 'Text', type: 'textarea', placeholder: id === 'sevensegment' ? 'Tap the segments or characters below, or type text' : 'Tap the symbols below, or type text' }],
     run: ({ text }) => symbolResult(id, text),
   })),
   {
@@ -483,6 +573,34 @@ export const TOOLS = [
     keywords: 'symbol identify unknown alphabet appearance look shape search which cipher',
     desc: 'Pick what an unknown symbol looks like – dots, lines, a flag, a figure – to see which alphabet it belongs to and what it means.',
     run: () => null,
+  },
+
+  {
+    id: 'keyboard', group: 'symbols', title: 'Keyboard layouts', chainInput: 'text',
+    keywords: 'keyboard layout dvorak colemak qwerty swedish typed wrong layout',
+    desc: 'Text typed with one keyboard layout and read as another: every key keeps its place, only its letter changes. Handles QWERTY (US), Dvorak, Colemak and Swedish QWERTY.',
+    inputs: [{ id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' },
+      { id: 'from', label: 'Typed on', type: 'select', options: LAYOUT_IDS.map((id) => [id, LAYOUTS[id].name]), default: 'qwerty' },
+      { id: 'to', label: 'Read as', type: 'select', options: [...LAYOUT_IDS.map((id) => [id, LAYOUTS[id].name]), ['all', 'All other layouts']], default: 'dvorak' }],
+    run: ({ text, from, to }) => {
+      if (!text) return null;
+      if (to === 'all') return { rows: LAYOUT_IDS.filter((id) => id !== from).map((id) => [LAYOUTS[id].name, convertLayout(text, from, id)]) };
+      if (from === to) return { error: 'Pick two different layouts.' };
+      return { text: convertLayout(text, from, to) };
+    },
+  },
+  {
+    id: 'keyshift', group: 'symbols', title: 'Shifted keys (QWERTY)', chainInput: 'text',
+    keywords: 'keyboard shift one key left right up down neighbour neighbor qwerty typed offset',
+    desc: 'A common puzzle trick: every letter is the key next to the intended one on a QWERTY keyboard. Shows the text with each key replaced by its neighbour; a key without a neighbour stays as typed.',
+    inputs: [{ id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' },
+      { id: 'direction', label: 'Take the key', type: 'select', options: [['all', 'In all four directions'], ['left', 'To the left'], ['right', 'To the right'], ['up', 'Above'], ['down', 'Below']], default: 'all' }],
+    run: ({ text, direction }) => {
+      if (!text) return null;
+      const names = { left: 'Key to the left', right: 'Key to the right', up: 'Key above', down: 'Key below' };
+      if (direction === 'all') return { rows: Object.entries(names).map(([d, label]) => [label, shiftKeys(text, d)]) };
+      return { text: shiftKeys(text, direction) };
+    },
   },
 
   // ----- Words -----
@@ -692,6 +810,8 @@ export const SHEETS = [
   { id: 'sheet-roman', title: 'Roman numerals', keywords: 'roman table', table: { head: ['Roman', 'Value'], rows: [['I', '1'], ['V', '5'], ['X', '10'], ['L', '50'], ['C', '100'], ['D', '500'], ['M', '1000'], ['IV', '4'], ['IX', '9'], ['XL', '40'], ['XC', '90'], ['CD', '400'], ['CM', '900']] } },
   { id: 'sheet-keypad', title: 'Phone keypad', keywords: 'phone keypad t9 table', table: { head: ['Button', 'Letters'], rows: Object.entries(KEYPAD).filter(([k]) => k !== '0').map(([k, v]) => [k, v]) } },
   { id: 'sheet-symbols', title: 'Symbol alphabets', keywords: 'symbols pigpen templar braille moon semaphore signal flags runes dancing men finger alphabet maya table', symbolSheet: true },
+  { id: 'sheet-elements', title: 'Periodic table', keywords: 'periodic table elements chemistry atomic number mass symbol grundämne periodiska systemet',
+    table: { head: ['No.', 'Symbol', 'Name', 'Swedish name', 'Atomic mass'], rows: ELEMENTS.map((e) => [String(e.number), e.symbol, e.en, e.sv, formatMass(e)]) } },
   { id: 'sheet-alphabet', title: 'A=1 table', keywords: 'alphabet a=1 numbers table', table: { head: ['Letter', 'Number', 'Reverse (Z=1)'], rows: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'].map((c, i) => [c, String(i + 1), i < 26 ? String(26 - i) : '–']) } },
 ];
 

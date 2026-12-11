@@ -132,11 +132,11 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [x] v2 Pigpen
 - [x] v2 Templar cipher, Moon type, dancing men, finger alphabet (ASL), Maya numerals – tap the symbols to decode, type text to see it in symbols; all drawn for this project (F-009)
 - [x] v2 Search by appearance across all symbol alphabets, and a cheat sheet with every alphabet (F-009)
-- [ ] v2 Hexahue (GT)
-- [ ] v2 Segment display (GT)
-- [ ] v2 Resistor colour code (GT)
-- [ ] v2 Colour conversion: hex, RGB, names (GT)
-- [ ] v2 Keyboard layouts, e.g. Dvorak shift (GT)
+- [x] v2 Hexahue (GT) (F-030)
+- [x] v2 Segment display (GT): tap segments or characters, text in segments (F-030)
+- [x] v2 Resistor colour code (GT): 3–6 bands both ways (F-030)
+- [x] v2 Colour conversion: hex, RGB, HSL, 148 CSS names, nearest name (GT); no Swedish names (F-030)
+- [x] v2 Keyboard layouts, e.g. Dvorak shift (GT): QWERTY, Dvorak, Colemak, Swedish, and one-key shifts (F-030)
 - [x] v2 Runes (Elder Futhark)
 - [ ] v2–v3 Code table library (GT has 67), grown over time
 - [ ] v3 Brainfuck and Ook! (GT)
@@ -169,7 +169,7 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 
 ### 6.7 Cheat sheets
 - [x] v1 Morse, NATO, Roman numerals, phone keypad
-- [ ] v2 Periodic table, Braille, semaphore
+- [x] v2 Periodic table (cheat sheet and element numbers ↔ symbols tool, F-030), Braille, semaphore (symbol alphabets)
 
 ### 6.8 Other
 - [x] v2 Chains: send a result straight into the next tool (e.g. Morse → numbers → letters)

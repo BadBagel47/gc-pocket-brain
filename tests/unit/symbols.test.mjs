@@ -9,21 +9,21 @@ import { findTool, TOOLS, SHEETS } from '../../js/tools/registry.js';
 import { SV } from '../../js/i18n/sv.js';
 
 const LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const KINDS = new Set(['s', 'o', 'd', 'g', 'f', 'l', 'b', 'h', 'k', 'e', 'm', 'G']);
+const KINDS = new Set(['s', 'o', 'd', 'g', 'f', 'l', 'b', 'h', 'k', 'e', 'm', 'G', 'u']);
 
 function checkSteps(steps, where) {
   assert.ok(Array.isArray(steps) && steps.length, `${where}: has a shape`);
   for (const step of steps) {
     assert.ok(KINDS.has(step[0]), `${where}: known drawing step ${step[0]}`);
     if (step[0] === 'G') checkSteps(step[2], where);
-    if (step[0] === 'k') assert.ok(FLAG_COLOURS[step[2]], `${where}: known flag colour ${step[2]}`);
+    if (step[0] === 'k') assert.ok(FLAG_COLOURS[step[2]] || /^#[0-9A-F]{6}$/i.test(step[2]), `${where}: known colour ${step[2]}`);
     if (typeof step[1] === 'string' && step[0] !== 'G') assert.match(step[1], /^M[\d\s.,MLHVZQCAhvlaz-]+$/i, `${where}: a path`);
   }
 }
 
 test('about ten alphabets, each letter with a shape and appearance tags, no duplicates', () => {
-  assert.equal(ALPHABETS.length, 10);
-  assert.deepEqual(ALPHABETS.map((a) => a.id), ['pigpen', 'templar', 'braille', 'moon', 'semaphore', 'signalflags', 'runes', 'dancingmen', 'fingeralphabet', 'maya']);
+  assert.equal(ALPHABETS.length, 12);
+  assert.deepEqual(ALPHABETS.map((a) => a.id), ['pigpen', 'templar', 'braille', 'moon', 'semaphore', 'signalflags', 'runes', 'dancingmen', 'fingeralphabet', 'maya', 'hexahue', 'sevensegment']);
   const tagIds = new Set(TAGS.map((t) => t.id));
   for (const a of ALPHABETS) {
     assert.ok(a.name && a.box.length === 2 && a.stroke > 0, `${a.id}: name, viewBox and stroke`);
@@ -110,7 +110,8 @@ test('search by appearance finds a known symbol across alphabets', () => {
   assert.deepEqual(findSymbols([]), []);
   assert.deepEqual(findSymbols(['hand', 'flag']), []);
   // The tags tell symbols apart well: no more than a handful share all their tags.
-  for (const a of ALPHABETS) for (const s of a.symbols) assert.ok(findSymbols(s.tags).length <= 7, `${a.id} ${s.ch}: ${findSymbols(s.tags).length} share its tags`);
+  // Hexahue and the seven-segment display are found by their keypad, not by traits: their symbols look alike in the search.
+  for (const a of ALPHABETS.filter((x) => !['hexahue', 'sevensegment'].includes(x.id))) for (const s of a.symbols) assert.ok(findSymbols(s.tags).length <= 7, `${a.id} ${s.ch}: ${findSymbols(s.tags).length} share its tags`);
 });
 
 test('tools: one per alphabet with text results for Copy and chains, a search tool and a cheat sheet', () => {
@@ -139,7 +140,7 @@ test('every text of the symbol screens has a Swedish version', () => {
   for (const t of TAGS) need(t.label);
   for (const t of TOOLS.filter((x) => x.group === 'symbols' && x.id !== 'morse' && x.id !== 'nato')) {
     need(t.title); need(t.desc);
-    for (const i of t.inputs) { need(i.label); need(i.placeholder); }
+    for (const i of t.inputs) { need(i.label); if (i.placeholder) need(i.placeholder); }
   }
   need(SHEETS.find((s) => s.symbolSheet).title);
   assert.deepEqual(missing, []);

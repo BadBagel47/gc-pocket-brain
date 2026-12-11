@@ -4,7 +4,8 @@ import { GROUPS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.
 import { getSettings } from '../settings.js';
 import { h, icon, ICONS, copyText, field, raw, openSheet } from './dom.js';
 import { t } from '../i18n.js';
-import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet } from './symbols.js';
+import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet, renderSegmentPicker } from './symbols.js';
+import { renderVisual, renderPad } from './visuals.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
 export function toolHref(id, params = {}) {
@@ -167,7 +168,10 @@ export function showTool(id, params) {
   form.oninput = () => { clearTimeout(timer); timer = setTimeout(update, 150); };
   form.onchange = update;
   // Symbol alphabets (F-009): a keypad of symbols that writes into the text field.
-  if (tool.symbols) form.append(renderKeypad(tool.symbols, controls.text, () => { clearTimeout(timer); update(); }));
+  const refresh = () => { clearTimeout(timer); update(); };
+  if (tool.pad === 'segments') form.append(renderSegmentPicker(controls.text, refresh));
+  else if (tool.pad) form.append(renderPad(tool.pad, controls.text, refresh));
+  if (tool.symbols) form.append(renderKeypad(tool.symbols, controls.text, refresh));
   update();
   return true;
 }
@@ -179,6 +183,7 @@ function renderOutput(result, chain = null) {
     return box;
   }
   let copyValue = '';
+  if (result.visual) box.append(renderVisual(result.visual));
   if (result.text !== undefined) {
     box.append(h('p', { class: 'output__text' }, raw(result.text)));
     copyValue = result.text;
