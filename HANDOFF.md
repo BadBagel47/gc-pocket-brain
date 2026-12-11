@@ -59,6 +59,7 @@ Project language: English (product text and README)
 - 2026-12-11: Interface review (D-004, Q14): proposals as a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
 - 2026-12-11: About heading (F-031, Q11): "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." / "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast."
 - 2026-12-11: Own address (F-034, Q13): no extra steps to move the phone's data to pocketbrain.trythis.one; losing it in the move is fine.
+- 2026-12-11: Interface review page (D-004, Q15): published with the app at https://pocketbrain.trythis.one/docs/design/review/ (made-up caches only), since a private page could not be made from this session.
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
@@ -83,6 +84,7 @@ Project language: English (product text and README)
 - 2026-11-28: F-001 was reviewed by a separate agent (Fable); its findings were fixed in the same run (offline cache could be overwritten by other pages, update flow, focus ring contrast, touch targets, iOS install hint, and more).
 
 ## One-time actions
+- Done (2026-12-11): own address pocketbrain.trythis.one; Enforce HTTPS ticked by the owner.
 - Done (2026-12-07): GitHub Pages turned on (branch `main`, root). The site loads at https://badbagel47.github.io/gc-pocket-brain/.
 
 ## Pending adaptation

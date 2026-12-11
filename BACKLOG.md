@@ -10,7 +10,7 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
 - **A** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
-  - 2026-12-11: review written (25 proposals UI-01–UI-25: 6 high, 9 medium, 10 polish), kept on branch `claude/d004-review-1797020117` in `docs/design/review/` (not on main). It could not be published as a private page here: this session may not attach files. Waits for the owner: how to publish it.
+  - 2026-12-11: review written (25 proposals UI-01–UI-25: 6 high, 9 medium, 10 polish), in `docs/design/review/` (could not be a private page: this session may not attach files). Published 2026-12-11 with the app (Q15): https://pocketbrain.trythis.one/docs/design/review/ – waits for the owner's choice of proposals.
 
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
