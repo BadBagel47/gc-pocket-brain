@@ -12,11 +12,11 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
   - F-031 – Rewrite the About heading so the app does not sound like a cheating tool: it is mainly for decoding yourself and getting help when stuck
   - F-032 – Show Ask Claude only when a key is saved, say so in Settings, and shorten the Ask Claude text there
   - F-033 – A visible link to Pocket Queries on geocaching.com next to Import on the Imported caches page (today it is only inside "How do I get a file?")
-  - Question: new About heading? Recommendation: "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." (Swedish: "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast.")
+  - Decided 2026-12-11 (Q11): the About heading becomes "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." (Swedish: "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast.")
   - Decided 2026-12-11 (Q12): Ask Claude is hidden everywhere (Solve tab and cache pages) until a key is saved.
-- **B** – strong model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS) and an answer
-  - F-034 – Own address pocketbrain.trythis.one: CNAME file, links in README/HANDOFF, and a way to bring the data on the phone along
-  - Question: how does the data on the phone move? It belongs to the old address and does not follow by itself. Recommendation: before the switch, a release where the backup file can also hold the imported caches; you save it on the old address and open it on the new one (the Claude key is typed in again, as it is never in backups).
+- **B** – standard model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS)
+  - F-034 – Own address pocketbrain.trythis.one: CNAME file and links in README/HANDOFF
+  - Decided 2026-12-11 (Q13): no extra steps to move the data; losing what is saved on the phone in the move is fine.
 - **C** – strong model, high level – Interface review to lift it to top tier
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
