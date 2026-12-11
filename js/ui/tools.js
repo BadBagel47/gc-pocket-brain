@@ -5,6 +5,7 @@ import { getSettings } from '../settings.js';
 import { h, icon, ICONS, copyText, field, raw, openSheet } from './dom.js';
 import { t } from '../i18n.js';
 import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet } from './symbols.js';
+import { renderSubSolver } from './subsolve.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
 export function toolHref(id, params = {}) {
@@ -123,6 +124,13 @@ export function showTool(id, params) {
       hrefFor: (alphabetId, letter) => toolHref(alphabetId, { text: letter, [FROM]: here() }),
       onState: (next) => { tags = next; history.replaceState(history.state, '', here()); },
     });
+    return true;
+  }
+  if (tool.custom === 'subsolve') {
+    // The substitution solver (F-016) runs in slices and draws its own page.
+    form.oninput = null;
+    form.onchange = null;
+    renderSubSolver(form, output, { params, toast: toastFn, route: () => location.hash.startsWith(toolHref(tool.id)) });
     return true;
   }
   const controls = {};

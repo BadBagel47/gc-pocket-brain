@@ -7,7 +7,7 @@ navigation works, settings are kept, and the app still loads offline.
 Run:  python3 tests/smoke_test.py   (needs: pip install playwright, and Chrome or `playwright install chromium`)
 Screenshots are written to tests/output/ (ignored by git).
 """
-import functools, http.server, io, json, os, re, shutil, socketserver, sys, tempfile, threading, zipfile
+import functools, http.server, io, json, os, re, shutil, socketserver, sys, tempfile, threading, urllib.parse, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -194,6 +194,41 @@ def run():
         check(first.locator(".result__output").inner_text() == "NORTH FIFTY NINE", "the answer shows after a tap")
         page.screenshot(path=str(OUT / "phone-solve-result.png"))
 
+        # Keyless solvers (F-016): the Solve tab finds a Vigenère key, and the
+        # substitution solver runs in slices while the page stays usable.
+        plain = ("Behind the old school there is a narrow lane that leads down to the river. Walk along the water until "
+                 "you reach a wooden pier with a green railing. Count the posts on the left side and multiply the number by four. "
+                 "The box is hidden under a flat stone near the third willow tree.")
+        key = [ord(c) - 65 for c in "GEOCACHE"]
+        vig, n = "", 0
+        for ch in plain:
+            if ch.isalpha():
+                base = 65 if ch.isupper() else 97
+                vig += chr((ord(ch) - base + key[n % len(key)]) % 26 + base)
+                n += 1
+            else:
+                vig += ch
+        page.fill("#clue", vig)
+        page.click("#solve-btn")
+        first = page.locator(".result").first
+        check(first.locator(".result__name").inner_text() == "Vigenère without a key", "the Solve tab finds a Vigenère text without its key")
+        check(first.locator(".spoiler").is_visible(), "the keyless answer is behind the spoiler guard too")
+        first.locator(".spoiler").click()
+        check(first.locator(".result__output").inner_text() == plain, "the Vigenère answer is right")
+        lower = "abcdefghijklmnopqrstuvwxyz"
+        mixed = "qwertyuiopasdfghjklzxcvbnm"
+        cipher = plain.translate(str.maketrans(lower + lower.upper(), mixed + mixed.upper()))
+        page.goto(url + "#/tools/subsolve?alphabet=en&text=" + urllib.parse.quote(cipher))
+        page.wait_for_selector("#view-tool", state="visible")
+        check(page.get_by_role("button", name="Stop").is_visible(), "the substitution solver starts on a sent text")
+        page.get_by_label("Fixed letters").fill("Z=T")
+        check(page.get_by_label("Fixed letters").input_value() == "Z=T", "the page takes typing while the solver runs")
+        found = wait_until(lambda: page.locator("#tool-output .output__text").inner_text() == plain, seconds=10)
+        check(found, "the substitution solver finds the plain text")
+        page.get_by_role("button", name="Stop").click()
+        check(page.get_by_role("button", name="Continue").is_enabled(), "the solver stops and can continue")
+        page.screenshot(path=str(OUT / "phone-tool-subsolve.png"), full_page=True)
+
         # Tools: search, a tool page, a group and a cheat sheet
         page.click('.navlink[data-route="tools"]')
         page.fill("#tool-search", "morse")
@@ -222,7 +257,7 @@ def run():
         page.goto(url + "#/tools")
         page.fill("#tool-search", "")
         page.locator('[data-group="text"]').click()
-        check(page.locator("#tools-list a", has_text="Vigenère").is_visible(), "a group lists its tools")
+        check(page.locator('#tools-list a[href="#/tools/vigenere"]').is_visible(), "a group lists its tools")
         page.locator("#cheat-row a", has_text="NATO").click()
         page.wait_for_selector("#view-tool table", state="visible")
         check("Bravo" in page.locator("#tool-output").inner_text(), "cheat sheet shows a table")
