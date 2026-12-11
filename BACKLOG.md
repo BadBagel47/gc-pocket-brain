@@ -7,10 +7,10 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: a usable first version on the phone as soon as possible.
 
-- **A** – strong model, medium level – Logging finds without the API
+- **A** – strong model, medium level – Logging finds without the API (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - F-019 – Field notes export: a drafts file with Found it, Didn't find it, Write note and Needs maintenance, for upload under Drafts on geocaching.com
   - Decided 2026-12-11 (Q3): a log type choice next to the field note (Found it / Didn't find it / Write note); Needs maintenance is a separate tick that adds its own line.
-- **B** – strong model, high level – Symbol alphabets
+- **B** – strong model, high level – Symbol alphabets (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - F-009 – Symbol alphabets with search by appearance (PROJECT.md 6.3 v2)
   - Decided 2026-12-11 (Q2): about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
 - **C** – strong model, medium level – Travel there with Vilse – waits for vilse (a link that opens Vilse with a destination)
@@ -25,11 +25,11 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | ID | Title | Priority | Version |
 |---|---|---|---|
 | F-029 | Travel there with Vilse (requested 2026-12-11; off by default, turned on in Settings): a button that opens the owner's public transport app Vilse (BadBagel47/vilse, https://badbagel47.github.io/vilse/) with the cache's or event's coordinates and name as destination, planning from where you are; for events, arriving by the start time. Waits for vilse: it has no link that sets a destination yet (only shared trips, `#dela=`; coordinates can be pasted in its search). Needed in vilse: e.g. `#till=lat,lon&namn=…&framme=YYYY-MM-DDTHH:MM`. Vilse sends the destination via its Worker to ResRobot (Trafiklab) to find trips | Medium | v2 |
-| F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
+| F-009 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
-| F-019 | Field notes export: build a drafts file for upload under Drafts on geocaching.com (logging without the API). Log types (decided 2026-12-08): Found it, Didn't find it, Write note and Needs maintenance, with the field note as log text. Not every cache again on each export (decided 2026-12-08: it would give many duplicate drafts). Each export holds new caches and caches changed since the last export; the changed ones are listed so their old draft can be deleted on geocaching.com (decided 2026-12-08). Open question: how a cache is marked for Write note / Needs maintenance (recommendation: a log type choice next to the field note, and Needs maintenance as a separate tick that adds its own line) | Medium | v2 |
+| F-019 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Field notes export: build a drafts file for upload under Drafts on geocaching.com (logging without the API). Log types (decided 2026-12-08): Found it, Didn't find it, Write note and Needs maintenance, with the field note as log text. Not every cache again on each export (decided 2026-12-08: it would give many duplicate drafts). Each export holds new caches and caches changed since the last export; the changed ones are listed so their old draft can be deleted on geocaching.com (decided 2026-12-08). Open question: how a cache is marked for Write note / Needs maintenance (recommendation: a log type choice next to the field note, and Needs maintenance as a separate tick that adds its own line) | Medium | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
