@@ -10,6 +10,7 @@ export const DEFAULTS = Object.freeze({
   theme: 'auto',             // 'auto' | 'light' | 'dark'
   claudeModel: 'claude-sonnet-5-5', // Ask Claude model (see js/lib/claude.js)
   uiLang: 'auto',            // app language: 'auto' (the phone's) | 'en' | 'sv'
+  vilse: false,              // F-029: show "Travel there with Vilse" (the owner's local transit app)
 });
 
 const CLAUDE_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'];
@@ -38,6 +39,7 @@ function sanitize(value) {
     if (['auto', 'light', 'dark'].includes(value.theme)) out.theme = value.theme;
     if (CLAUDE_MODELS.includes(value.claudeModel)) out.claudeModel = value.claudeModel;
     if (['auto', 'en', 'sv'].includes(value.uiLang)) out.uiLang = value.uiLang;
+    if (typeof value.vilse === 'boolean') out.vilse = value.vilse;
   }
   return out;
 }

@@ -2,6 +2,7 @@
 // Text given to h() as a plain string is the app's own English text and is
 // translated (F-026); wrap user data and results in raw() so it is shown as it is.
 
+import { getSettings } from '../settings.js';
 import { t } from '../i18n.js';
 
 const RAW = Symbol('raw');
@@ -17,6 +18,13 @@ export function raw(text) {
  * Attributes starting with "on" become event listeners; boolean true sets an empty attribute;
  * false / null / undefined are skipped.
  */
+/** "Travel there with Vilse" (F-029) when it is turned on in Settings, else null. */
+export function vilseLink(url, small = true) {
+  if (!url || !getSettings().vilse) return null;
+  return h('a', { class: `button${small ? ' button--small' : ''}`, href: url, target: '_blank', rel: 'noopener' },
+    icon(['M6 17V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v10M6 13h12M8 20l1-3M16 20l-1-3', 'M9 9h6'], { size: 16 }), 'Travel there with Vilse');
+}
+
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {

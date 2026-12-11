@@ -23,6 +23,7 @@ const APP_FILES = [
   './js/lib/claude.js',
   './js/lib/gpx.js',
   './js/lib/fieldnotes.js',
+  './js/lib/vilse.js',
   './js/lib/route.js',
   './js/lib/unzip.js',
   './js/lib/xml.js',

@@ -5,7 +5,8 @@
 import { listImported } from '../lib/store.js';
 import { isEventType } from '../lib/gpx.js';
 import { inverse, formatDistance } from '../lib/coords.js';
-import { h, raw } from './dom.js';
+import { h, raw, vilseLink } from './dom.js';
+import { vilseUrl, eventArrival } from '../lib/vilse.js';
 import { t, tn, locale } from '../i18n.js';
 
 let toast = () => {};
@@ -60,7 +61,7 @@ export async function renderEvents() {
     const when = start.toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
     const place = [c.state, c.country].filter(Boolean).join(', ');
     const dist = position && c.lat != null ? formatDistance(inverse(position, { lat: c.lat, lon: c.lon }).distance) : '';
-    return h('a', { class: `cache-card event-card${showPast ? ' event-card--past' : ''}`, href: `#/gc/${encodeURIComponent(c.code)}` },
+    const card = h('a', { class: `cache-card event-card${showPast ? ' event-card--past' : ''}`, href: `#/gc/${encodeURIComponent(c.code)}` },
       h('div', { class: 'cache-card__top' },
         h('span', { class: 'event-card__when' }, raw(when)),
         h('span', { class: 'cache-card__code' }, raw(`${c.code} · ${t(c.type === 'Event' ? 'Event' : c.type)}`))),
@@ -69,5 +70,8 @@ export async function renderEvents() {
         place ? h('span', {}, raw(place)) : null,
         dist ? h('span', {}, raw(dist)) : null,
         c.archived ? h('span', { class: 'warning' }, 'Archived') : !c.available ? h('span', { class: 'warning' }, 'Disabled') : null));
+    // F-029: a link can not sit inside the card's link, so it goes just below it.
+    const vilse = !showPast && c.lat != null ? vilseLink(vilseUrl({ lat: c.lat, lon: c.lon }, c.name, eventArrival(c.placed))) : null;
+    return vilse ? h('div', { class: 'event-item' }, card, h('div', { class: 'event-item__actions' }, vilse)) : card;
   }));
 }

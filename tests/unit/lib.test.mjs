@@ -134,3 +134,15 @@ test('review fixes: number words, primes, NATO, parsing', () => {
   const st = solve('Det står ett träd bakom kyrkan', { languages: ['en', 'sv'] }).results;
   assert.ok(!st.length || st[0].id !== 'numberwords');
 });
+
+test('Vilse links (F-029)', async () => {
+  const { vilseUrl, eventArrival } = await import('../../js/lib/vilse.js');
+  assert.equal(vilseUrl({ lat: 59.8581, lon: 17.6443 }, 'Kyrkan & bron', '2026-12-14T10:00'),
+    'https://badbagel47.github.io/vilse/#till=59.858100,17.644300&namn=Kyrkan%20%26%20bron&framme=2026-12-14T10:00');
+  assert.equal(vilseUrl({ lat: 59.8581, lon: 17.6443 }), 'https://badbagel47.github.io/vilse/#till=59.858100,17.644300');
+  assert.equal(vilseUrl({ lat: 95, lon: 17 }), '');
+  assert.equal(vilseUrl({ lat: 59, lon: 17 }, 'x'.repeat(100)).length, 'https://badbagel47.github.io/vilse/#till=59.000000,17.000000&namn='.length + 80);
+  assert.equal(eventArrival('2026-12-14T18:30:00'), '2026-12-14T18:30');
+  assert.equal(eventArrival('2026-12-14T00:00:00'), '');
+  assert.equal(eventArrival('2026-12-14'), '');
+});

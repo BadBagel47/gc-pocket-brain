@@ -183,6 +183,7 @@ function applyTheme(theme) {
 
 function renderSettings(settings) {
   $('#set-spoiler').checked = settings.spoilerGuard;
+  $('#set-vilse').checked = settings.vilse;
   $('#set-lang-en').checked = settings.languages.includes('en');
   $('#set-lang-sv').checked = settings.languages.includes('sv');
   $('#set-theme').value = settings.theme;
@@ -209,6 +210,8 @@ function initSettings() {
   spoiler.addEventListener('change', () => {
     renderSettings(updateSettings({ spoilerGuard: spoiler.checked }));
   });
+  const vilse = $('#set-vilse');
+  vilse.addEventListener('change', () => renderSettings(updateSettings({ vilse: vilse.checked })));
 
   const onLangChange = (event) => {
     const langs = [langEn, langSv].filter((box) => box.checked).map((box) => box.value);

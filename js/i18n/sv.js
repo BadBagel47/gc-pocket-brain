@@ -1081,4 +1081,6 @@ export const SV = Object.freeze({
   "Thumb tip between fingers": "Tumtoppen mellan fingrarna",
   "Fingertips bent down": "Fingertopparna böjda nedåt",
   "This cache was in an earlier field notes file: delete its draft on geocaching.com if you no longer want to log it.": "Den här cachen fanns med i en tidigare fältanteckningsfil: ta bort dess utkast på geocaching.com om du inte längre vill logga den.",
+  "Travel there with Vilse": "Res dit med Vilse",
+  "Shows a button on caches, events and the navigation page that opens the trip in Vilse, a public transport app for local trips. Vilse gets the destination and finds trips from where you are.": "Visar en knapp på cacher, evenemang och navigeringssidan som öppnar resan i Vilse, en kollektivtrafikapp för lokala resor. Vilse får målet och söker resor från där du är.",
 });

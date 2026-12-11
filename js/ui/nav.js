@@ -9,7 +9,8 @@
 
 import { GeoKit, mountGeoKitUI, accuracyCone, continuousAngle, getTexts, fill } from '../../vendor/geo-kit/index.js';
 import { parseCoordinate, inverse, formatDMM, formatDistance } from '../lib/coords.js';
-import { h, icon, ICONS, copyText, raw } from './dom.js';
+import { h, icon, ICONS, copyText, raw, vilseLink } from './dom.js';
+import { vilseUrl } from '../lib/vilse.js';
 import { t, getLang } from '../i18n.js';
 
 let toast = () => {};
@@ -68,7 +69,8 @@ export function showNav(params) {
   document.getElementById('nav-target').replaceChildren(
     h('span', { class: 'mono' }, raw(coordText)),
     h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
-    h('a', { class: 'button button--small', href: `#/map?p=${target.lat.toFixed(6)},${target.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'));
+    h('a', { class: 'button button--small', href: `#/map?p=${target.lat.toFixed(6)},${target.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
+    vilseLink(vilseUrl(target, target.name)));
   if (!active) startKit(); // a new destination while open keeps GPS and compass running
   active = true;
   render();

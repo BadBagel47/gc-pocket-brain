@@ -6,7 +6,8 @@ import { listImported, getImported, saveImported, setImportedMark, clearImported
 import { formatDMM, inverse, formatDistance, parseCoordinate } from '../lib/coords.js';
 import { orderedWaypoints, moveWaypoint } from '../lib/route.js';
 import { getSettings } from '../settings.js';
-import { h, icon, ICONS, copyText, openSheet, raw } from './dom.js';
+import { h, icon, ICONS, copyText, openSheet, raw, vilseLink } from './dom.js';
+import { vilseUrl, eventArrival } from '../lib/vilse.js';
 import { t as tr, tn, locale } from '../i18n.js';
 import { renderListing, plainText } from './listing.js';
 import { solveText } from './solve.js';
@@ -446,7 +447,8 @@ function renderPage(cache, folder) {
       coord ? h('div', { class: 'button-row' },
         h('a', { class: 'button button--small button--primary', href: navHref(coord, cache.name, back) }, icon(ICONS.arrow, { size: 16 }), 'Navigate'),
         h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
-        h('a', { class: 'button button--small', href: `#/map?gc=${encodeURIComponent(cache.code)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map')) : null,
+        h('a', { class: 'button button--small', href: `#/map?gc=${encodeURIComponent(cache.code)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
+        vilseLink(vilseUrl(coord, cache.name, isEventType(cache.type) ? eventArrival(cache.placed) : ''))) : null,
       h('label', { class: 'check check--top', for: 'gc-corrected' }, corrected,
         h('span', {}, 'These are my corrected coordinates',
           h('span', { class: 'muted small block' }, 'Corrected coordinates set on geocaching.com replace the listed ones in the file.'))),
