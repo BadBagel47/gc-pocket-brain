@@ -344,6 +344,7 @@ main:focus { outline: none; }
 .setting__text { min-width: 0; }
 .setting__label { font-weight: 600; font-size: 15px; padding: 0; }
 .setting--stack .muted { margin-top: 2px; }
+.setting--stack .setting__control { display: block; width: 100%; margin-top: 10px; }
 .check-row { display: flex; gap: 20px; margin-top: 8px; flex-wrap: wrap; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--touch); font-size: 15px; }
 .check input { width: 20px; height: 20px; accent-color: var(--green); }

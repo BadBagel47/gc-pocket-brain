@@ -5,7 +5,7 @@ import { readImport, findOwnFinderIds, isEventType } from '../lib/gpx.js';
 import { listImported, getImported, saveImported, setImportedMark, clearImported, listCaches, saveCache, newCache } from '../lib/store.js';
 import { formatDMM, inverse, formatDistance, parseCoordinate } from '../lib/coords.js';
 import { orderedWaypoints, moveWaypoint } from '../lib/route.js';
-import { getSettings } from '../settings.js';
+import { getSettings, getClaudeKey } from '../settings.js';
 import { h, icon, ICONS, copyText, openSheet, raw, vilseLink } from './dom.js';
 import { vilseUrl, eventArrival } from '../lib/vilse.js';
 import { t as tr, tn, locale } from '../i18n.js';
@@ -472,7 +472,7 @@ function renderPage(cache, folder) {
     h('div', { class: 'button-row gc-actions' },
       h('button', { type: 'button', class: 'button button--primary', onclick: () => openFolder(cache, folder, fullText) },
         folder ? 'Open my folder' : 'Solve in a folder'),
-      askClaude ? h('button', { type: 'button', class: 'button', onclick: () => askClaude({ text: fullText(), cache: { code: cache.code, name: cache.name } }) }, 'Ask Claude') : null,
+      askClaude && getClaudeKey() ? h('button', { type: 'button', class: 'button', onclick: () => askClaude({ text: fullText(), cache: { code: cache.code, name: cache.name } }) }, 'Ask Claude') : null,
       h('a', { class: 'button', href: `https://coord.info/${encodeURIComponent(cache.code)}`, target: '_blank', rel: 'noopener' }, icon(ICONS.link, { size: 18 }), 'geocaching.com')),
 
     d.hint ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-hint' }, h('h2', { id: 'h-gc-hint' }, 'Hint'), hintBox) : null,

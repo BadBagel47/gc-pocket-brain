@@ -7,17 +7,10 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: the owner's feedback from the phone (2026-12-11).
 
-- **A** – standard model, medium level – Settings and About text (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - B-004 – The Model setting's text is squeezed into a narrow column next to the wide model list: put the list under the text
-  - F-031 – Rewrite the About heading so the app does not sound like a cheating tool: it is mainly for decoding yourself and getting help when stuck
-  - F-032 – Show Ask Claude only when a key is saved, say so in Settings, and shorten the Ask Claude text there
-  - F-033 – A visible link to Pocket Queries on geocaching.com next to Import on the Imported caches page (today it is only inside "How do I get a file?")
-  - Decided 2026-12-11 (Q11): the About heading becomes "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." (Swedish: "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast.")
-  - Decided 2026-12-11 (Q12): Ask Claude is hidden everywhere (Solve tab and cache pages) until a key is saved.
-- **B** – standard model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS)
+- **A** – standard model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS)
   - F-034 – Own address pocketbrain.trythis.one: CNAME file and links in README/HANDOFF
   - Decided 2026-12-11 (Q13): no extra steps to move the data; losing what is saved on the phone in the move is fine.
-- **C** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
+- **B** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
 
@@ -27,10 +20,6 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| B-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Settings: the Model setting's description is squeezed into a narrow column beside the wide model list (owner's screenshot 2026-12-11) | Medium | v2 |
-| F-031 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). About: rewrite the heading so it does not sound like a cheating tool – the app is mainly for decoding yourself and getting help when stuck (owner 2026-12-11) | Medium | v2 |
-| F-032 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Ask Claude only shows when a key is saved; Settings says so; the Ask Claude text in Settings is shortened (owner 2026-12-11) | Medium | v2 |
-| F-033 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Imported caches: a visible link to Pocket Queries on geocaching.com where the import is explained (owner 2026-12-11; today only inside "How do I get a file?") | Medium | v2 |
 | F-034 | Own address pocketbrain.trythis.one (owner 2026-12-11): INFRA asked for DNS (CNAME → badbagel47.github.io) and domain verification; then a CNAME file, Pages custom domain with HTTPS, updated links, and moving the phone's data (it is tied to the old address) | Medium | v2 |
 | D-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
@@ -41,6 +30,10 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| B-004 | The Model setting puts its list under the text (v0.9.1) | 2026-12-11 |
+| F-031 | New About heading: "Pocket Brain helps you crack multis and mysteries yourself…" (v0.9.1, Q11) | 2026-12-11 |
+| F-032 | Ask Claude shows only when a key is saved, on the Solve tab and cache pages; Settings says so in a shorter text (v0.9.1, Q12) | 2026-12-11 |
+| F-033 | A visible "Pocket Queries on geocaching.com" link next to Import on Imported caches (v0.9.1) | 2026-12-11 |
 | F-015 | Image and audio tools (v0.9.0): picture information (EXIF, GPS, XMP, appended data), colour layers and bit planes, QR and barcode reader (file and camera; jsQR 1.4.0, Apache-2.0, vendored), spectrogram, DTMF tones (file, microphone, keypad) and Morse from audio (file, microphone); camera and microphone only after a tap (Q9) | 2026-12-11 |
 | F-017 | Extras (v0.9.0): QR code generator (own encoder, versions 1–40), log sheet generator (four layouts, print and SVG), Dutch grid (RD) in Convert coordinates, Sudoku solver; no what3words (Q10) | 2026-12-11 |
 | F-029 | Travel there with Vilse (v0.8.0): turned on in Settings; a button on the cache page, upcoming event cards and the navigation page opens Vilse (vilse F-075) with the destination, name and, for events, the start time as arrival | 2026-12-11 |

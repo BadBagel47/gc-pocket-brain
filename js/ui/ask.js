@@ -56,6 +56,8 @@ function renderKeyState() {
     : t('No key saved. Ask Claude is off.');
   document.getElementById('claude-remove').hidden = !key;
   document.getElementById('set-claude-key').placeholder = key ? t('Paste a new key to replace it') : 'sk-ant-…';
+  // Ask Claude only shows once a key is saved (decision Q12); cache pages check on each visit.
+  document.getElementById('solve-ask').hidden = !key;
 }
 
 // ---------- The sheet ----------

@@ -105,7 +105,7 @@
                 <p class="muted small">Answers stay hidden until you tap them.</p>
               </div>
             </div>
-            <p class="ask-row"><button type="button" class="button button--small" id="solve-ask">Stuck? Ask Claude</button></p>
+            <p class="ask-row"><button type="button" class="button button--small" id="solve-ask" hidden>Stuck? Ask Claude</button></p>
           </div>
         </div>
       </section>
@@ -259,6 +259,9 @@
               Import GPX or zip
             </label>
             <input type="file" id="gpx-input" class="visually-hidden" multiple accept=".gpx,.zip,application/gpx+xml,application/zip,application/x-zip-compressed,application/octet-stream,text/xml,application/xml">
+            <a class="button button--small" href="https://www.geocaching.com/pocket/" target="_blank" rel="noopener">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>
+              Pocket Queries on geocaching.com</a>
             <p class="muted small" id="imp-summary" role="status"></p>
           </div>
           <details class="howto">
@@ -448,23 +451,21 @@
         <div class="card settings">
           <div class="setting setting--stack">
             <label class="setting__label" for="set-claude-key">Your Claude API key</label>
-            <p class="muted small">Optional. Lets you ask Claude for hints on puzzles the built-in solver cannot crack. You pay Anthropic directly for each question. Make a key on <a class="textlink" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> – a separate key with a low spending limit is safest.</p>
+            <p class="muted small">Optional. With a key saved, an Ask Claude button shows on the Solve tab and on cache pages, for hints when you are stuck. You pay Anthropic per question. Make a key on <a class="textlink" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>, preferably one with a low spending limit.</p>
             <input type="password" id="set-claude-key" class="input input--mono" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…">
             <p class="small key-state"><span id="claude-key-state"></span> <button type="button" class="link-button" id="claude-remove" hidden>Remove key</button></p>
-            <p class="muted small">Saved on this device only, never in backups. Nothing is sent until you tap Send in the Ask Claude sheet.</p>
+            <p class="muted small">Saved only on this device, never in backups. Nothing is sent until you tap Send.</p>
           </div>
-          <div class="setting">
-            <div class="setting__text">
-              <label class="setting__label" for="set-claude-model">Model</label>
-              <p class="muted small">Stronger models solve more but cost more per question.</p>
-            </div>
-            <select id="set-claude-model" class="select"></select>
+          <div class="setting setting--stack">
+            <label class="setting__label" for="set-claude-model">Model</label>
+            <p class="muted small">Stronger models solve more but cost more per question.</p>
+            <select id="set-claude-model" class="select setting__control"></select>
           </div>
         </div>
 
         <h2 class="section-title">About</h2>
         <div class="card about">
-          <p>Pocket Brain is a toolbox for solving geocaching multis and mysteries.</p>
+          <p>Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck.</p>
           <p class="muted small">Everything runs on your device. Nothing you type is sent anywhere, except text you choose to send with Ask Claude.</p>
           <p class="muted small">Imported geocaching.com files stay on this device. Geocaching is a registered trademark of Groundspeak, Inc.; Pocket Brain is not made by or connected to Geocaching HQ.</p>
           <p class="muted small">Fonts under the SIL Open Font License: <a class="textlink" href="fonts/LICENSE-Bitter.txt" target="_blank" rel="noopener">Bitter</a>, <a class="textlink" href="fonts/LICENSE-Inter.txt" target="_blank" rel="noopener">Inter</a> and <a class="textlink" href="fonts/LICENSE-IBM-Plex-Mono.txt" target="_blank" rel="noopener">IBM Plex Mono</a>.</p>

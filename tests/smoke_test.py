@@ -580,15 +580,18 @@ def run():
         page.wait_for_timeout(300)
         check("LOC file" in page.locator("#toast-text").inner_text(), "a LOC file gets a clear message")
 
-        # Ask Claude (F-021): no key, then a key and one request (answer is made up, no network)
-        page.get_by_role("button", name="Ask Claude").click()
-        sheet = page.locator("dialog.sheet[open]")
-        check("Go to Settings" in sheet.inner_text(), "without a key, Ask Claude explains how to add one")
-        sheet.get_by_role("button", name="Go to Settings").click()
+        # Ask Claude (F-021, F-032): hidden without a key, then a key and one request (answer is made up, no network)
+        check(page.get_by_role("button", name="Ask Claude").count() == 0, "without a key, the cache page has no Ask Claude button")
+        page.goto(url + "#/solve")
+        page.wait_for_selector("#view-solve", state="visible")
+        check(not page.locator("#solve-ask").is_visible(), "without a key, the Solve tab has no Ask Claude button")
+        page.goto(url + "#/more")
         page.wait_for_selector("#view-more", state="visible")
         page.fill("#set-claude-key", "sk-ant-test-0123456789abcdef")
         page.keyboard.press("Enter")
         check("ends in …cdef" in page.locator("#claude-key-state").inner_text(), "the key is saved on the device")
+        page.goto(url + "#/solve")
+        check(page.locator("#solve-ask").is_visible(), "with a key, the Solve tab shows Ask Claude")
         sent = {}
         def answer_claude(route):
             if route.request.method == "OPTIONS":
