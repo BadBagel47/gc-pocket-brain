@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Gränssnittsgenomgång</title>
+<meta name="claude:search" content="Privat genomgång av gränssnittet i Pocket Brain, en app för att lösa geocachingpussel (D-004). Förslagen är grupperade efter effekt och visar för varje skärm en bild av hur appen ser ut i dag bredvid en skiss av hur den kan bli. Man kryssar i de förslag som ska byggas och kopierar sina val.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --paper:#F3EEE2; --paper-2:#EBE4D3; --card:#FBF8F0; --ink:#1E2A22; --muted:#545C4E;
+  --green:#2F5D3A; --green-ink:#F3EEE2; --orange:#C4621D; --orange-text:#9A4A12; --orange-button:#DB7A38;
+  --line:#B9B09A; --line-soft:#D9D1BE; --dashed:#8C846F; --track:#E4DCC8; --contour:rgba(47,93,58,.14); --shadow:#1E2A22;
+  --bad:#9A4A12; --good:#2F5D3A; --mapbg:#DCDCD6;
+  --head:"Bitter",Georgia,serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:#161B17; --paper-2:#1C221D; --card:#1F2620; --ink:#E8E4D8; --muted:#A8AE9F;
+    --green:#7FB58A; --green-ink:#10170F; --orange:#E08A4E; --orange-text:#F0A877; --orange-button:#E08A4E;
+    --line:#4A544B; --line-soft:#333B34; --dashed:#6F7A6E; --track:#2C352D; --contour:rgba(127,181,138,.10); --shadow:#000;
+    --bad:#F0A877; --good:#7FB58A; --mapbg:#2A302B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#161B17; --paper-2:#1C221D; --card:#1F2620; --ink:#E8E4D8; --muted:#A8AE9F;
+  --green:#7FB58A; --green-ink:#10170F; --orange:#E08A4E; --orange-text:#F0A877; --orange-button:#E08A4E;
+  --line:#4A544B; --line-soft:#333B34; --dashed:#6F7A6E; --track:#2C352D; --contour:rgba(127,181,138,.10); --shadow:#000;
+  --bad:#F0A877; --good:#7FB58A; --mapbg:#2A302B;
+  color-scheme: dark;
+}
+*,*::before,*::after { box-sizing:border-box; }
+* { -webkit-tap-highlight-color:transparent; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 var(--body); overflow-x:hidden; }
+:focus:not(:focus-visible) { outline:none; }
+:focus-visible { outline:2.5px solid var(--orange); outline-offset:3px; border-radius:4px; }
+h1,h2,h3 { font-family:var(--head); line-height:1.2; margin:0; }
+p { margin:0; }
+a { color:var(--green); }
+img { max-width:100%; height:auto; display:block; }
+.wrap { max-width:1100px; margin:0 auto; padding:28px 18px 64px; position:relative; overflow:hidden; }
+.rings { position:absolute; top:-120px; right:-120px; width:320px; height:320px; z-index:0; pointer-events:none; fill:none; stroke:var(--contour); stroke-width:1.5; }
+.wrap > *:not(.rings) { position:relative; z-index:1; }
+.kicker { font:600 12px/1.3 var(--body); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+h1.title { font-size:clamp(30px,6vw,44px); margin:6px 0 10px; }
+.lead { font-size:17px; color:var(--muted); max-width:62ch; }
+.lead + .lead { margin-top:8px; }
+section { margin-top:40px; }
+h2.sec { font-size:clamp(24px,4.5vw,30px); margin-bottom:6px; }
+.sec-sub { color:var(--muted); margin-bottom:18px; max-width:64ch; }
+.top5 { list-style:none; padding:0; margin:16px 0 0; display:grid; gap:10px; counter-reset:t; }
+.top5 li { counter-increment:t; display:grid; grid-template-columns:40px minmax(0,1fr); gap:12px; align-items:start;
+  background:var(--card); border:1.5px solid var(--ink); border-radius:6px; padding:14px 16px; box-shadow:3px 3px 0 var(--shadow); }
+.top5 li::before { content:counter(t); width:32px; height:32px; border-radius:50%; background:var(--green); color:var(--green-ink);
+  font:700 15px/32px var(--body); text-align:center; }
+.top5 b { font-family:var(--head); font-size:17px; }
+.top5 a { font-family:var(--mono); font-size:13px; font-weight:600; white-space:nowrap; display:inline-block; padding:6px 0; margin:-6px 0; }
+.note { margin-top:14px; color:var(--muted); font-size:15px; max-width:70ch; }
+.box { background:var(--card); border:1.5px solid var(--line); border-radius:6px; padding:16px 18px; }
+.how { margin-top:20px; display:grid; gap:12px; }
+.how ol { margin:0; padding-left:22px; }
+.how li + li { margin-top:4px; }
+.counts { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.pill { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border:1.5px dashed var(--dashed); border-radius:999px; font-size:14px; font-weight:600; text-decoration:none; color:var(--ink); }
+.pill b { font-family:var(--mono); }
+.copybar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:16px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 20px; border:1.5px solid var(--green); border-radius:6px;
+  background:var(--green); color:var(--green-ink); font:600 16px var(--body); cursor:pointer; }
+.btn:active { transform:translate(1px,1px); filter:brightness(.94); }
+.btn--ghost { background:transparent; color:var(--ink); border-color:var(--ink); }
+.status { font-size:15px; color:var(--muted); min-width:0; }
+.manual { display:none; width:100%; margin-top:6px; }
+.manual.show { display:block; }
+.manual textarea { width:100%; min-height:48px; font:600 15px var(--mono); padding:10px 12px; border:1.5px solid var(--ink); border-radius:6px; background:var(--paper); color:var(--ink); resize:vertical; }
+.group-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; }
+.tag-impact { font:600 12px var(--body); letter-spacing:.06em; text-transform:uppercase; padding:3px 10px; border-radius:999px; border:1.5px solid currentColor; }
+.tag-impact.hi { color:var(--orange-text); }
+.tag-impact.me { color:var(--green); }
+.tag-impact.lo { color:var(--muted); }
+
+/* Proposal */
+.prop { margin-top:22px; background:var(--card); border:1.5px solid var(--line); border-radius:8px; padding:18px; scroll-margin-top:12px; }
+.prop.is-chosen { border-color:var(--green); box-shadow:3px 3px 0 var(--green); }
+.prop-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.pid { font:600 14px var(--mono); color:var(--orange-text); }
+.prop h3 { font-size:21px; flex:1 1 260px; min-width:0; }
+.meta { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; font-size:14px; color:var(--muted); }
+.meta span b { color:var(--ink); font-weight:600; }
+.prop .txt { display:grid; gap:8px; margin-top:12px; max-width:75ch; }
+.prop .txt p b { font-weight:600; }
+.lab { font:600 12px var(--body); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:block; }
+.pair { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; margin-top:16px; }
+@media (min-width:760px) { .pair { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .pair.wide { grid-template-columns:minmax(0,1fr); } }
+.pair > figure { margin:0; min-width:0; }
+.shot { border:1.5px solid var(--line); border-radius:8px; overflow:hidden; max-width:390px; margin:0 auto; background:var(--paper); }
+.shot.half { max-width:250px; }
+.shot.desk { max-width:800px; }
+.shot img { width:100%; }
+figcaption.cap { font-size:13px; color:var(--muted); margin-top:6px; text-align:center; }
+.pick { display:flex; align-items:center; gap:12px; margin-top:16px; padding-top:14px; border-top:1px dashed var(--line); }
+.pick label { display:inline-flex; align-items:center; gap:12px; min-height:48px; padding:0 16px 0 12px; border:1.5px solid var(--ink); border-radius:6px; cursor:pointer; font-weight:600; background:var(--paper); }
+.pick input { width:22px; height:22px; accent-color:var(--green); margin:0; cursor:pointer; }
+.pick label:has(input:checked) { background:var(--green); border-color:var(--green); color:var(--green-ink); }
+.pick label:has(input:focus-visible) { outline:2.5px solid var(--orange); outline-offset:3px; }
+
+/* ===== Sketch kit: the app's own look ===== */
+.m { max-width:360px; margin:0 auto; background:var(--paper); color:var(--ink); border:1.5px solid var(--ink); border-radius:16px; overflow:hidden;
+  font:14px/1.4 var(--body); position:relative; isolation:isolate; }
+.m.dk { --paper:#161B17; --paper-2:#1C221D; --card:#1F2620; --ink:#E8E4D8; --muted:#A8AE9F; --green:#7FB58A; --green-ink:#10170F;
+  --orange:#E08A4E; --orange-text:#F0A877; --orange-button:#E08A4E; --line:#4A544B; --line-soft:#333B34; --dashed:#6F7A6E; --track:#2C352D; --shadow:#000; --mapbg:#2A302B; }
+.m.wide { max-width:800px; }
+.mi { padding:12px 14px 14px; display:grid; gap:10px; }
+.mi > * { min-width:0; }
+.kbar { display:flex; align-items:center; gap:10px; padding:12px 14px 2px; min-width:0; }
+.kbar .t { font:700 19px/1.2 var(--head); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kbar .s { font-size:12px; color:var(--muted); }
+.kback { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.kback::before { content:""; width:10px; height:10px; border-left:2px solid var(--ink); border-bottom:2px solid var(--ink); transform:rotate(45deg); margin-left:4px; }
+.kbrand { display:flex; align-items:center; gap:8px; font:700 17px var(--head); }
+.kmark { width:22px; height:22px; border:1.6px solid var(--ink); border-radius:50%; position:relative; flex-shrink:0; }
+.kmark::after { content:""; position:absolute; left:50%; top:3px; width:6px; height:13px; margin-left:-3px; background:var(--orange); clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.kh1 { font:700 24px/1.15 var(--head); }
+.kh2 { font:700 16px/1.2 var(--head); }
+.kc { background:var(--card); border:1.5px solid var(--line); border-radius:6px; padding:10px 12px; min-width:0; }
+.kc.r { border-color:var(--ink); box-shadow:3px 3px 0 var(--shadow); }
+.kc.g { border-color:var(--green); }
+.kb { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:0 12px; border:1.5px solid var(--ink); border-radius:6px; font-weight:600; font-size:13px; color:var(--ink); white-space:nowrap; }
+.kb.p { background:var(--green); border-color:var(--green); color:var(--green-ink); }
+.kb.a { background:var(--orange-button); color:#1E2A22; box-shadow:3px 3px 0 var(--shadow); }
+.kb.d { border-style:dashed; border-color:var(--dashed); }
+.kb.sm { min-height:32px; font-size:12px; padding:0 10px; }
+.klink { color:var(--green); text-decoration:underline; font-weight:600; font-size:13px; }
+.krowb { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.kchip { display:inline-flex; align-items:center; min-height:32px; padding:0 11px; border:1.5px dashed var(--dashed); border-radius:999px; font-size:12.5px; font-weight:600; white-space:nowrap; }
+.kchip.on { background:var(--ink); color:var(--paper); border:1.5px solid var(--ink); }
+.klab { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.kmono { font-family:var(--mono); font-weight:500; }
+.kmuted { color:var(--muted); }
+.ksm { font-size:12.5px; }
+.kfield { border:1.5px solid var(--ink); border-radius:6px; background:var(--paper); padding:8px 10px; min-height:38px; font-size:14px; }
+.kfield.mono { font-family:var(--mono); }
+.ksearch { display:flex; align-items:center; gap:8px; border:1.5px solid var(--ink); box-shadow:3px 3px 0 var(--shadow); border-radius:6px; background:var(--card); padding:0 10px; min-height:40px; color:var(--muted); font-size:14px; min-width:0; }
+.ksearch::before { content:""; width:11px; height:11px; border:2px solid var(--muted); border-radius:50%; flex-shrink:0; }
+.ksearch .f { margin-left:auto; color:var(--ink); font-weight:600; font-size:12.5px; border-left:1px solid var(--line); padding-left:10px; white-space:nowrap; }
+.kbarp { height:5px; background:var(--track); border-radius:3px; overflow:hidden; }
+.kbarp i { display:block; height:100%; background:var(--green); }
+.krank { width:22px; height:22px; border-radius:50%; background:var(--track); font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.krank.on { background:var(--green); color:var(--green-ink); }
+.kres { display:flex; align-items:center; gap:10px; min-width:0; }
+.kres .n { flex:1; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kpct { font:600 13px var(--mono); color:var(--green); }
+.blur { filter:blur(4.5px); user-select:none; }
+.klist { display:grid; }
+.krow { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; border-top:1px dashed var(--line); min-width:0; }
+.krow > .grow { flex:1; min-width:0; }
+.krow .nm { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chev { width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); flex-shrink:0; margin-right:4px; }
+.chev.dn { transform:rotate(45deg); margin-top:-4px; }
+.kbadge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; border:1px solid currentColor; white-space:nowrap; }
+.kbadge.o { color:var(--orange-text); }
+.kbadge.g { color:var(--green); }
+.kcard { background:var(--card); border:1.5px solid var(--ink); box-shadow:3px 3px 0 var(--shadow); border-radius:6px; padding:9px 12px; min-width:0; position:relative; }
+.kcard .code { font:500 11.5px var(--mono); color:var(--muted); }
+.kcard .nm { font:700 16px var(--head); }
+.kcard .row { display:flex; justify-content:space-between; gap:8px; align-items:center; min-width:0; }
+.ktabs { display:flex; justify-content:space-around; border-top:1.5px solid var(--ink); background:var(--paper-2); padding:6px 2px 8px; }
+.ktab { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; font-weight:600; color:var(--muted); min-width:0; position:relative; padding-top:4px; }
+.ktab svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+.ktab.on { color:var(--green); font-weight:700; }
+.ktabs.big .ktab { font-size:12px; }
+.ktabs.notch .ktab.on::before { content:""; position:absolute; top:-7px; left:50%; width:26px; margin-left:-13px; height:3px; border-radius:0 0 3px 3px; background:var(--orange); }
+.kstamp { position:absolute; right:12px; top:50%; transform:translateY(-50%) rotate(-8deg); font:700 12px var(--head); letter-spacing:.12em; color:var(--green); border:2px solid var(--green); border-radius:4px; padding:1px 7px; opacity:.85; }
+.kfinal { background:var(--green); color:var(--green-ink); border-radius:6px; padding:12px 14px; display:grid; gap:6px; }
+.kfinal .c { font:600 19px/1.25 var(--mono); }
+.kfinal .kb { border-color:currentColor; color:inherit; }
+.annot { font-size:12.5px; color:var(--orange-text); font-weight:600; display:flex; gap:6px; align-items:flex-start; }
+.annot::before { content:"→"; }
+.sep { border-top:1px dashed var(--line); }
+.kdetails { display:flex; align-items:center; justify-content:space-between; gap:8px; border:1.5px solid var(--line); border-radius:6px; padding:8px 12px; background:var(--card); font-weight:600; font-size:13.5px; }
+/* dial */
+.dial { width:210px; height:210px; margin:4px auto 0; border-radius:50%; position:relative; border:2px solid var(--ink); background:var(--card); }
+.dial::before { content:""; position:absolute; inset:5px; border-radius:50%;
+  background:repeating-conic-gradient(var(--ink) 0 1.2deg, transparent 1.2deg 10deg);
+  -webkit-mask:radial-gradient(circle, transparent 84px, #000 85px); mask:radial-gradient(circle, transparent 84px, #000 85px); opacity:.65; }
+.dial .ring2 { position:absolute; inset:34px; border-radius:50%; border:1.5px solid var(--line-soft); }
+.dial .arrow { position:absolute; left:50%; top:0; width:26px; height:34px; margin-left:-13px; transform-origin:13px 105px; transform:rotate(28deg); }
+.dial .arrow::before { content:""; position:absolute; inset:0; background:var(--orange); clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%); }
+.dial .cone { position:absolute; inset:0; border-radius:50%; background:conic-gradient(from 18deg, color-mix(in srgb, var(--orange) 22%, transparent) 0 20deg, transparent 20deg); -webkit-mask:radial-gradient(circle, transparent 66px, #000 67px); mask:radial-gradient(circle, transparent 66px, #000 67px); }
+.dial .nmark { position:absolute; left:50%; top:0; width:16px; margin-left:-8px; transform-origin:8px 105px; transform:rotate(-72deg); text-align:center; font:700 12px var(--body); color:var(--orange-text); padding-top:14px; }
+.dial .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.dial .mid b { font:700 44px/1 var(--head); }
+.dial .mid span { font-size:12px; color:var(--muted); }
+/* map */
+.kmap { position:relative; height:420px; background:var(--mapbg); overflow:hidden; }
+.kmap::before { content:""; position:absolute; inset:0; background:
+  linear-gradient(115deg, transparent 47%, color-mix(in srgb, var(--card) 70%, transparent) 47% 49%, transparent 49%),
+  linear-gradient(20deg, transparent 60%, color-mix(in srgb, var(--card) 60%, transparent) 60% 61.5%, transparent 61.5%); }
+.kdot { position:absolute; width:13px; height:13px; border-radius:50%; border:2px solid var(--ink); }
+.kfab { position:absolute; display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border:1.5px solid var(--ink); border-radius:6px; background:var(--card); box-shadow:3px 3px 0 var(--shadow); font-weight:600; font-size:13px; }
+.kmaptitle { position:absolute; left:12px; top:12px; font:700 18px var(--head); background:var(--card); border:1.5px solid var(--ink); border-radius:6px; padding:4px 10px; }
+/* type ladder */
+.ladder { display:grid; gap:8px; }
+.ladder div { display:flex; align-items:baseline; gap:10px; border-top:1px dashed var(--line); padding-top:6px; min-width:0; }
+.ladder small { font:500 11px var(--mono); color:var(--muted); width:62px; flex-shrink:0; }
+/* wording table */
+.wt { width:100%; border-collapse:collapse; font-size:13px; }
+.wt th { text-align:left; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:4px 6px; border-bottom:1.5px solid var(--ink); }
+.wt td { padding:6px; border-bottom:1px dashed var(--line); vertical-align:top; overflow-wrap:anywhere; }
+.wt td:first-child { color:var(--muted); text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--muted) 60%, transparent); }
+.wt td:last-child { font-weight:600; }
+/* desktop mock */
+.kdesk { display:grid; grid-template-columns:150px minmax(0,1fr); min-height:330px; }
+.kside { background:var(--paper-2); border-right:1.5px solid var(--ink); padding:12px 10px; display:grid; align-content:start; gap:4px; font-size:12.5px; min-width:0; }
+.kside .nv { padding:6px 8px; border-radius:5px; font-weight:600; }
+.kside .nv.on { background:var(--ink); color:var(--paper); }
+.kside .rc { border-top:1px dashed var(--line); margin-top:8px; padding-top:8px; display:grid; gap:6px; }
+.kside .rc b { display:block; font-size:12px; }
+.kside .rc span { font:500 10.5px var(--mono); color:var(--muted); }
+.kmain2 { padding:14px; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:12px; align-content:start; min-width:0; }
+.kmain2 > * { min-width:0; }
+@media (max-width:560px) { .kdesk { grid-template-columns:minmax(0,1fr); } .kside { display:none; } .kmain2 { grid-template-columns:minmax(0,1fr); } }
+/* gallery */
+details.gal { margin-top:14px; }
+details.gal > summary { display:flex; align-items:center; gap:10px; min-height:48px; cursor:pointer; font-weight:600; font-size:16px; padding:0 14px; border:1.5px solid var(--ink); border-radius:6px; background:var(--card); list-style:none; }
+details.gal > summary::-webkit-details-marker { display:none; }
+details.gal > summary::before { content:""; width:8px; height:8px; border-right:2px solid var(--ink); border-bottom:2px solid var(--ink); transform:rotate(-45deg); flex-shrink:0; }
+details.gal[open] > summary::before { transform:rotate(45deg); margin-top:-4px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; margin-top:10px; }
+.grid figure { margin:0; min-width:0; }
+.grid img { border:1.5px solid var(--line); border-radius:6px; width:100%; }
+.grid figcaption { font-size:12.5px; color:var(--muted); margin-top:4px; }
+.grid.wide2 { grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); }
+.foot { margin-top:48px; padding-top:16px; border-top:1px dashed var(--line); color:var(--muted); font-size:14px; }
+@media (max-width:480px) { .wrap { padding:20px 12px 48px; } .prop { padding:14px 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-solve" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-caches" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+</svg>
+<div class="wrap">
+<svg class="rings" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="104"/><circle cx="150" cy="150" r="68"/><circle cx="150" cy="150" r="32"/></svg>
+
+<header>
+  <p class="kicker">Pocket Brain · D-004 · version 0.9.1 · december 2026</p>
+  <h1 class="title">Gränssnittsgenomgång</h1>
+  <p class="lead">Jag har gått igenom varje skärm i appen, på telefon och dator, i ljust och mörkt läge och på engelska och svenska. Här är det som skulle lyfta appen mest, med en bild av hur det ser ut i dag och en skiss av hur det kan bli.</p>
+  <p class="lead">Grunden är redan bra: stilen ”fältanteckningsbok” håller ihop, texten är lättläst i båda lägena och knapparna är stora nog för fingrar. Det som drar ner intrycket är främst <b>ordningen</b> på skärmarna (det viktiga hamnar långt ner), <b>för mycket som syns på en gång</b>, och ett litet fel som syns på två ställen. Inget i appen är ändrat ännu.</p>
+</header>
+
+<section aria-labelledby="h-top">
+  <h2 class="sec" id="h-top">Slutsatsen: de fem viktigaste</h2>
+  <p class="sec-sub">Gör du bara dessa fem känns appen märkbart mer genomarbetad. De två första är små jobb.</p>
+  <ol class="top5">
+    <li><div><b>Ta bort de lösa orden ”null”.</b> De syns på varje svar på Lös-fliken och på navigeringssidan och ser ut som ett fel – vilket de är. <a href="#UI-01">UI-01</a></div></li>
+    <li><div><b>En lugnare toppbalk.</b> Loggan, språkchippen ”EN + SV” och en extra inställningsknapp tar plats överst på varje sida. På undersidor räcker en rad med tillbaka-pil och rubrik. <a href="#UI-02">UI-02</a></div></li>
+    <li><div><b>Ett tydligt bästa svar på Lös-fliken.</b> I dag är alla åtta svar lika stora kort; det bästa ska stå ut och resten bli korta rader, som i originalskissen. <a href="#UI-03">UI-03</a></div></li>
+    <li><div><b>Cachesidan: det du behöver för att lösa först.</b> Beskrivningen och ledtråden ligger i dag under status, anteckning och loggval. <a href="#UI-04">UI-04</a></div></li>
+    <li><div><b>Listan med importerade cacher syns direkt.</b> I dag kommer första cachen först längst ner på skärmen, efter import, knappar, sök, filter och två rullistor. <a href="#UI-05">UI-05</a></div></li>
+  </ol>
+  <p class="note">Billigast av allt, om du vill ta några snabba vinster till: UI-11 (mörkt läge som inte bländar), UI-13 (hjälp när inget passar), UI-18 (meddelandet som följer med) och UI-23 (en knapp som inte borde synas).</p>
+
+  <div class="how box">
+    <p><b>Så väljer du</b></p>
+    <ol>
+      <li>Kryssa i <b>Bygg detta</b> under de förslag du vill ha. Valen sparas i den här webbläsaren.</li>
+      <li>Tryck på <b>Kopiera mina val</b> och klistra in texten i chatten med mig.</li>
+    </ol>
+    <p class="kmuted" style="font-size:14px">Insats: <b>S</b> = litet jobb (några timmar), <b>M</b> = mellan (en vanlig körning), <b>L</b> = stort. ”Före” är skärmbilder från appen i dag (påhittade cacher). ”Efter” är skisser i appens egen stil – inte färdiga ritningar.</p>
+    <div class="counts" aria-label="Antal förslag per grupp">
+      <a class="pill" href="#h-high">Stor effekt <b>6</b></a>
+      <a class="pill" href="#h-med">Mellan <b>9</b></a>
+      <a class="pill" href="#h-low">Småputs <b>10</b></a>
+    </div>
+    <div class="copybar">
+      <button type="button" class="btn copy-btn">Kopiera mina val</button>
+      <span class="status" aria-live="polite" data-status>Inga val ännu.</span>
+      <div class="manual" data-manual><label class="lab" for="manual-1">Kopieringen gick inte – markera texten och kopiera själv</label><textarea id="manual-1" readonly rows="2"></textarea></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HIGH ===================== -->
+<section aria-labelledby="h-high">
+  <div class="group-head"><h2 class="sec" id="h-high">Stor effekt</h2><span class="tag-impact hi">6 förslag</span></div>
+  <p class="sec-sub">Det man ser först och oftast. Här vinner appen mest.</p>
+
+  <article class="prop" id="UI-01">
+    <div class="prop-head"><span class="pid">UI-01</span><h3>Ta bort de lösa orden ”null”</h3></div>
+    <div class="meta"><span>Skärmar: <b>Lös</b>, <b>Navigera</b></span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Under varje svar på Lös-fliken står ordet ”null” en eller två gånger, och på navigeringssidan står det bredvid ”Show on map”. Det är ett programfel (en tom plats skrivs ut som text) som funnits sedan början och syns även i designbilderna i repot. En skärmläsare läser upp det också.</p>
+      <p><b>Förslag:</b> Rätta felet på de tre ställena och lägg till en kontroll i röktestet som letar efter ”null” och ”undefined” på alla skärmar, så att det inte kommer tillbaka.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui01.webp" width="390" height="520" alt="Två svarskort på Lös-fliken med ordet null under stapeln och under den dolda texten, samt navigeringssidans knapprad med null efter Show on map." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: samma svarskort utan ordet null.">
+          <div class="mi">
+            <div class="kc g">
+              <div class="kres"><span class="krank on">1</span><span class="n">Caesar shift 1</span><span class="kpct">38%</span></div>
+              <div class="kbarp" style="margin-top:8px"><i style="width:38%"></i></div>
+              <div class="krowb" style="margin-top:10px"><span class="kmono blur">MAILCARA GREETINGS</span></div>
+              <div class="krowb" style="margin-top:10px"><span class="kb sm">Just a hint</span><span class="kb sm p">Show</span></div>
+            </div>
+            <div class="kc">
+              <div class="kres"><span class="krank">2</span><span class="n">Caesar shift 5</span><span class="kpct">26%</span></div>
+              <div class="kbarp" style="margin-top:8px"><i style="width:26%"></i></div>
+            </div>
+            <div class="sep"></div>
+            <div class="krowb"><span class="kmono">N 59° 51.600 E 017° 38.400</span></div>
+            <div class="krowb"><span class="kb sm">Copy</span><span class="kb sm">Show on map</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-01"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-02">
+    <div class="prop-head"><span class="pid">UI-02</span><h3>En lugnare toppbalk – och en rad med tillbaka och rubrik på undersidor</h3></div>
+    <div class="meta"><span>Skärmar: <b>alla</b> (mest verktyg, cachesidor, navigering, event)</span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Överst på varje sida står loggan, chippen ”EN + SV” och en inställningsknapp. På ett verktyg kommer sedan tillbaka-pilen, gruppnamnet, rubriken och en lång beskrivning – rutan där man skriver börjar först en tredjedel ner. ”EN + SV” betyder avkodningsspråk, vilket inte syns, och inställningsknappen gör samma sak som fliken ”More”.</p>
+      <p><b>Förslag:</b> Loggan visas bara på de fem huvudflikarna. Undersidor får en enda rad: tillbaka-pil + rubrik (gruppnamnet i liten text under). ”EN + SV” och den extra inställningsknappen tas bort – språket finns kvar i Inställningar och syns redan som chip på Lös-fliken efter en sökning. Det ger ungefär 70 punkter mer plats för innehåll på varje undersida.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui02.webp" width="390" height="320" alt="Verktyget Substitution solver: loggan, EN + SV och inställningsknapp överst, sedan tillbaka-pil, gruppnamnet Text, rubriken och fem rader beskrivning innan textrutan." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: en rad med tillbaka-pil och rubriken Substitution solver, två rader beskrivning och textrutan direkt under.">
+          <div class="kbar"><span class="kback"></span><div style="min-width:0"><div class="s">Text</div><div class="t">Substitution solver</div></div></div>
+          <div class="mi">
+            <p class="kmuted ksm">Finds the key of a simple substitution cipher. Works best with 100+ letters. <span class="klink">More</span></p>
+            <div class="kc r">
+              <div class="klab">Text</div>
+              <div class="kfield mono" style="margin-top:6px;min-height:70px">zit eqeit ol iorrtf xfrtk zit gsr gqa zktt…</div>
+              <div class="klab" style="margin-top:10px">Fixed letters</div>
+              <div class="kfield mono kmuted" style="margin-top:6px">e.g. X=E Q=T</div>
+              <div class="krowb" style="margin-top:10px"><span class="kb p">Solve</span><span class="kb">Continue</span></div>
+            </div>
+            <p class="annot">Huvudflikarna (Lös, Verktyg, Karta, Cacher) behåller loggan, men utan ”EN + SV”.</p>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-02"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-03">
+    <div class="prop-head"><span class="pid">UI-03</span><h3>Ett tydligt bästa svar på Lös-fliken, resten som korta rader</h3></div>
+    <div class="meta"><span>Skärm: <b>Lös</b> (resultat)</span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Lös visar åtta lika stora kort med suddig text och ”Tap to show” på varje. Listan blir nästan tre skärmar lång och ögat vet inte var det ska börja. Originalskissen (rad A) hade ett stort kort för bästa gissningen och korta rader för resten.</p>
+      <p><b>Förslag:</b> Bästa gissningen får ett stort kort med ”Bara en ledtråd” och ”Visa” bredvid varandra. Nummer 2–8 blir rader med namn och procent; ett tryck fäller ut raden (svaret är fortfarande dolt tills man trycker Visa). ”Visa 44 till” längst ner. Spoilerskyddet fungerar precis som nu.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot half"><img src="ui03.webp" width="195" height="730" alt="Hela resultatlistan förminskad: åtta stora kort under varandra, alla med suddig text och Tap to show." loading="lazy"></div><figcaption class="cap">Hela listan, förminskad</figcaption></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: ett stort kort för Caesar shift 1 med Bara en ledtråd och Visa, under det sju korta rader med namn och procent och en länk Visa 44 till.">
+          <div class="mi">
+            <div class="krowb" style="justify-content:space-between"><span class="kh2">Best guesses</span><span class="kmuted ksm">Spoiler guard on</span></div>
+            <div class="kc g" style="border-width:2px">
+              <div class="kres"><span class="krank on">1</span><span class="n">Caesar shift 1</span><span class="kpct">38%</span></div>
+              <div class="kbarp" style="margin-top:8px"><i style="width:38%"></i></div>
+              <div class="krowb" style="margin-top:10px;justify-content:space-between"><span class="kmono blur">MAILCARA GREETINGS</span></div>
+              <div class="krowb" style="margin-top:10px"><span class="kb sm">Just a hint</span><span class="kb sm p">Show</span></div>
+            </div>
+            <div class="klist">
+              <div class="krow"><span class="krank">2</span><span class="grow nm">Caesar shift 5</span><span class="kpct">26%</span><span class="chev"></span></div>
+              <div class="krow"><span class="krank">3</span><span class="grow nm">Caesar shift 5 (A–Ö)</span><span class="kpct">23%</span><span class="chev"></span></div>
+              <div class="krow"><span class="krank">4</span><span class="grow nm">Caesar shift 14</span><span class="kpct">22%</span><span class="chev"></span></div>
+              <div class="krow"><span class="krank">5</span><span class="grow nm">Caesar shift 25</span><span class="kpct">14%</span><span class="chev"></span></div>
+              <div class="krow"><span class="krank">6</span><span class="grow nm">Caesar shift 16</span><span class="kpct">13%</span><span class="chev"></span></div>
+              <div class="krow"><span class="krank">7</span><span class="grow nm">Reversed</span><span class="kpct">12%</span><span class="chev"></span></div>
+              <div class="krow"><span class="krank">8</span><span class="grow nm">Each word reversed</span><span class="kpct">12%</span><span class="chev"></span></div>
+            </div>
+            <span class="klink">Show 44 more</span>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-03"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-04">
+    <div class="prop-head"><span class="pid">UI-04</span><h3>Cachesidan: det du behöver för att lösa först, loggandet samlat längre ner</h3></div>
+    <div class="meta"><span>Skärm: <b>en importerad cache</b></span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Överst ligger ett stort kort med fakta, koordinater, en kryssruta för korrigerade koordinater, status (fyra knappar), anteckning, ”Log as” (fyra knappar till) och Needs maintenance. Ledtråden och beskrivningen – det man faktiskt löser med – kommer först efter drygt en skärm. Det finns också två gröna huvudknappar (Navigate och Open my folder).</p>
+      <p><b>Förslag:</b> Ordning uppifrån: kort faktarad (D/T, storlek, gömd av) → koordinat med <b>Navigera</b> → ledtråd → beskrivning → waypoints → verktygsrad (Lös i en mapp, Fråga Claude). Allt om loggning hamnar i ett eget kort ”Min logg” längre ner: status som en rad med chips, anteckningen, och ”Logga som” först när man valt Hittad eller Hittade inte. Kryssrutan för korrigerade koordinater flyttas in under koordinaten som en liten länk.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot half"><img src="ui04.webp" width="195" height="980" alt="Hela cachesidan förminskad: stort formulär överst, ledtråd och beskrivning först i nedre halvan." loading="lazy"></div><figcaption class="cap">Hela sidan, förminskad</figcaption></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss av cachesidan: rubrik, faktarad, koordinat med Navigera, ledtråd, beskrivning, waypoints, verktygsknappar och ett kort Min logg längst ner.">
+          <div class="kbar"><span class="kback"></span><div style="min-width:0"><div class="s kmono">GCTEST1 · Mystery</div><div class="t">Kyrktornen</div></div></div>
+          <div class="mi">
+            <p class="kmuted ksm">D3 · T1.5 · Small · by Tester · 2020</p>
+            <div class="kc r">
+              <div class="klab">Coordinates</div>
+              <div class="kmono" style="font-size:16px;font-weight:600;margin-top:2px">N 59° 51.540 E 017° 37.980</div>
+              <div class="krowb" style="margin-top:8px"><span class="kb p">Navigate</span><span class="kb">Copy</span><span class="kb">Map</span></div>
+              <span class="klink" style="display:inline-block;margin-top:8px;font-size:12px">I have corrected coordinates</span>
+            </div>
+            <div><div class="kh2">Hint</div><div class="krowb" style="margin-top:6px"><span class="kb sm d">Show the hint</span></div></div>
+            <div><div class="kh2">Description</div><div class="kc" style="margin-top:6px">Från toppen av backen ser man flera kyrktorn. Räkna dem: det är <b>X</b>. Avkoda sedan: <b>TSFVH HPJZC BKNG</b>…</div></div>
+            <div class="krowb"><span class="kb">Solve in a folder</span><span class="kb">Ask Claude</span></div>
+            <div class="kdetails"><span>My log · Not started</span><span class="chev dn"></span></div>
+            <p class="annot">Status, anteckning och loggval samlas här.</p>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-04"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-05">
+    <div class="prop-head"><span class="pid">UI-05</span><h3>Importerade cacher: listan först, import och filter i en smal rad</h3></div>
+    <div class="meta"><span>Skärm: <b>Cacher → Imported</b></span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Ovanför listan ligger rubrik, förklaring, flikväljare, ett importkort med två knappar och en hjälptext, knapparna Events och Field notes file, sökfält, sex filterchips och två rullistor. Första cachen syns först längst ner på skärmen. När man väl har importerat är det listan man kommer för.</p>
+      <p><b>Förslag:</b> När det finns cacher krymper importkortet till en rad: ”10 caches · 11 Dec” med knappen <b>Import more</b>. Sökfältet får en knapp <b>Filter</b> som öppnar typ, status och sortering i ett blad; aktiva filter visas som chips. Event och loggutkast blir två små länkar i samma rad. Listan börjar då ungefär halvvägs upp.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui05.webp" width="390" height="844" alt="Imported caches på telefon: första cachen syns först längst ner, under import, knappar, sök, chips och rullistor." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: rubrik och flikväljare, en rad med 10 caches och Import more, sökfält med Filter, och sedan direkt listan med cacher och avstånd.">
+          <div class="mi">
+            <div class="krowb" style="justify-content:space-between"><span class="kh1">My caches</span></div>
+            <div class="krowb" style="border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;gap:0"><span style="flex:1;text-align:center;padding:8px 0;font-weight:600;font-size:13px">My folders</span><span style="flex:1;text-align:center;padding:8px 0;font-weight:600;font-size:13px;background:var(--ink);color:var(--paper)">Imported</span></div>
+            <div class="krowb" style="justify-content:space-between"><span class="kmuted ksm">10 caches · 11 Dec</span><span class="kb sm a">Import more</span></div>
+            <div class="ksearch"><span>Search name or GC code</span><span class="f">Filter</span></div>
+            <div class="krowb ksm"><span class="klink">Events (1)</span><span class="kmuted">·</span><span class="klink">Log drafts (2)</span></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST1 · Mystery · D3/T1.5</span><span class="kbadge o">In progress</span></div><div class="row"><span class="nm">Kyrktornen</span><span class="kmono ksm kmuted">180 m</span></div></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST2 · Multi · D3/T1.5</span><span class="kbadge">Did not find</span></div><div class="row"><span class="nm">Gamla kvarnen</span><span class="kmono ksm kmuted">320 m</span></div></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST6 · Letterbox · D3/T1.5</span></div><div class="row"><span class="nm">Ett gammalt brev</span><span class="kmono ksm kmuted">1.4 km</span></div></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST7 · Traditional · D3/T1.5</span></div><div class="row"><span class="nm">Fågeltornet</span><span class="kmono ksm kmuted">2.6 km</span></div></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-05"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-06">
+    <div class="prop-head"><span class="pid">UI-06</span><h3>Mappen: formeln och finalen överst, uppgifterna om cachen hopfällda</h3></div>
+    <div class="meta"><span>Skärm: <b>en cachemapp</b> (formelarbetsytan)</span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Mappen öppnar med ett formulär för GC-kod, typ, namn, status och publicerade koordinater – saker man fyller i en gång. Formeln och det gröna finalkortet, som är själva poängen med mappen, börjar under halva skärmen.</p>
+      <p><b>Förslag:</b> Under rubriken står en kort rad ”GCTEST1 · Mystery · In progress” med en penna för att ändra. Sedan kommer formeln, bokstäverna och finalen. Uppgifterna om cachen ligger i en hopfälld rad ”Cache details” längre ner (öppen från början bara när mappen är ny och tom).</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui06.webp" width="390" height="844" alt="Mappen Kyrktornen: formulär med GC-kod, typ, namn, status och koordinater fyller övre halvan; formeln börjar längre ner." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: rubrik Kyrktornen med en rad GCTEST1, Mystery, In progress och en penna, sedan formeln, bokstäverna A till C och det gröna finalkortet, och en hopfälld rad Cache details.">
+          <div class="kbar"><span class="kback"></span><div style="min-width:0"><div class="t">Kyrktornen</div><div class="s kmono">GCTEST1 · Mystery · In progress ✎</div></div></div>
+          <div class="mi">
+            <div class="krowb" style="border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;gap:0"><span style="flex:1;text-align:center;padding:7px 0;font-weight:600;font-size:13px;background:var(--ink);color:var(--paper)">Fill in</span><span style="flex:1;text-align:center;padding:7px 0;font-weight:600;font-size:13px">Paste text</span></div>
+            <div class="kfield mono">N 59° 5A.BCD E 017° 3E.(A+C)(D-1)0</div>
+            <div class="krowb" style="flex-wrap:nowrap"><b style="width:16px">A</b><span class="kfield kmuted" style="flex:1;min-width:0">Kyrktorn</span><span class="kfield mono" style="width:54px;text-align:center">1</span></div>
+            <div class="krowb" style="flex-wrap:nowrap"><b style="width:16px">B</b><span class="kfield kmuted" style="flex:1;min-width:0">What it is</span><span class="kfield mono" style="width:54px;text-align:center">4</span></div>
+            <div class="krowb" style="flex-wrap:nowrap"><b style="width:16px">C</b><span class="kfield kmuted" style="flex:1;min-width:0">What it is</span><span class="kfield mono" style="width:54px;text-align:center">2</span></div>
+            <div class="kfinal"><span class="klab" style="color:inherit;opacity:.85">Final coordinate</span><span class="c">N 59° 51.427<br>E 017° 38.360</span><span class="ksm">✓ 412 m from the listed coordinates</span></div>
+            <div class="kdetails"><span>Cache details</span><span class="chev dn"></span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-06"> Bygg detta</label></div>
+  </article>
+</section>
+
+<!-- ===================== MEDIUM ===================== -->
+<section aria-labelledby="h-med">
+  <div class="group-head"><h2 class="sec" id="h-med">Mellan</h2><span class="tag-impact me">9 förslag</span></div>
+  <p class="sec-sub">Tydliga förbättringar på enskilda skärmar och i helheten.</p>
+
+  <article class="prop" id="UI-07">
+    <div class="prop-head"><span class="pid">UI-07</span><h3>Navigeringen: avståndet i kompassen och vägledning i ord</h3></div>
+    <div class="meta"><span>Skärm: <b>Navigera</b></span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Pilen är mycket stor och osäkerhetskonen syns som en lös kil bredvid spetsen. ”N” sitter alltid överst fast norr ligger åt ett annat håll när telefonen vrids. Avståndet står under ringen. Fliken ”Map” lyser fast man kom från en cache.</p>
+      <p><b>Förslag:</b> En kompassring med streck (som i originalskissen ”Go to a point”), en mindre orange pil på ringen med konen som ett mjukt fält runt den, avståndet stort i mitten och en rad i klartext under: ”Turn slightly right” / ”Sväng lite höger”, ”Straight ahead”, ”You are close”. ”N” flyttar sig så att den visar riktigt norr. Fliken man kom från fortsätter lysa. geo-kits egna rutor ändras inte.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui07.webp" width="390" height="710" alt="Navigeringssidan: stor grön pil i en streckad ring med N överst, en ljus kil vid spetsen och 320 m under ringen." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: kompassring med streck, liten orange pil på ringen, 320 meter i mitten och texten Turn slightly right under.">
+          <div class="kbar"><span class="kback"></span><div style="min-width:0"><div class="s">Navigate to</div><div class="t">Gamla kvarnen</div></div></div>
+          <div class="mi">
+            <div class="krowb ksm" style="justify-content:space-between"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px"></span>GPS ±6 m</span><span class="kmuted">Compass ±10°</span></div>
+            <div class="dial"><div class="cone"></div><div class="ring2"></div><div class="arrow"></div><div class="nmark">N</div><div class="mid"><b>320</b><span>metres</span></div></div>
+            <p style="text-align:center;font:700 18px var(--head)">Turn slightly right</p>
+            <p class="kmuted ksm" style="text-align:center">Bearing 29° (NE)</p>
+            <div class="krowb" style="justify-content:center"><span class="kmono ksm">N 59° 51.600 E 017° 38.400</span></div>
+            <div class="krowb" style="justify-content:center"><span class="kb sm">Copy</span><span class="kb sm">Show on map</span><span class="kb sm">Calibrate</span></div>
+          </div>
+          <div class="ktabs"><span class="ktab"><svg><use href="#i-solve"/></svg>Solve</span><span class="ktab"><svg><use href="#i-tools"/></svg>Tools</span><span class="ktab"><svg><use href="#i-map"/></svg>Map</span><span class="ktab on"><svg><use href="#i-caches"/></svg>Caches</span><span class="ktab"><svg><use href="#i-gear"/></svg>Settings</span></div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-07"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-08">
+    <div class="prop-head"><span class="pid">UI-08</span><h3>Kartan fyller skärmen, förklaringen i en knapp</h3></div>
+    <div class="meta"><span>Skärm: <b>Karta</b></span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Kartan är en ruta mitt på sidan under rubrik, förklaring och två kryssrutor. Färgförklaringen hamnar delvis under flikraden (”Did not find” syns inte utan att rulla) och fältverktygen ligger utanför skärmen.</p>
+      <p><b>Förslag:</b> Kartan går från toppen ner till flikraden. Flytande knappar: <b>Layers</b> (importerade cacher, dölj hittade, färgförklaring) uppe till höger och <b>My position</b> nere till höger. Ett tryck på kartan visar koordinaten i ett litet kort längst ner med Kopiera, Projicera och Navigera dit – där passar fältverktygen in.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui08.webp" width="390" height="844" alt="Kartfliken: rubrik, förklaring och kryssrutor överst, kartan i en ruta, färgförklaringen delvis dold under flikraden." loading="lazy"></div><figcaption class="cap">Kartbilderna är tomma i testet (ingen uppkoppling); prickarna är riktiga.</figcaption></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: kartan fyller hela ytan ovanför flikraden, med knapparna Layers uppe till höger, My position nere till höger och ett litet koordinatkort.">
+          <div class="kmap">
+            <span class="kmaptitle">Map</span>
+            <span class="kfab" style="right:12px;top:12px">Layers</span>
+            <span class="kdot" style="left:30%;top:30%;background:#3A6FB0"></span><span class="kdot" style="left:58%;top:42%;background:#C4621D"></span>
+            <span class="kdot" style="left:44%;top:52%;background:#3A6FB0"></span><span class="kdot" style="left:66%;top:22%;background:#2F5D3A"></span>
+            <span class="kdot" style="left:50%;top:60%;background:#8E44AD"></span><span class="kdot" style="left:22%;top:62%;background:#3A6FB0"></span>
+            <span class="kdot" style="left:72%;top:57%;background:#D9A21B"></span>
+            <span class="kfab" style="right:12px;bottom:84px">◎ My position</span>
+            <div class="kc r" style="position:absolute;left:12px;right:12px;bottom:12px;padding:8px 10px"><div class="kmono ksm" style="font-weight:600">N 59° 51.787 E 017° 38.164</div><div class="krowb" style="margin-top:6px"><span class="kb sm">Copy</span><span class="kb sm">Project</span><span class="kb sm p">Navigate</span></div></div>
+          </div>
+          <div class="ktabs"><span class="ktab"><svg><use href="#i-solve"/></svg>Solve</span><span class="ktab"><svg><use href="#i-tools"/></svg>Tools</span><span class="ktab on"><svg><use href="#i-map"/></svg>Map</span><span class="ktab"><svg><use href="#i-caches"/></svg>Caches</span><span class="ktab"><svg><use href="#i-gear"/></svg>Settings</span></div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-08"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-09">
+    <div class="prop-head"><span class="pid">UI-09</span><h3>Hitta bland 80+ verktyg: ”Senast använda” och grupper med underrubriker</h3></div>
+    <div class="meta"><span>Skärmar: <b>Verktyg</b>, <b>en verktygsgrupp</b></span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Gruppen ”Text” är en enda lista med 23 verktyg och långa beskrivningar (fem rader för vissa) – drygt fyra skärmar att rulla. Caesar och ROT13 ligger bredvid ADFGVX och Burrows–Wheeler med samma vikt. Originalskissen hade ”Recently used” på Verktyg-fliken, men den byggdes aldrig.</p>
+      <p><b>Förslag:</b> På Verktyg-fliken: ”Senast använda” (tre till fem verktyg) under sökfältet. I varje grupp: underrubriker som ”Vanligast”, ”Automatiska lösare” och ”Fler chiffer”, och en rad beskrivning per verktyg (den långa texten finns kvar på verktygssidan).</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot half"><img src="ui09.webp" width="195" height="880" alt="Gruppen Text förminskad: en lång lista av kort med flerradiga beskrivningar." loading="lazy"></div><figcaption class="cap">Gruppen Text (halva listan), förminskad</figcaption></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: Verktyg-fliken med sökfält och Senast använda, sedan gruppen Text med underrubrikerna Most used, Automatic solvers och More ciphers, en rad per verktyg.">
+          <div class="mi">
+            <span class="kh1">Tools</span>
+            <div class="ksearch"><span>Search tools: morse, rot13, A=1…</span></div>
+            <div class="klab">Recently used</div>
+            <div class="krowb"><span class="kchip">ROT13</span><span class="kchip">Vigenère</span><span class="kchip">Projection</span><span class="kchip">Pigpen</span></div>
+            <div class="sep"></div>
+            <div class="krowb" style="justify-content:space-between"><span class="kh2">Text tools</span><span class="klink">All groups</span></div>
+            <div class="klab">Most used</div>
+            <div class="klist">
+              <div class="krow"><div class="grow"><div class="nm">Caesar shift</div><div class="kmuted ksm">Shift every letter a number of steps</div></div><span class="chev"></span></div>
+              <div class="krow"><div class="grow"><div class="nm">ROT13</div><div class="kmuted ksm">The classic geocaching hint code</div></div><span class="chev"></span></div>
+              <div class="krow"><div class="grow"><div class="nm">Vigenère</div><div class="kmuted ksm">Shift by the letters of a key word</div></div><span class="chev"></span></div>
+            </div>
+            <div class="klab">Automatic solvers</div>
+            <div class="klist">
+              <div class="krow"><div class="grow"><div class="nm">Vigenère without a key</div><div class="kmuted ksm">Finds the key from 100+ letters</div></div><span class="chev"></span></div>
+            </div>
+            <div class="kdetails"><span>More ciphers (16)</span><span class="chev dn"></span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-09"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-10">
+    <div class="prop-head"><span class="pid">UI-10</span><h3>Verktygssidor: kort beskrivning, rutan att fylla i direkt</h3></div>
+    <div class="meta"><span>Skärmar: <b>verktygssidor</b> (särskilt bild, ljud och de svåra chiffren)</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Många verktyg börjar med fem–sex rader förklaring. På ”Picture information (EXIF)” kommer knappen ”Choose a picture” först en bra bit ner, och samma meddelande om att filen stannar på telefonen står både i texten och i en ruta längre ner.</p>
+      <p><b>Förslag:</b> Högst två rader beskrivning och en länk ”More about this tool” som fäller ut resten. Meddelandet ”stannar på enheten” står en gång, som en liten rad med ikon vid knappen.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui10.webp" width="390" height="560" alt="EXIF-verktyget: lång rubrik på två rader och fem rader beskrivning innan rutan med Choose a picture." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: EXIF-verktyget med rubriken på en rad, två rader beskrivning med länken More, och knappen Choose a picture direkt under.">
+          <div class="kbar"><span class="kback"></span><div style="min-width:0"><div class="s">Image &amp; audio</div><div class="t">Picture information</div></div></div>
+          <div class="mi">
+            <p class="kmuted ksm">Camera, date, GPS position and hidden text in a picture file. <span class="klink">More about this tool</span></p>
+            <div class="kc r" style="display:grid;gap:8px">
+              <span class="kb p" style="justify-self:start">+ Choose a picture</span>
+              <span class="kmuted ksm">ⓘ Read on this device, never sent anywhere.</span>
+              <div class="klab">Shortest text to list</div>
+              <div class="kfield">8 characters</div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-10"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-11">
+    <div class="prop-head"><span class="pid">UI-11</span><h3>Mörkt läge som inte bländar</h3></div>
+    <div class="meta"><span>Skärmar: <b>alla i mörkt läge</b> (mest mappen, cachesidan, Lös)</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Mörkt läge är till för kvällscaching, men de största ytorna blir de ljusaste: finalkortet blir en stor ljusgrön skiva, valda knappar i flikväljare och statusval blir nästan vita block, och huvudknapparna är ljusgröna. I ett mörkt skogsparti drar de blicken och bländar.</p>
+      <p><b>Förslag:</b> I mörkt läge: finalkortet får mörk bakgrund med grön kant och grön text, valda knappar blir mörkgröna med ljus text, huvudknappar mörkgröna med ljus text. Kontrasten är fortfarande god (över 7:1). Bara färger ändras.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui11.webp" width="390" height="850" alt="Mappen i mörkt läge: den valda knappen Fill in är ett ljust block och finalkortet en stor ljusgrön yta." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss, mörkt läge)</span>
+        <div class="m dk" role="img" aria-label="Skiss i mörkt läge: den valda knappen Fill in är mörkgrön med ljus text och finalkortet mörkt med grön kant och grön text.">
+          <div class="mi">
+            <span class="kh2">Final formula</span>
+            <div class="krowb" style="border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;gap:0"><span style="flex:1;text-align:center;padding:9px 0;font-weight:600;font-size:13px;background:#2E4A35;color:#E8E4D8">Fill in</span><span style="flex:1;text-align:center;padding:9px 0;font-weight:600;font-size:13px">Paste text</span></div>
+            <div class="kfield mono">N 59° 5A.BCD E 017° 3E.(A+C)(D-1)0</div>
+            <div class="krowb" style="flex-wrap:nowrap"><b style="width:16px">A</b><span class="kfield kmuted" style="flex:1;min-width:0">What it is</span><span class="kfield mono" style="width:54px;text-align:center">1</span></div>
+            <div class="krowb"><span class="kb sm">+ Add stage</span><span class="kb sm">+ Add value</span></div>
+            <div class="kfinal" style="background:#1B2A1F;color:#9CCBA6;border:1.5px solid #7FB58A"><span class="klab" style="color:inherit">Final coordinate</span><span class="c" style="color:#E8E4D8">N 59° 51.427<br>E 017° 38.360</span><span class="ksm">✓ 412 m from the listed coordinates</span><div class="krowb"><span class="kb sm">Copy</span><span class="kb sm">Show on map</span><span class="kb sm" style="background:#2F5D3A;border-color:#2F5D3A;color:#F3EEE2">Save as final</span></div></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-11"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-12">
+    <div class="prop-head"><span class="pid">UI-12</span><h3>En grön huvudknapp per skärm – en enkel regel för alla knappar</h3></div>
+    <div class="meta"><span>Skärmar: <b>cachesidan</b>, <b>mappen</b>, <b>import</b>, verktyg</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Appen har fem knappstilar (grön, orange med skugga, kantad, streckad, textlänk) men ingen fast regel för när vilken används. På cachesidan finns två gröna knappar (”Navigate” och ”Open my folder”), och ”geocaching.com” ser ut som en vanlig knapp fast den lämnar appen.</p>
+      <p><b>Förslag:</b> En regel som skrivs in i designbeskrivningen: <b>grön</b> = det viktigaste på skärmen, högst en; <b>orange</b> = skapa eller hämta in något nytt (Ny cache, Importera); <b>kantad</b> = allt annat; <b>streckad</b> = valfritt eller dolt (Klistra in, Visa ledtråden); <b>länktext med pil ↗</b> = öppnar en annan webbplats.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui12.webp" width="390" height="220" alt="Cachesidan: grön Navigate högre upp och grön Open my folder längre ner, samt en kantad knapp geocaching.com." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: en grön Navigate, kantade Copy och Map, kantade Solve in a folder och Ask Claude, och en textlänk Open on geocaching.com med pil. Under en förklaring av knappregeln.">
+          <div class="mi">
+            <div class="krowb"><span class="kb p">Navigate</span><span class="kb">Copy</span><span class="kb">Map</span></div>
+            <div class="krowb"><span class="kb">Solve in a folder</span><span class="kb">Ask Claude</span></div>
+            <span class="klink">Open on geocaching.com ↗</span>
+            <div class="sep"></div>
+            <div class="krowb ksm"><span class="kb sm p">Grön</span><span>det viktigaste, en per skärm</span></div>
+            <div class="krowb ksm"><span class="kb sm a">Orange</span><span>skapa eller importera</span></div>
+            <div class="krowb ksm"><span class="kb sm">Kantad</span><span>allt annat</span></div>
+            <div class="krowb ksm"><span class="kb sm d">Streckad</span><span>valfritt eller dolt</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-12"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-13">
+    <div class="prop-head"><span class="pid">UI-13</span><h3>Hjälp vidare när inget passar</h3></div>
+    <div class="meta"><span>Skärmar: <b>Lös</b> (inget resultat), <b>Verktyg</b> (sökning utan träff)</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> När Lös inte hittar något står det ”Try the tools for this kind of clue” – utan länk. Appen vet redan att ledtråden är ”Numbers only” men föreslår inga sifferverktyg. En sökning utan träff i Verktyg säger bara ”No tools match your search yet.”</p>
+      <p><b>Förslag:</b> Lös föreslår tre–fyra verktyg som passar det appen ser (siffror → A=1, ASCII, Talbaser, Romerska siffror; prickar och streck → Morse) och en länk till hela gruppen. Tom sökning föreslår närliggande verktyg och ”Paste the text in Solve instead”. Det håller tonen: appen visar vägen, du löser själv.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui13.webp" width="390" height="390" alt="Lös utan resultat: texten No method fits this clue yet utan länkar. Verktygssökningen tidzon: No tools match your search yet." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: Lös utan resultat med förslag på sifferverktygen A=1, ASCII, Bases och Roman som chips och en länk All number tools.">
+          <div class="mi">
+            <div class="krowb"><span class="kchip">Numbers only</span><span class="kchip">10 numbers</span></div>
+            <span class="kh2">Best guesses</span>
+            <div class="kc" style="border-style:dashed;display:grid;gap:8px;text-align:center;padding:14px">
+              <b>Nothing fits on its own yet.</b>
+              <span class="kmuted ksm">It looks like numbers. These tools often help:</span>
+              <div class="krowb" style="justify-content:center"><span class="kchip">A=1</span><span class="kchip">ASCII</span><span class="kchip">Bases</span><span class="kchip">Roman</span></div>
+              <span class="klink">All number tools</span>
+            </div>
+            <div class="sep"></div>
+            <div class="ksearch"><span style="color:var(--ink)">tidzon</span></div>
+            <p class="ksm"><b>No tool called “tidzon”.</b> <span class="kmuted">Close matches:</span></p>
+            <div class="krowb"><span class="kchip">Dates</span><span class="kchip">Angles</span><span class="kchip">Paste it in Solve</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-13"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-14">
+    <div class="prop-head"><span class="pid">UI-14</span><h3>Färre textstorlekar och fasta avstånd</h3></div>
+    <div class="meta"><span>Skärmar: <b>alla</b></span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Appen använder tretton olika textstorlekar (11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24 punkter) och avstånden mellan saker varierar från sida till sida. Man ser det inte direkt, men det är det som gör att en app känns ”nästan” genomarbetad.</p>
+      <p><b>Förslag:</b> Sex storlekar och en avståndsskala (4, 8, 12, 16, 24, 32). Hjälptexter går från 13 till 14 punkter, etiketter (VERSALER) stannar på 11–12. Ingen ny stil – samma typsnitt, bara ordning.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui14.webp" width="390" height="510" alt="Cachesidans övre kort med många olika textstorlekar: etiketter, värden, koordinater, hjälptext." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: en trappa med sex textstorlekar från stor rubrik 28 till etikett 12, och en avståndsskala.">
+          <div class="mi">
+            <div class="ladder">
+              <div><small>Rubrik 28</small><span style="font:700 28px/1.1 var(--head)">Kyrktornen</span></div>
+              <div><small>Avsnitt 20</small><span style="font:700 20px/1.2 var(--head)">Description</span></div>
+              <div><small>Kort 17</small><span style="font:700 17px var(--head)">Gamla kvarnen</span></div>
+              <div><small>Text 16</small><span>Count the church towers.</span></div>
+              <div><small>Hjälp 14</small><span class="kmuted" style="font-size:14px">Saved on this device.</span></div>
+              <div><small>Etikett 12</small><span class="klab" style="font-size:12px">Coordinates</span></div>
+              <div><small>Kod 16</small><span class="kmono" style="font-size:16px;font-weight:600">N 59° 51.540</span></div>
+            </div>
+            <div class="krowb" style="gap:6px;align-items:flex-end">
+              <span style="width:4px;height:4px;background:var(--green)"></span><span style="width:8px;height:8px;background:var(--green)"></span><span style="width:12px;height:12px;background:var(--green)"></span><span style="width:16px;height:16px;background:var(--green)"></span><span style="width:24px;height:24px;background:var(--green)"></span><span style="width:32px;height:32px;background:var(--green)"></span><span class="kmuted ksm">avstånd</span>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-14"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-15">
+    <div class="prop-head"><span class="pid">UI-15</span><h3>Tomma lägen med en tydlig väg vidare</h3></div>
+    <div class="meta"><span>Skärmar: <b>Mina mappar</b>, <b>Imported</b>, <b>Event</b>, <b>Lös</b> innan sökning</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Tomma lägen är en ruta med text, och knappen att göra något ligger utanför rutan (”New cache” under). Det känns som ett meddelande, inte en inbjudan.</p>
+      <p><b>Förslag:</b> En liten teckning i appens stil (höjdkurvor och en nål), en mening om vad sidan är till för och knappen inne i rutan. Samma mönster överallt där en lista kan vara tom.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui15.webp" width="390" height="220" alt="Mina mappar tom: rutan No caches yet och knappen New cache under rutan." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: tom ruta med en liten teckning av höjdkurvor och en nål, texten No folders yet, en förklaring och knappen New cache inne i rutan.">
+          <div class="mi">
+            <div class="kc" style="display:grid;justify-items:center;gap:8px;padding:18px 14px;text-align:center">
+              <svg width="70" height="56" viewBox="0 0 70 56" aria-hidden="true" style="fill:none;stroke:var(--line);stroke-width:1.5"><circle cx="35" cy="30" r="24"/><circle cx="35" cy="30" r="16"/><circle cx="35" cy="30" r="8"/><path d="M35 30c0 0-8-7-8-13a8 8 0 0 1 16 0c0 6-8 13-8 13z" style="fill:var(--orange-button);stroke:var(--ink)"/><circle cx="35" cy="17" r="2.5" style="fill:var(--card);stroke:var(--ink)"/></svg>
+              <b class="kh2">No folders yet</b>
+              <span class="kmuted ksm">A folder keeps the values, notes and final of one multi or mystery.</span>
+              <span class="kb a" style="margin-top:4px">+ New cache</span>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-15"> Bygg detta</label></div>
+  </article>
+</section>
+
+<!-- ===================== SMALL ===================== -->
+<section aria-labelledby="h-low">
+  <div class="group-head"><h2 class="sec" id="h-low">Småputs</h2><span class="tag-impact lo">10 förslag</span></div>
+  <p class="sec-sub">Små saker som tillsammans gör att appen känns omsorgsfullt gjord.</p>
+
+  <article class="prop" id="UI-16">
+    <div class="prop-head"><span class="pid">UI-16</span><h3>Caesar ”All shifts”: markera raden som ser ut som riktigt språk</h3></div>
+    <div class="meta"><span>Skärmar: <b>Caesar</b> (och andra ”alla varianter”-tabeller)</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Tabellen med alla 25 förskjutningar är lika grå rakt igenom; man får läsa varje rad. Appen vet redan vilken rad som liknar engelska eller svenska (Lös använder samma poäng).</p>
+      <p><b>Förslag:</b> Den troligaste raden får en grön kant och en liten etikett ”looks like English” / ”ser ut som svenska”. Inget avslöjas som inte redan står i tabellen – det sparar bara letandet.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui16.webp" width="390" height="420" alt="Caesar-tabellen: rad 1 MAILCARA GREETINGS ser likadan ut som alla andra rader." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: Caesar-tabellen där rad 1 har grön kant och etiketten looks like English.">
+          <div class="mi">
+            <div class="kc">
+              <div class="krowb klab" style="gap:28px;border-bottom:1.5px solid var(--ink);padding-bottom:4px"><span>Shift</span><span>Result</span></div>
+              <div class="krow kmono" style="border-top:0;border-left:3px solid var(--green);padding-left:8px;background:color-mix(in srgb, var(--green) 9%, transparent);flex-wrap:wrap"><span style="width:28px">1</span><span class="grow" style="font-weight:600">MAILCARA GREETINGS</span><span class="kbadge g" style="font-family:var(--body)">looks like English</span></div>
+              <div class="krow kmono kmuted"><span style="width:28px">2</span><span class="grow">LZHKBZQZ FQDDSHMFR</span></div>
+              <div class="krow kmono kmuted"><span style="width:28px">3</span><span class="grow">KYGJAYPY EPCCRGLEQ</span></div>
+              <div class="krow kmono kmuted"><span style="width:28px">4</span><span class="grow">JXFIZXOX DOBBQFKDP</span></div>
+              <div class="krow kmono kmuted"><span style="width:28px">5</span><span class="grow">IWEHYWNW CNAAPEJCO</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-16"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-17">
+    <div class="prop-head"><span class="pid">UI-17</span><h3>Cachekort: bara status som betyder något, och en stämpel när den är hittad</h3></div>
+    <div class="meta"><span>Skärmar: <b>Imported</b>, <b>Mina mappar</b></span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Nästan alla kort har etiketten ”Not started”, så den säger ingenting men tar blicken. Hittade cacher ser ut som alla andra.</p>
+      <p><b>Förslag:</b> Ingen etikett för ”inte påbörjad”. Pågår och Löst får färgade etiketter; Hittad blir en lätt sned stämpel ”HITTAD” / ”FOUND” – en liten detalj som passar anteckningsboken. Avståndet visas till höger när positionen är känd.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui17.webp" width="390" height="370" alt="Fyra cachekort med etiketterna Not started, Not started, Did not find och Not started." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: cachekort utan Not started, ett med etiketten In progress och ett med en sned stämpel FOUND.">
+          <div class="mi">
+            <div class="kcard"><div class="row"><span class="code">GCTEST6 · Letterbox · D3/T1.5</span></div><div class="row"><span class="nm">Ett gammalt brev</span><span class="kmono ksm kmuted">1.4 km</span></div></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST1 · Mystery · D3/T1.5</span><span class="kbadge o">In progress</span></div><div class="row"><span class="nm">Kyrktornen</span><span class="kmono ksm kmuted">180 m</span></div></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST2 · Multi · D3/T1.5</span><span class="kbadge">Did not find</span></div><div class="row"><span class="nm">Gamla kvarnen</span><span class="kmono ksm kmuted">320 m</span></div></div>
+            <div class="kcard" style="opacity:.92"><div class="row"><span class="code">GCTEST4 · Traditional · D3/T1.5</span></div><div class="row"><span class="nm">Under bron</span></div><span class="kstamp">FOUND</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-17"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-18">
+    <div class="prop-head"><span class="pid">UI-18</span><h3>Meddelanden i klartext som inte följer med till andra flikar</h3></div>
+    <div class="meta"><span>Skärmar: <b>alla</b> (efter import, kopiering, sparning)</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Efter en import står ”10 new, 0 updated” kvar och följer med till Lös-fliken, där det täcker innehåll (och i designbilderna knappen ”Stuck? Ask Claude”). ”0 updated” är onödig information.</p>
+      <p><b>Förslag:</b> Klartext – ”10 caches imported” / ”10 cacher importerade” (”…3 updated” bara när det finns några) – med knappen <b>Show</b>. Meddelandet försvinner när man byter flik.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui18.webp" width="390" height="464" alt="Lös-fliken med meddelandet 10 new, 0 updated kvar nere vid flikraden." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: Imported-sidan med meddelandet 10 caches imported och knappen Show ovanför flikraden.">
+          <div class="mi" style="min-height:250px;align-content:start">
+            <span class="kh1">Imported caches</span>
+            <div class="kcard"><div class="row"><span class="code">GCTEST1 · Mystery</span></div><div class="row"><span class="nm">Kyrktornen</span></div></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST2 · Multi</span></div><div class="row"><span class="nm">Gamla kvarnen</span></div></div>
+            <div style="justify-self:center;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:6px;padding:8px 8px 8px 14px;box-shadow:3px 3px 0 var(--orange);font-weight:500;font-size:13.5px;margin-top:8px">10 caches imported <span style="border:1.5px solid var(--paper);border-radius:6px;padding:5px 10px;font-weight:600">Show</span></div>
+          </div>
+          <div class="ktabs"><span class="ktab"><svg><use href="#i-solve"/></svg>Solve</span><span class="ktab"><svg><use href="#i-tools"/></svg>Tools</span><span class="ktab"><svg><use href="#i-map"/></svg>Map</span><span class="ktab on"><svg><use href="#i-caches"/></svg>Caches</span><span class="ktab"><svg><use href="#i-gear"/></svg>Settings</span></div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-18"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-19">
+    <div class="prop-head"><span class="pid">UI-19</span><h3>Fliken ”More” heter det den är, och den aktiva fliken får ett märke</h3></div>
+    <div class="meta"><span>Skärmar: <b>flikraden</b>, <b>Inställningar</b></span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Fliken heter ”More” / ”Mer” men sidan heter ”Settings” / ”Inställningar”, och samma sida öppnas också från knappen uppe till höger. Den aktiva fliken syns bara genom grön färg, vilket är svagt i solljus.</p>
+      <p><b>Förslag:</b> Fliken får kugghjulsikon och namnet ”Settings” / ”Inställningar” (Om-texten ligger kvar längst ner på sidan). Den aktiva fliken får ett litet orange bokmärke i överkanten, som en flik i en anteckningsbok.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui19.webp" width="390" height="210" alt="Inställningssidans topp med rubriken Settings och knappen uppe till höger, och flikraden där sista fliken heter More." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: rubriken Settings och flikraden där sista fliken heter Settings med kugghjul och har ett orange märke i överkanten.">
+          <div class="mi"><div class="kbrand"><span class="kmark"></span>Pocket Brain</div><span class="kh1">Settings</span><div class="kc kmuted ksm">App language · Spoiler guard · Theme …</div></div>
+          <div class="ktabs notch"><span class="ktab"><svg><use href="#i-solve"/></svg>Solve</span><span class="ktab"><svg><use href="#i-tools"/></svg>Tools</span><span class="ktab"><svg><use href="#i-map"/></svg>Map</span><span class="ktab"><svg><use href="#i-caches"/></svg>Caches</span><span class="ktab on"><svg><use href="#i-gear"/></svg>Settings</span></div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-19"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-20">
+    <div class="prop-head"><span class="pid">UI-20</span><h3>Ordval på engelska och svenska</h3></div>
+    <div class="meta"><span>Skärmar: <b>Imported</b>, <b>Caesar</b>, <b>Substitution solver</b>, <b>cachesidan</b>, <b>Lös</b></span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Några ord är tekniska eller klumpiga. ”Fältanteckningsfil” är svårt att läsa och säger inte vad man får; geocaching.com själv kallar det ”Utkast” (Drafts). ”Back” som kolumnrubrik i Caesar är oklart. ”Tries: 4721” låter som en logg. ”Not now” / ”Inte nu” som loggval är otydligt.</p>
+      <p><b>Förslag:</b> Byt till orden i tabellen. Tonen i övrigt är bra: den hjälper dig att lösa själv och fuskar inte.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui20.webp" width="390" height="270" alt="Knapparna Event (1 kommande) och Fältanteckningsfil, Caesar-kolumnen BACK, raden Tries: 4721 och loggvalen Inte nu, Hittade den, Hittade den inte, Anteckning." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: en tabell med nuvarande ord och föreslagna ord.">
+          <div class="mi">
+            <table class="wt">
+              <thead><tr><th>I dag</th><th>Förslag</th></tr></thead>
+              <tbody>
+                <tr><td>Fältanteckningsfil</td><td>Loggutkast</td></tr>
+                <tr><td>Field notes file</td><td>Log drafts</td></tr>
+                <tr><td>Back (kolumn i Caesar)</td><td>Shift / Steg</td></tr>
+                <tr><td>Tries: 4721</td><td>4 721 keys tried / 4 721 nycklar provade</td></tr>
+                <tr><td>Not now / Inte nu</td><td>No log yet / Ingen logg än</td></tr>
+                <tr><td>10 new, 0 updated</td><td>10 caches imported / 10 cacher importerade</td></tr>
+                <tr><td>Language: EN + SV</td><td>English + Swedish / Engelska + svenska</td></tr>
+                <tr><td>These are my corrected coordinates</td><td>I have corrected coordinates / Jag har korrigerade koordinater</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-20"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-21">
+    <div class="prop-head"><span class="pid">UI-21</span><h3>Den hårda skuggan syns även i mörkt läge</h3></div>
+    <div class="meta"><span>Skärmar: <b>alla i mörkt läge</b></span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Den förskjutna skuggan under kort och knappar är stilens kännetecken. I mörkt läge är den svart mot nästan svart och försvinner, så korten blir platta.</p>
+      <p><b>Förslag:</b> I mörkt läge ritas skuggan i en dämpad grågrön ton som syns mot bakgrunden, som en tryckt kant. Bara en färg ändras.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui21.webp" width="390" height="450" alt="Mina mappar i mörkt läge: kortet och knappen New cache saknar synlig skugga." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss, mörkt läge)</span>
+        <div class="m dk" role="img" aria-label="Skiss i mörkt läge: cachekortet och knappen New cache har en synlig grågrön förskjuten skugga.">
+          <div class="mi" style="--shadow:#46524A">
+            <div class="krowb" style="border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;gap:0"><span style="flex:1;text-align:center;padding:8px 0;font-weight:600;font-size:13px;background:#2E4A35">My folders</span><span style="flex:1;text-align:center;padding:8px 0;font-weight:600;font-size:13px">Imported</span></div>
+            <div class="krowb"><span class="kchip on" style="background:#2E4A35;border-color:#2E4A35;color:var(--ink)">All 1</span><span class="kchip">In progress 1</span><span class="kchip">Solved</span></div>
+            <div class="kcard"><div class="row"><span class="code">GCTEST1 · Mystery</span><span class="kbadge o">In progress</span></div><div class="row"><span class="nm">Kyrktornen</span></div></div>
+            <span class="kb a" style="justify-self:start">+ New cache</span>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-21"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-22">
+    <div class="prop-head"><span class="pid">UI-22</span><h3>Lite större små texter: fliknamn och hjälptexter</h3></div>
+    <div class="meta"><span>Skärmar: <b>flikraden</b>, hjälptexter överallt</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Fliknamnen är 11 punkter och hjälptexterna 13. Kontrasten är god, men utomhus med telefonen i ena handen är det i minsta laget.</p>
+      <p><b>Förslag:</b> Fliknamn 12 punkter, hjälptexter 14. Ryms utan att något bryts, även ”Inställningar” på svenska.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui22.webp" width="390" height="122" alt="Flikraden med små fliknamn och en hjälptext i 13 punkter." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: hjälptext i 14 punkter och flikraden med fliknamn i 12 punkter på svenska.">
+          <div class="mi"><p class="kmuted" style="font-size:14px">Koordinaterna på cachesidan. Används för att kontrollera att finalen verkar rimlig.</p></div>
+          <div class="ktabs big notch"><span class="ktab on"><svg><use href="#i-solve"/></svg>Lös</span><span class="ktab"><svg><use href="#i-tools"/></svg>Verktyg</span><span class="ktab"><svg><use href="#i-map"/></svg>Karta</span><span class="ktab"><svg><use href="#i-caches"/></svg>Cacher</span><span class="ktab"><svg><use href="#i-gear"/></svg>Inställningar</span></div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-22"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-23">
+    <div class="prop-head"><span class="pid">UI-23</span><h3>Ingen knapp för loggutkast när det inte finns något att skicka</h3></div>
+    <div class="meta"><span>Skärm: <b>Imported</b> (tom)</span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Innan något är importerat visas knappen ”Field notes file” mitt på sidan, ovanför rutan som säger att inga cacher finns. Den leder ingenstans och förvirrar en ny användare.</p>
+      <p><b>Förslag:</b> Visa knappen (eller länken ”Loggutkast (2)” i UI-05) bara när det finns loggar att spara. Den tomma sidan får då bara import och hjälp.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui23.webp" width="390" height="220" alt="Tom Imported-sida med knappen Field notes file ovanför rutan No imported caches yet." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: tom Imported-sida med bara importknappen, länken till Pocket Queries och en kort förklaring.">
+          <div class="mi">
+            <div class="kc" style="display:grid;justify-items:center;gap:8px;padding:18px 14px;text-align:center">
+              <b class="kh2">No imported caches yet</b>
+              <span class="kmuted ksm">Run a Pocket Query on geocaching.com, download the zip and import it here.</span>
+              <span class="kb a">↓ Import GPX or zip</span>
+              <span class="klink">Pocket Queries on geocaching.com ↗</span>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-23"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-24">
+    <div class="prop-head"><span class="pid">UI-24</span><h3>Datorn: använd bredden – senaste cacher i sidomenyn, cachesidan i två spalter</h3></div>
+    <div class="meta"><span>Skärmar: <b>dator</b> (alla, mest cachesidan och Lös)</span><span>Insats: <b>M</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> På datorn är sidomenyn tom under fem länkar, det finns en tom remsa överst med bara ”EN + SV”, och cachesidan sträcker statusknapparna över hela bredden (varje knapp blir 450 punkter bred). Originalskissen för datorn hade ”Recent caches” i sidomenyn.</p>
+      <p><b>Förslag:</b> ”Senaste cacher” (tre–fem) i sidomenyn. Cachesidan i två spalter: beskrivning, ledtråd och waypoints till vänster; koordinat, Navigera och ”Min logg” i en kolumn till höger som stannar kvar när man rullar. Den tomma remsan överst tas bort (följer av UI-02).</p>
+    </div>
+    <div class="pair wide">
+      <figure><span class="lab">Före</span><div class="shot desk"><img src="ui24.webp" width="800" height="500" alt="Cachesidan på dator: sidomenyn tom under länkarna, och statusknapparna sträcker sig över hela bredden." loading="lazy"></div></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m wide" role="img" aria-label="Skiss av datorvy: sidomeny med Recent caches, och cachesidan i två spalter med beskrivning till vänster och koordinat, Navigera och Min logg till höger.">
+          <div class="kdesk">
+            <div class="kside">
+              <div class="kbrand" style="font-size:14px;margin-bottom:8px"><span class="kmark" style="width:18px;height:18px"></span>Pocket Brain</div>
+              <span class="nv">Solve</span><span class="nv">Tools</span><span class="nv">Map</span><span class="nv on">Caches</span><span class="nv">Settings</span>
+              <div class="rc"><span class="klab">Recent caches</span><div><b>Kyrktornen</b><span>GCTEST1 · in progress</span></div><div><b>Gamla kvarnen</b><span>GCTEST2 · stage 2/3</span></div></div>
+            </div>
+            <div style="min-width:0">
+              <div class="kbar" style="padding-top:14px"><span class="kback"></span><div style="min-width:0"><div class="s kmono">GCTEST1 · Mystery · D3/T1.5</div><div class="t" style="font-size:22px">Kyrktornen</div></div></div>
+              <div class="kmain2">
+                <div style="display:grid;gap:10px">
+                  <div><div class="kh2">Hint</div><span class="kb sm d" style="margin-top:6px">Show the hint</span></div>
+                  <div><div class="kh2">Description</div><div class="kc ksm" style="margin-top:6px">Från toppen av backen ser man flera kyrktorn. Räkna dem: det är <b>X</b>. Avkoda sedan: <b>TSFVH HPJZC BKNG</b>. Final: N 59° 5A.BCD E 017° 3E.(A+C)(D-1)0</div></div>
+                  <div class="kh2">Waypoints (0)</div>
+                </div>
+                <div style="display:grid;gap:10px;align-content:start">
+                  <div class="kc r"><div class="klab">Coordinates</div><div class="kmono" style="font-weight:600;font-size:14px">N 59° 51.540 E 017° 37.980</div><div class="krowb" style="margin-top:8px"><span class="kb sm p">Navigate</span><span class="kb sm">Copy</span><span class="kb sm">Map</span></div></div>
+                  <div class="kc"><div class="klab">My log</div><div class="krowb" style="margin-top:6px"><span class="kchip on">Not started</span><span class="kchip">Solved</span><span class="kchip">Found</span><span class="kchip">DNF</span></div></div>
+                  <div class="krowb"><span class="kb sm">Solve in a folder</span><span class="kb sm">Ask Claude</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-24"> Bygg detta</label></div>
+  </article>
+
+  <article class="prop" id="UI-25">
+    <div class="prop-head"><span class="pid">UI-25</span><h3>Små glädjeämnen: en stämpel när finalen är klar, mjuk avtäckning</h3></div>
+    <div class="meta"><span>Skärmar: <b>mappen</b>, <b>Lös</b>, <b>cachesidan</b></span><span>Insats: <b>S</b></span></div>
+    <div class="txt">
+      <p><b>Problem:</b> Appen reagerar likadant på allt. När finalen räknats ut, eller när man trycker fram ett svar, händer inget som känns – det dyker bara upp.</p>
+      <p><b>Förslag:</b> Tre små detaljer i anteckningsbokens anda: en stämpel ”FINAL ✓” som trycks fram på finalkortet första gången alla bokstäver har värden; svaret på Lös skärps upp under en kort stund i stället för att hoppa fram; en kort vibration när man markerar en cache som hittad (på telefoner som kan). Allt stängs av för den som valt ”minska rörelse”.</p>
+    </div>
+    <div class="pair">
+      <figure><span class="lab">Före</span><div class="shot"><img src="ui25.webp" width="390" height="310" alt="Det gröna finalkortet i mappen, utan någon markering av att finalen är klar." loading="lazy"></div><figcaption class="cap">Finalkortet i dag</figcaption></figure>
+      <figure><span class="lab">Efter (skiss)</span>
+        <div class="m" role="img" aria-label="Skiss: det gröna finalkortet med en lätt sned stämpel FINAL med bock i hörnet.">
+          <div class="mi">
+            <div class="kfinal" style="position:relative"><span class="klab" style="color:inherit;opacity:.85">Final coordinate</span><span class="c">N 59° 51.427<br>E 017° 38.360</span><span class="ksm">✓ 412 m from the listed coordinates</span>
+              <span style="position:absolute;right:12px;top:14px;transform:rotate(-10deg);border:2px solid var(--green-ink);border-radius:4px;padding:2px 8px;font:700 13px var(--head);letter-spacing:.12em;opacity:.9">FINAL ✓</span>
+              <div class="krowb"><span class="kb sm">Copy</span><span class="kb sm">Show on map</span></div>
+            </div>
+            <p class="annot">Stämpeln trycks fram en gång, med en liten studs.</p>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pick"><label><input type="checkbox" data-id="UI-25"> Bygg detta</label></div>
+  </article>
+</section>
+
+<section aria-labelledby="h-done">
+  <h2 class="sec" id="h-done">Klar? Kopiera dina val</h2>
+  <div class="box">
+    <div class="copybar" style="margin-top:0">
+      <button type="button" class="btn copy-btn">Kopiera mina val</button>
+      <span class="status" aria-live="polite" data-status>Inga val ännu.</span>
+      <div class="manual" data-manual><label class="lab" for="manual-2">Kopieringen gick inte – markera texten och kopiera själv</label><textarea id="manual-2" readonly rows="2"></textarea></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-base">
+  <h2 class="sec" id="h-base">Underlag</h2>
+  <p class="sec-sub">Skärmbilderna togs i en Chrome-webbläsare på telefonstorlek (390 × 844) och datorstorlek (1280 × 800), i ljust och mörkt läge och på engelska och svenska, med påhittade cacher. Kartbilderna är tomma eftersom testet körs utan uppkoppling. Kamera och mikrofon provades inte på riktigt.</p>
+  <details class="gal">
+    <summary>Visa appen som den ser ut i dag (19 bilder)</summary>
+    <div class="grid">
+      <figure><img src="g01.webp" width="390" height="844" alt="Lös med resultat" loading="lazy"><figcaption>Lös, med resultat</figcaption></figure>
+      <figure><img src="g02.webp" width="390" height="844" alt="Verktyg, grupper" loading="lazy"><figcaption>Verktyg</figcaption></figure>
+      <figure><img src="g03.webp" width="390" height="844" alt="Pigpen-knappsats" loading="lazy"><figcaption>Symbolknappsats (pigpen)</figcaption></figure>
+      <figure><img src="g04.webp" width="390" height="844" alt="Karta" loading="lazy"><figcaption>Karta</figcaption></figure>
+      <figure><img src="g05.webp" width="390" height="844" alt="Navigering med kompass" loading="lazy"><figcaption>Navigering med kompass</figcaption></figure>
+      <figure><img src="g06.webp" width="390" height="844" alt="Mina mappar" loading="lazy"><figcaption>Mina mappar</figcaption></figure>
+      <figure><img src="g07.webp" width="390" height="844" alt="Importerade cacher" loading="lazy"><figcaption>Importerade cacher</figcaption></figure>
+      <figure><img src="g08.webp" width="390" height="844" alt="Cachesida" loading="lazy"><figcaption>Cachesida</figcaption></figure>
+      <figure><img src="g09.webp" width="390" height="844" alt="Mapp med formel" loading="lazy"><figcaption>Mapp med formel</figcaption></figure>
+      <figure><img src="g10.webp" width="390" height="844" alt="Fråga Claude, ledtrådsstegen" loading="lazy"><figcaption>Fråga Claude</figcaption></figure>
+      <figure><img src="g11.webp" width="390" height="844" alt="Inställningar" loading="lazy"><figcaption>Inställningar</figcaption></figure>
+      <figure><img src="g17.webp" width="390" height="844" alt="Bladet för fältanteckningar" loading="lazy"><figcaption>Fältanteckningar</figcaption></figure>
+      <figure><img src="g18.webp" width="390" height="844" alt="Event" loading="lazy"><figcaption>Event</figcaption></figure>
+      <figure><img src="g12.webp" width="390" height="844" alt="Lös i mörkt läge" loading="lazy"><figcaption>Lös, mörkt</figcaption></figure>
+      <figure><img src="g13.webp" width="390" height="844" alt="Verktyg i mörkt läge" loading="lazy"><figcaption>Verktyg, mörkt</figcaption></figure>
+      <figure><img src="g14.webp" width="390" height="844" alt="Cachesida i mörkt läge" loading="lazy"><figcaption>Cachesida, mörkt</figcaption></figure>
+      <figure><img src="g15.webp" width="390" height="844" alt="Importerade cacher på svenska" loading="lazy"><figcaption>Importerade, svenska</figcaption></figure>
+      <figure><img src="g16.webp" width="390" height="844" alt="Verktyg på svenska" loading="lazy"><figcaption>Verktyg, svenska</figcaption></figure>
+    </div>
+    <div class="grid wide2"><figure><img src="g19.webp" width="640" height="400" alt="Lös på dator" loading="lazy"><figcaption>Lös på dator</figcaption></figure></div>
+  </details>
+  <details class="gal">
+    <summary>Visa originalskisserna (rad A, tre bilder)</summary>
+    <div class="grid">
+      <figure><img src="s01.webp" width="390" height="844" alt="Originalskiss: Lös med ett stort bästa svar och korta rader" loading="lazy"><figcaption>Skiss: Lös</figcaption></figure>
+      <figure><img src="s02.webp" width="390" height="844" alt="Originalskiss: Verktyg med Recently used" loading="lazy"><figcaption>Skiss: Verktyg</figcaption></figure>
+      <figure><img src="s03.webp" width="390" height="844" alt="Originalskiss: Gå till en punkt med kompassring" loading="lazy"><figcaption>Skiss: Gå till en punkt</figcaption></figure>
+    </div>
+  </details>
+</section>
+
+<p class="foot">D-004 · underlag för beslut, inget är byggt. Valen sparas bara i den här webbläsaren.</p>
+</div>
+
+<script>
+{
+  const KEY = 'pb-d004-val';
+  const boxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-id]'));
+  const statuses = Array.from(document.querySelectorAll('[data-status]'));
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(saved)) saved = []; } catch (e) { saved = []; }
+
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.dataset.id);
+  const text = () => { const c = chosen(); return 'D-004 välj: ' + (c.length ? c.join(', ') : 'inga'); };
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(chosen())); } catch (e) { /* convenience only */ } };
+  const setStatus = (msg) => statuses.forEach((s) => { s.textContent = msg; });
+  const refresh = () => {
+    boxes.forEach((b) => { const art = b.closest('.prop'); if (art) art.classList.toggle('is-chosen', b.checked); });
+    const n = chosen().length;
+    setStatus(n ? (n === 1 ? '1 förslag valt.' : n + ' förslag valda.') : 'Inga val ännu.');
+  };
+  boxes.forEach((b) => {
+    b.checked = saved.indexOf(b.dataset.id) !== -1;
+    b.addEventListener('change', () => { store(); refresh(); document.querySelectorAll('[data-manual]').forEach((m) => m.classList.remove('show')); });
+  });
+  refresh();
+
+  const showManual = (btn, t) => {
+    const bar = btn.closest('.copybar');
+    const m = bar && bar.querySelector('[data-manual]');
+    if (!m) return;
+    const ta = m.querySelector('textarea');
+    ta.value = t;
+    m.classList.add('show');
+    setStatus('Kopieringen stoppades av webbläsaren. Texten står i rutan nedan.');
+    try { ta.focus(); ta.select(); } catch (e) { /* ignore */ }
+  };
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = text();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(() => { setStatus('Kopierat: ' + t); }, () => showManual(btn, t));
+        } else {
+          showManual(btn, t);
+        }
+      } catch (e) {
+        showManual(btn, t);
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>
