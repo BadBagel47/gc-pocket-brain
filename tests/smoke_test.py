@@ -146,7 +146,7 @@ def check_release_files():
         rel = path.relative_to(REPO).as_posix()
         if path.is_file() and rel.split("/")[0] not in SKIP and not rel.startswith(".") \
                 and rel not in {"sw.js", "README.md", "AGENTS.md", "HANDOFF.md", "BACKLOG.md", "package.json",
-                                "vendor/geo-kit/README.md", "vendor/geo-kit/VERSION"}:
+                                "vendor/geo-kit/README.md", "vendor/geo-kit/VERSION", "CNAME"}:
             shipped.add(rel)
     missing = sorted(shipped - listed)
     check(not missing, "every shipped file is listed in sw.js" + (f" – missing: {missing}" if missing else ""))

@@ -2,7 +2,7 @@
 
 A pocket toolbox for solving geocaching multis and mysteries: paste anything and let it find the method, keep a folder per cache, and work out final coordinates from formulas. Mobile first, works offline, decodes English and Swedish.
 
-**Open the app:** https://badbagel47.github.io/gc-pocket-brain/
+**Open the app:** https://pocketbrain.trythis.one/
 
 Status: version 0.4. What works:
 

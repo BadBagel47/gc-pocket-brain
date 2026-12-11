@@ -7,10 +7,7 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: the owner's feedback from the phone (2026-12-11).
 
-- **A** – standard model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS)
-  - F-034 – Own address pocketbrain.trythis.one: CNAME file and links in README/HANDOFF
-  - Decided 2026-12-11 (Q13): no extra steps to move the data; losing what is saved on the phone in the move is fine.
-- **B** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
+- **A** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
   - 2026-12-11: review written (25 proposals UI-01–UI-25: 6 high, 9 medium, 10 polish), kept on branch `claude/d004-review-1797020117` in `docs/design/review/` (not on main). It could not be published as a private page here: this session may not attach files. Waits for the owner: how to publish it.
@@ -21,7 +18,6 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-034 | Own address pocketbrain.trythis.one (owner 2026-12-11): INFRA asked for DNS (CNAME → badbagel47.github.io) and domain verification; then a CNAME file, Pages custom domain with HTTPS, updated links, and moving the phone's data (it is tied to the old address) | Medium | v2 |
 | D-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
@@ -31,6 +27,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| F-034 | Own address https://pocketbrain.trythis.one/ (CNAME file; DNS by trythis-infra, DNS only, not behind the Sweden-only rule); links updated; the old address redirects; phone data not moved (Q13) | 2026-12-11 |
 | B-004 | The Model setting puts its list under the text (v0.9.1) | 2026-12-11 |
 | F-031 | New About heading: "Pocket Brain helps you crack multis and mysteries yourself…" (v0.9.1, Q11) | 2026-12-11 |
 | F-032 | Ask Claude shows only when a key is saved, on the Solve tab and cache pages; Settings says so in a shorter text (v0.9.1, Q12) | 2026-12-11 |

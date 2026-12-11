@@ -25,7 +25,7 @@ Project language: English (product text and README)
 - Next runs: see "Proposed runs" in [BACKLOG.md](BACKLOG.md).
 
 ## Publishing
-- GitHub Pages from the `main` branch, root folder: https://badbagel47.github.io/gc-pocket-brain/ (live since 2026-12-07).
+- GitHub Pages from the `main` branch, root folder, at the own address https://pocketbrain.trythis.one/ (F-034, 2026-12-11; the `CNAME` file sets it, DNS by trythis-infra: CNAME → badbagel47.github.io, DNS only, not behind the Sweden-only rule). The old address https://badbagel47.github.io/gc-pocket-brain/ redirects there. Data saved on phones under the old address does not follow (accepted, Q13).
 - Every release: bump `APP_VERSION` in `js/app.js` and `CACHE_VERSION` in `sw.js` (same number) and list new files in `APP_FILES` in `sw.js`. The smoke test checks both. Phones then get a "A new version is ready – Reload" message.
 - Verify: `python3 tests/smoke_test.py` (phone and desktop size, settings, offline start, release file list).
 
