@@ -15,7 +15,7 @@ Prioritised for: a usable first version on the phone as soon as possible.
   - Decided 2026-12-11 (Q2): about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
 - **C** – strong model, medium level – Travel there with Vilse – waits for vilse (a link that opens Vilse with a destination)
   - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page: opens the owner's public transport app Vilse with the destination (and, for events, arrival by the start time)
-  - Decided 2026-12-11 (Q5–Q7): button on the cache page, event cards and the navigation page; the same point as Navigate (the solved final); events planned to arrive by the start time. Asked the Vilse session to add a destination link (2026-12-11).
+  - Decided 2026-12-11 (Q5–Q7): button on the cache page, event cards and the navigation page; the same point as Navigate (the solved final); events planned to arrive by the start time. The button is off by default and turned on in Settings, since Vilse is only made for local use (owner, 2026-12-11). Asked the Vilse session to add a destination link (2026-12-11).
 
 Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
@@ -24,7 +24,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-029 | Travel there with Vilse (requested 2026-12-11): a button that opens the owner's public transport app Vilse (BadBagel47/vilse, https://badbagel47.github.io/vilse/) with the cache's or event's coordinates and name as destination, planning from where you are; for events, arriving by the start time. Waits for vilse: it has no link that sets a destination yet (only shared trips, `#dela=`; coordinates can be pasted in its search). Needed in vilse: e.g. `#till=lat,lon&namn=…&framme=YYYY-MM-DDTHH:MM`. Vilse sends the destination via its Worker to ResRobot (Trafiklab) to find trips | Medium | v2 |
+| F-029 | Travel there with Vilse (requested 2026-12-11; off by default, turned on in Settings): a button that opens the owner's public transport app Vilse (BadBagel47/vilse, https://badbagel47.github.io/vilse/) with the cache's or event's coordinates and name as destination, planning from where you are; for events, arriving by the start time. Waits for vilse: it has no link that sets a destination yet (only shared trips, `#dela=`; coordinates can be pasted in its search). Needed in vilse: e.g. `#till=lat,lon&namn=…&framme=YYYY-MM-DDTHH:MM`. Vilse sends the destination via its Worker to ResRobot (Trafiklab) to find trips | Medium | v2 |
 | F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
