@@ -21,6 +21,11 @@ import {
 import { gcCodeToId, gcIdToCode } from '../lib/gccode.js';
 import { findPattern, findAnagrams } from '../lib/words.js';
 import { scoreText, letterOrder } from '../lib/language.js';
+import { crackVigenere, parseKeyLengths, MAX_KEY_LENGTH } from '../lib/vigcrack.js';
+import {
+  adfgvxEncode, adfgvxDecode, adfgvxSquare, squareRows, bifid, bifidSquare, trifid, trifidAlphabet, fourSquare, fourSquareSquares,
+  oneTimePad, bwtEncode, bwtDecode, parsePeriod,
+} from '../lib/hardciphers.js';
 import {
   parseCoordinate, formatDMM, formatDMS, formatDD, inverse, project, midpoint, formatDistance,
   toGrid, fromGrid, GRIDS, toUTM, parseGrid, antipode, intersectLines, intersectCircles,
@@ -36,7 +41,7 @@ const ALPHABET_INPUT = { id: 'alphabet', label: 'Alphabet', type: 'select', opti
 const TEXT_INPUT = { id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' };
 
 export const GROUPS = [
-  { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Playfair, rail fence, Bacon…' },
+  { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Playfair, ADFGVX, automatic solvers…' },
   { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates, resistors, colours, elements…' },
   { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags, hexahue, keyboards…' },
   { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
@@ -222,6 +227,124 @@ export const TOOLS = [
       const free = letterOrder(lang).split('').filter((c) => !used.has(c));
       if (used.size) rows.push(['Plain letters not yet used', free.join(' ')]);
       return { rows };
+    },
+  },
+  // Hard ciphers and automatic solvers (F-016)
+  {
+    id: 'vigenerecrack', group: 'text', title: 'Vigenère without a key', keywords: 'vigenere vigenère crack break solve unknown key length kasiski friedman index of coincidence automatic',
+    desc: 'Finds the key of a Vigenère text by letter statistics: first the likely key lengths (Index of Coincidence), then each key letter. Shows the best keys, ranked by how much the result looks like the language. Works best with about 100 letters or more; a long key needs more text. To try one key length, type just that number.',
+    inputs: [TEXT_INPUT, { id: 'length', label: 'Key length', type: 'text', placeholder: 'e.g. 5 or 3-12', default: '1-20' }, ALPHABET_INPUT],
+    run: ({ text, length, alphabet }) => {
+      if (!text) return null;
+      const range = parseKeyLengths(length || '1-20');
+      if (!range) return { error: tr('Write a key length such as 5, or a range such as 3-12 (at most {max}).', { max: MAX_KEY_LENGTH }) };
+      const r = crackVigenere(text, { alphabetId: alphabet, minLength: range.min, maxLength: range.max, top: 6 });
+      if (r.error) return { error: 'Too few letters for these key lengths. Use more text or a shorter key.' };
+      const iocs = r.lengths.slice(0, 5).map((l) => `${l.length} (${l.ioc.toFixed(3)})`).join(', ');
+      let note = tr('Likely key lengths by Index of Coincidence (the language is about {ioc}): {list}', { ioc: r.expectedIoc.toFixed(3), list: iocs });
+      if (r.letters < 60) note = `${tr('Short texts give uncertain keys.')} ${note}`;
+      return { table: { head: ['Key', 'Result'], rows: r.results.map((x) => [x.key, x.text]) }, note };
+    },
+  },
+  {
+    id: 'subsolve', group: 'text', title: 'Substitution solver', custom: 'subsolve',
+    keywords: 'substitution monoalphabetic cryptogram automatic solve break crack hill climbing aristocrat',
+    desc: 'Solves a simple substitution cipher (each letter always stands for the same other letter) by trying keys and keeping those that make the text look more like the language. It needs a fairly long text, about 100 letters or more; short texts give several equally likely answers. Wrong letters can be fixed by hand before you continue.',
+    inputs: [TEXT_INPUT, { id: 'fixed', label: 'Fixed letters', type: 'text', placeholder: 'e.g. X=E Q=T' }, ALPHABET_INPUT],
+    run: () => null,
+  },
+  {
+    id: 'adfgvx', group: 'text', title: 'ADFGX / ADFGVX', keywords: 'adfgx adfgvx german war cipher polybius square transposition fractionation',
+    desc: 'Each letter becomes two of the letters A, D, F, G, (V,) X from a key square, then the columns are mixed by a transposition key. ADFGVX uses a 6×6 square with digits, ADFGX a 5×5 square where J counts as I. The square is built from its key word (or give all signs of the square in order).',
+    inputs: [TEXT_INPUT,
+      { id: 'variant', label: 'Cipher', type: 'select', options: [['adfgvx', 'ADFGVX (6×6, with digits)'], ['adfgx', 'ADFGX (5×5, J = I)']], default: 'adfgvx' },
+      { id: 'square', label: 'Square key', type: 'text', placeholder: 'e.g. a key word, or the whole square' },
+      { id: 'key', label: 'Transposition key', type: 'text', placeholder: 'e.g. PRIVACY' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
+    run: ({ text, variant, square, key, mode }) => {
+      if (!text) return null;
+      const fn = mode === 'encode' ? adfgvxEncode : adfgvxDecode;
+      const r = fn(text, square, key, variant);
+      if (r.error === 'key') return { error: 'Type a transposition key.' };
+      if (r.error === 'empty') return { error: mode === 'encode' ? 'Nothing here can be encoded.' : tr('The cipher text uses only the letters {letters}.', { letters: variant === 'adfgx' ? 'A D F G X' : 'A D F G V X' }) };
+      if (r.error === 'odd') return { error: 'The number of cipher letters must be even: one is missing or extra.' };
+      const size = variant === 'adfgx' ? 5 : 6;
+      return { rows: [['Result', r.text], ['Key square', squareRows(adfgvxSquare(square, variant), size).join(' ')]] };
+    },
+  },
+  {
+    id: 'bifid', group: 'text', title: 'Bifid', keywords: 'bifid delastelle polybius square fractionation period',
+    desc: 'Delastelle\'s Bifid: each letter is written as row and column of a 5×5 key square (J counts as I); the rows and columns are mixed and read back in pairs. With a period the text is handled in blocks of that many letters. The result is capital letters without spaces.',
+    inputs: [TEXT_INPUT, { id: 'key', label: 'Key', type: 'text', placeholder: 'e.g. a key word' },
+      { id: 'period', label: 'Period (empty = whole text)', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 5' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
+    run: ({ text, key, period, mode }) => {
+      if (!text) return null;
+      const p = parsePeriod(period);
+      if (p === null) return { error: 'The period must be a whole number.' };
+      const out = bifid(text, key, { decode: mode === 'decode', period: p });
+      if (!out) return { error: 'Bifid uses the letters A–Z.' };
+      return { rows: [['Result', out], ['Key square', squareRows(bifidSquare(key), 5).join(' ')]] };
+    },
+  },
+  {
+    id: 'trifid', group: 'text', title: 'Trifid', keywords: 'trifid delastelle three squares cube fractionation period',
+    desc: 'Delastelle\'s Trifid: 27 signs (A–Z and +) in three 3×3 squares from a key; each letter becomes square, row and column, which are mixed in blocks of the period (often 5). The result is capital letters without spaces.',
+    inputs: [TEXT_INPUT, { id: 'key', label: 'Key', type: 'text', placeholder: 'e.g. a key word' },
+      { id: 'period', label: 'Period (empty = whole text)', type: 'text', inputmode: 'numeric', placeholder: 'e.g. 5', default: '5' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
+    run: ({ text, key, period, mode }) => {
+      if (!text) return null;
+      const p = parsePeriod(period);
+      if (p === null) return { error: 'The period must be a whole number.' };
+      const out = trifid(text, key, { decode: mode === 'decode', period: p });
+      if (!out) return { error: 'Trifid uses the letters A–Z and +.' };
+      return { rows: [['Result', out], ['Key squares', squareRows(trifidAlphabet(key), 3).join(' ')]] };
+    },
+  },
+  {
+    id: 'foursquare', group: 'text', title: 'Four-square', keywords: 'four square foursquare delastelle digraph two keys',
+    desc: 'Letters in pairs on four 5×5 squares: two plain alphabets and two squares built from key words (top right and bottom left). Odd texts get an X at the end. The result is capital letters without spaces.',
+    inputs: [TEXT_INPUT, { id: 'key1', label: 'Key 1 (top right)', type: 'text', placeholder: 'e.g. EXAMPLE' },
+      { id: 'key2', label: 'Key 2 (bottom left)', type: 'text', placeholder: 'e.g. KEYWORD' },
+      { id: 'variant', label: 'Squares', type: 'select', options: [['ij', '25 letters, J counts as I'], ['noq', '25 letters, without Q']], default: 'ij' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
+    run: ({ text, key1, key2, variant, mode }) => {
+      if (!text) return null;
+      const out = fourSquare(text, key1, key2, { decode: mode === 'decode', variant });
+      if (!out) return { error: 'Four-square needs at least two letters A–Z.' };
+      const sq = fourSquareSquares(key1, key2, variant);
+      return { rows: [['Result', out], ['Top right square', squareRows(sq.topRight, 5).join(' ')], ['Bottom left square', squareRows(sq.bottomLeft, 5).join(' ')]] };
+    },
+  },
+  {
+    id: 'onetimepad', group: 'text', title: 'One-time pad', keywords: 'one-time pad otp vernam random key letters modulo',
+    desc: 'Each letter is shifted by the matching letter of the pad (A = 0, B = 1 …), counted round the alphabet (26 letters, or 29 with Å, Ä, Ö). Like Vigenère, but the pad is as long as the text and never repeats. Spaces and digits are kept and use no pad letters.',
+    inputs: [TEXT_INPUT, { id: 'pad', label: 'Pad', type: 'textarea', placeholder: 'e.g. XMCKL' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }, ALPHABET_INPUT],
+    run: ({ text, pad, mode, alphabet }) => {
+      if (!text) return null;
+      if (!pad) return { error: 'Type the pad letters.' };
+      const r = oneTimePad(text, pad, { decode: mode === 'decode', alphabetId: alphabet });
+      if (!r.used && !r.short) return { error: 'The text has no letters of this alphabet.' };
+      let note = '';
+      if (r.short === 1) note = tr('The pad is 1 letter too short: the last letter is left as it is.');
+      else if (r.short) note = tr('The pad is {n} letters too short: the last {n} letters are left as they are.', { n: r.short });
+      return { text: r.text, note };
+    },
+  },
+  {
+    id: 'bwt', group: 'text', title: 'Burrows–Wheeler transform', keywords: 'burrows wheeler transform bwt rotation sort end marker inverse',
+    desc: 'The transform adds an end marker, sorts every rotation of the text and keeps the last letter of each, which groups equal letters together. The inverse turns such a text back; it must hold the end marker exactly once. Sorting is by character code (capitals before small letters).',
+    inputs: [TEXT_INPUT, { id: 'marker', label: 'End marker', type: 'text', placeholder: 'e.g. $', default: '$' },
+      { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Undo (inverse)'], ['encode', 'Transform']], default: 'decode' }],
+    run: ({ text, marker, mode }) => {
+      if (!text) return null;
+      const m = marker || '$';
+      if ([...m].length !== 1) return { error: 'The end marker must be one character.' };
+      const r = mode === 'encode' ? bwtEncode(text, m) : bwtDecode(text, m);
+      if (r.error) return { error: mode === 'encode' ? 'The text already holds the end marker. Choose another marker.' : 'The text must hold the end marker exactly once.' };
+      return { text: r.text };
     },
   },
 

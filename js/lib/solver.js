@@ -6,6 +6,8 @@ import { decodeMorse, looksLikeMorse, decodeNato } from './morse.js';
 import { numbersToLetters, codesToText, extractNumbers, baseToText, multiTapDecode, fromRoman } from './numbers.js';
 import { replaceNumberWords } from './numberwords.js';
 import { scoreText, looksLikeCoordinate } from './language.js';
+import { crackVigenere } from './vigcrack.js';
+import { createSubstitutionSolver, keyToPairs } from './subsolver.js';
 import { t, tn } from '../i18n.js';
 
 /** Describe the input: what kind of characters it holds. */
@@ -171,9 +173,9 @@ export function solve(input, { languages = ['en', 'sv'] } = {}) {
 
   const seen = new Set();
   const results = [];
-  for (const c of candidates) {
+  const score = (c) => {
     const key = c.output.toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return null;
     seen.add(key);
     const sample = c.output.slice(0, MAX_SCORED);
     const { score, lang } = scoreText(sample, languages);
@@ -187,8 +189,99 @@ export function solve(input, { languages = ['en', 'sv'] } = {}) {
     // Unknown characters ("?") mean the method did not fit.
     const unknown = (c.output.match(/\?/g) || []).length / Math.max(1, c.output.length);
     value *= 1 - Math.min(1, unknown * 3);
-    results.push({ ...c, lang, coordinate, percent: Math.round(Math.min(0.99, value) * 100) });
+    return { ...c, lang, coordinate, percent: Math.round(Math.min(0.99, value) * 100) };
+  };
+  for (const c of candidates) {
+    const r = score(c);
+    if (r) results.push(r);
   }
   results.sort((a, b) => b.percent - a.percent);
+
+  // Keyless solvers (F-016) are slower and less certain, so they run only when no
+  // simple method fits well, and their results rank below any likely simple decode.
+  const bestSimple = results.length ? results[0].percent : 0;
+  if (bestSimple < KEYLESS.skipAbove && (description.kinds.includes('letters') || description.kinds.includes('mixed'))) {
+    const cap = bestSimple >= KEYLESS.likelySimple ? bestSimple - 1 : KEYLESS.cap;
+    const add = (list) => {
+      let top = 0;
+      for (const c of list) {
+        if (mostlyUnchanged(s, c.output)) continue; // the clue itself (almost) is no answer
+        const r = score(c);
+        if (!r) continue;
+        top = Math.max(top, r.percent);
+        results.push({ ...r, percent: Math.max(0, Math.min(cap, Math.round(r.percent * 0.9))) });
+      }
+      return top;
+    };
+    // A good Vigenère answer makes the (slower) substitution solver needless.
+    if (add(vigenereCandidates(s, ctx)) < KEYLESS.goodEnough) add(substitutionCandidates(s, ctx));
+    results.sort((a, b) => b.percent - a.percent);
+  }
   return { description, results };
+}
+
+const KEYLESS = {
+  skipAbove: 70, // a simple result this good is the answer: do not run the slow solvers
+  likelySimple: 50, // a simple result this good may be right: keyless results rank below it
+  cap: 85, // the highest percent a keyless result can get
+  goodEnough: 60, // a Vigenère answer this good skips the substitution solver
+  vigenereLetters: 40, // fewest letters for Vigenère without a key
+  substitutionLetters: 80, // fewest letters for the substitution solver
+  substitutionMs: 200, // time for the substitution solver, shared by the languages
+  maxLetters: 600, // letters used for solving
+};
+
+/** True if at least 80 % of the letters are the same in both texts (same length). */
+function mostlyUnchanged(a, b) {
+  const x = [...a.toLowerCase()]; const y = [...b.toLowerCase()];
+  if (x.length !== y.length) return false;
+  let letters = 0; let same = 0;
+  x.forEach((ch, i) => { if (/\p{L}/u.test(ch)) { letters += 1; if (ch === y[i]) same += 1; } });
+  return letters > 0 && same / letters >= 0.8;
+}
+
+function countLetters(text, alphabetId) {
+  const alphabet = alphabetId === 'sv' ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let n = 0;
+  for (const ch of text.toUpperCase()) if (alphabet.includes(ch)) n += 1;
+  return n;
+}
+
+/** Vigenère without a key: the best key for each alphabet (a few milliseconds). */
+function vigenereCandidates(input, ctx) {
+  const out = [];
+  for (const alphabetId of ctx.alphabets) {
+    if (countLetters(input, alphabetId) < KEYLESS.vigenereLetters) continue;
+    const r = crackVigenere(input, { alphabetId, minLength: 2, maxLength: 12, top: 1, refineCount: 3, maxLetters: KEYLESS.maxLetters });
+    const best = r.results?.[0];
+    if (!best || best.key.length < 2) continue; // one letter is a Caesar shift, tried above
+    out.push({
+      id: `vigenere-auto-${alphabetId}`,
+      name: `${t('Vigenère without a key')}${alphabetId === 'sv' ? ' (A–Ö)' : ''}`,
+      hint: 'A key word shifts each letter by a different amount (Vigenère). Letter statistics can find the key.',
+      output: best.text,
+      tool: { id: 'vigenere', params: { key: best.key, mode: 'decode', alphabet: alphabetId } },
+    });
+  }
+  return out;
+}
+
+/** The substitution solver for each language, within a strict time budget. */
+function substitutionCandidates(input, ctx) {
+  const out = [];
+  const langs = ctx.alphabets.filter((a) => countLetters(input, a) >= KEYLESS.substitutionLetters);
+  for (const lang of langs) {
+    // A fixed seed: the same clue gives the same answer every time.
+    const solver = createSubstitutionSolver(input, { lang, seed: 1 });
+    solver.run({ ms: KEYLESS.substitutionMs / langs.length });
+    if (!solver.best) continue;
+    out.push({
+      id: `substitution-auto-${lang}`,
+      name: `${t('Substitution solved automatically')}${lang === 'sv' ? ' (A–Ö)' : ''}`,
+      hint: 'Each letter always stands for the same other letter (a substitution cipher). Start with the most common letters.',
+      output: solver.best.text,
+      tool: { id: 'subsolve', params: { key: keyToPairs(solver.best.key), alphabet: lang } },
+    });
+  }
+  return out;
 }

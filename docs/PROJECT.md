@@ -34,7 +34,7 @@ The user pastes or types anything; the app tries to find the method.
 1. **Recognise the characters** (cheap and reliable): only 0/1 → binary; dots and dashes → Morse; 0–9 + A–F → hex; numbers 1–26 → A1Z26; numbers 32–126 → ASCII; letters only → text ciphers, and so on.
 2. **Try everything simple and score the result**: all Caesar shifts, ROT13/ROT47, Atbash, reverse, A1Z26, number bases, T9 and more run at once. Each result is scored on how much it looks like English or Swedish (word lists and letter frequencies). Best matches on top with a percentage.
 3. **Geocaching boost**: results containing something that looks like a coordinate ("N 59", "NORTH", "FEMTIONIO", number words) get extra points and a "coordinate words found" tag.
-4. **Later (v3)**: harder ciphers without a key, e.g. Vigenère and general substitution, solved automatically.
+4. **Keyless solvers (v3, F-016)**: Vigenère without a key and general substitution, solved automatically. They run only when no simple method fits well, on texts long enough (40 letters for Vigenère, 80 for substitution) and within a strict time budget, and rank below any likely simple decode. The tools of the same name do the full job with more options.
 5. **Optional: "Ask Claude"** (F-021). For puzzles the built-in solver cannot crack, the user can send the clue to Claude with **their own Claude API key**. Off by default; the app works fully without it.
    - **Own key only**: the user pastes their own key in Settings. There is no shared or central key and no server of ours; the app calls the Claude API directly from the browser. Users are advised to create a separate key with a low spending limit.
    - **Key storage**: saved automatically on this device only, so it does not have to be pasted again. Easy to remove: a "Remove key" button in Settings and in the Ask Claude sheet. Never in backups, exports or logs.
@@ -97,14 +97,14 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 - [x] v2 Kamasutra (GT)
 - [x] v2 Kenny code (GT)
 - [x] v2 Substitution helper (manual, with frequency hints) (GT)
-- [ ] v3 Vigenère decoder without key (GT)
-- [ ] v3 Automatic substitution solver
-- [ ] v3 ADFGX / ADFGVX (GT)
-- [ ] v3 Bifid (GT)
-- [ ] v3 Trifid (GT)
-- [ ] v3 Four-square (GT)
-- [ ] v3 One-time pad (GT)
-- [ ] v3 Burrows–Wheeler transform (GT)
+- [x] v3 Vigenère decoder without key (GT)
+- [x] v3 Automatic substitution solver
+- [x] v3 ADFGX / ADFGVX (GT)
+- [x] v3 Bifid (GT)
+- [x] v3 Trifid (GT)
+- [x] v3 Four-square (GT)
+- [x] v3 One-time pad (GT)
+- [x] v3 Burrows–Wheeler transform (GT)
 
 ### 6.2 Numbers
 - [x] v1 Numbers ↔ letters (A=1), with Swedish alphabet option (GT)
