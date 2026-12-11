@@ -5,13 +5,24 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 ## Proposed runs
 
-Prioritised for: a usable first version on the phone as soon as possible.
+Prioritised for: what helps most with mysteries in the field, while F-029 waits for vilse.
 
-- **A** – strong model, medium level – Travel there with Vilse – waits for vilse F-075 (destination link, being built)
-  - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page: opens the owner's public transport app Vilse with the destination (and, for events, arrival by the start time)
-  - Decided 2026-12-11 (Q5–Q7): button on the cache page, event cards and the navigation page; the same point as Navigate (the solved final); events planned to arrive by the start time. The button is off by default and turned on in Settings, since Vilse is only made for local use (owner, 2026-12-11). Vilse builds it as vilse F-075 (2026-12-11); final format: `https://badbagel47.github.io/vilse/#till=LAT,LON&namn=NAME&framme=YYYY-MM-DDTHH:MM` (decimal degrees with a point; name URL-encoded, at most 80 characters; arrival in Swedish local time, optional, ignored when passed). Waits for vilse F-075 to be published.
+- **A** – strong model, medium level – Travel there with Vilse (built now, published when vilse F-075 is out)
+  - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page, turned on in Settings; link format agreed with vilse (F-075)
+- **B** – strong model, high level – Hard ciphers and automatic solvers
+  - F-016 – Vigenère without a key, automatic substitution solver, ADFGX/ADFGVX, Bifid, Trifid, Four-square, one-time pad, Burrows–Wheeler
+  - Question: should the Solve tab's auto-solver also try the new automatic solvers? Recommendation: yes, as lower-ranked suggestions, so a Vigenère or substitution text is caught without picking a tool.
+- **C** – standard model, medium level – The last v2 symbol and code tools
+  - F-030 – Hexahue, seven-segment display, resistor colour code, colour conversion (hex, RGB, names), keyboard layouts (e.g. Dvorak shift), periodic table cheat sheet
+- **D** – strong model, high level – Image and audio tools
+  - F-015 – Picture information (EXIF), colour layers and hidden text, QR and barcode reader, spectrogram, DTMF tones, Morse from audio
+  - Question: files only, or also the camera and microphone? Recommendation: both, everything stays on the phone; the camera for QR codes and the microphone for Morse and DTMF, asked for only when you tap.
+- **E** – strong model, medium level – Extras
+  - F-017 – QR code generator, log sheet generator, Dutch grid (RD) conversion, Sudoku solver
+  - Question: what3words? Recommendation: leave it out: it needs their paid service and key, and its terms do not allow converting on the device.
+- **F** – standard model, medium level – Small fixes
+  - B-003 – A shown hint or opened log closing again when anything on a cache page changes; dancing men P and Q looking alike; no hint to delete an old draft after "Not now"; the browser's blue clear button in search fields
 
-Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
 ## Open
@@ -31,6 +42,8 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | ID | Title | Done |
 |---|---|---|
 | F-019 | Field notes file (v0.7.0): "Log as" on the cache page (Found it / Attended / Webcam Photo Taken, Didn't find it, Write note; picked by Found and Did not find unless chosen by hand) and a Needs maintenance tick with its own text; "Field notes file" on Imported caches saves geocache_visits.txt (Garmin format, UTF-16 LE) with new and changed logs, lists the changed ones, and can include earlier ones on purpose | 2026-12-11 |
+| F-030 | The last v2 symbol and code tools (PROJECT.md 6.3, 6.7): Hexahue, seven-segment display, resistor colour code, colour conversion (hex, RGB, names), keyboard layouts (e.g. Dvorak shift), periodic table cheat sheet | Medium | v2 |
+| B-003 | Small fixes noted in reviews: every change on a cache page redraws it, so a shown hint or an opened log closes again; dancing men P and Q look alike; choosing "Not now" after an export gives no hint to delete the old draft; search fields show the browser's blue clear button | Low | v2 |
 | F-009 | Symbol alphabets (v0.7.0): ten alphabets drawn by us (pigpen, Templar, braille, Moon, semaphore, ICS signal flags, Elder Futhark, dancing men, ASL finger alphabet, Maya numerals) with a tap keypad and text → symbols, "Find a symbol by its look" (about 90 traits across all alphabets) and a combined cheat sheet | 2026-12-11 |
 | F-011 | Chains (v0.6.0): "Send to a tool" under a result sends the text, a row or a table row into the first text field of a chosen tool; the back button returns to the first tool with its input | 2026-12-08 |
 | B-002 | Chrome no longer logs blocked scripts from cache descriptions (v0.6.0): event handler attributes are renamed inside tags before parsing (parsing in a template or an inert document did not help: Chrome reports at parse time). The smoke test exception is removed | 2026-12-08 |
