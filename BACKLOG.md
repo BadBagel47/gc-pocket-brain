@@ -20,6 +20,7 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
 - **C** – strong model, high level – Interface review to lift it to top tier
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Question: how should the proposals be shown? Recommendation: a private page with before/after sketches per screen, grouped by impact, so you can tick what to build.
+
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
 ## Open
