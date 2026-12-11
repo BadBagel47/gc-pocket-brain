@@ -232,7 +232,7 @@ export async function renderImported() {
 
   const evLink = document.getElementById('imp-events-link');
   const events = splitEvents(caches);
-  evLink.parentElement.hidden = !(events.upcoming.length + events.past.length);
+  evLink.hidden = !(events.upcoming.length + events.past.length); // the field notes button next to it always shows
   evLink.lastChild.textContent = ` ${tn('Events ({n} upcoming)', 'Events ({n} upcoming)', events.upcoming.length)}`;
   if (!caches.length) {
     summary.textContent = '';
