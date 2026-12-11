@@ -358,7 +358,7 @@ function dancingMen() {
     G: [['up', 'none'], ['straight', 'straight'], 'flip'], H: [['up', 'up'], ['together', 'together']], I: [['up', 'up'], ['kick', 'down']],
     J: [['none', 'up'], ['bent', 'down']], K: [['hip', 'up'], ['straight', 'straight']], L: [['flex', 'hip'], ['bent', 'bent']],
     M: [['up', 'up'], ['bent', 'bent']], N: [['hip', 'up'], ['bent', 'bent']], O: [['up', 'up'], ['bent', 'straight']],
-    P: [['none', 'none'], ['straight', 'down']], Q: [['none', 'none'], ['narrow', 'narrow']], R: [['up', 'up'], ['down', 'kick']],
+    P: [['none', 'none'], ['straight', 'together']], Q: [['none', 'none'], ['together', 'together']], R: [['up', 'up'], ['down', 'kick']],
     S: [['flex', 'flex'], ['bent', 'bent']], T: [['up', 'up'], ['straight', 'straight'], 'flip'], U: [['up', 'up'], ['bent', 'bent'], 'flip'],
     V: [['none', 'none'], ['kick', 'down']], W: [['none', 'none'], ['down', 'kick']], X: [['up', 'none'], ['bent', 'bent'], 'flip'],
     Y: [['none', 'up'], ['bent', 'bent']], Z: [['none', 'up'], ['bent', 'bent'], 'flip'],
@@ -367,7 +367,7 @@ function dancingMen() {
   const ARM = { up: 'M12 13L5 5', flex: 'M12 11.5L7 11.5L7 6.5', hip: 'M12 11.5L7.5 14L10.5 17.5', down: 'M12 11.5L7 16' };
   const LEG = {
     straight: 'M12 18L8.5 28.5L6 28.5', down: 'M12 18L11.5 28.5L9 28.5', bent: 'M12 18L7 19.5L6.5 27L4.5 27',
-    kick: 'M12 18L5 18.5L5 21', narrow: 'M12 18L10.3 28.5L8.3 28.5', together: 'M12 18L12 28.5L9.5 28.5',
+    kick: 'M12 18L5 18.5L5 21', together: 'M12 18L12 28.5L9.5 28.5',
     zig: 'M12 18L8.5 22L10.5 25.5L8 26',
   };
   const mirror = (d) => d.replace(/([ML])([\d.]+) ([\d.]+)/g, (m, c, x, y) => `${c}${+(24 - Number(x)).toFixed(2)} ${y}`);

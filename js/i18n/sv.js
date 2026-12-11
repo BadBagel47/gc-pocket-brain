@@ -1080,4 +1080,5 @@ export const SV = Object.freeze({
   "Thumb across the front": "Tummen tvärs över framsidan",
   "Thumb tip between fingers": "Tumtoppen mellan fingrarna",
   "Fingertips bent down": "Fingertopparna böjda nedåt",
+  "This cache was in an earlier field notes file: delete its draft on geocaching.com if you no longer want to log it.": "Den här cachen fanns med i en tidigare fältanteckningsfil: ta bort dess utkast på geocaching.com om du inte längre vill logga den.",
 });

@@ -336,6 +336,7 @@ def run():
         page.locator('#gc-page [data-status="solved"]').click()
         page.wait_for_selector('#gc-page [data-status="solved"][aria-pressed="true"]', timeout=3000)
         check(page.locator('#gc-page [data-status="solved"]').get_attribute("aria-pressed") == "true", "a cache can be marked solved")
+        check(page.locator(".hint-box").count() == 1, "a shown hint stays shown when the page changes (B-003)")
         page.get_by_role("button", name="Solve in a folder").click()
         page.wait_for_selector("#view-cache", state="visible")
         page.wait_for_selector("mark.mark-formula", timeout=3000)

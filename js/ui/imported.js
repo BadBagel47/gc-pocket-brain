@@ -323,7 +323,12 @@ export async function showImported(code) {
   return true;
 }
 
+// What the user opened on a cache page (B-003): a change redraws the page, which must
+// not close a shown hint, a whole log or an opened section again.
+const pageUi = { code: null, hint: false, logs: new Set(), details: new Set() };
+
 function renderPage(cache, folder) {
+  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set() });
   const guard = getSettings().spoilerGuard;
   const d = cache.detail || {};
   const meta = readMeta();
@@ -343,6 +348,7 @@ function renderPage(cache, folder) {
 
   const back = `#/gc/${encodeURIComponent(cache.code)}`;
   const save = async (changes, focusSel, fallbackSel) => {
+    const before = cache.user;
     try {
       // The note box may hold text not saved yet: save it together with the change.
       cache.user = await setImportedMark(cache.code, { note: noteBox.value, cacheType: cache.type || '', ...changes });
@@ -350,11 +356,13 @@ function renderPage(cache, folder) {
       toast('Could not save on this device.');
       return;
     }
+    // A log that went out in a field notes file and is now taken back still has a draft there.
+    if (before?.exportedSig && (before.logType || before.nm) && !cache.user?.logType && !cache.user?.nm) {
+      toast('This cache was in an earlier field notes file: delete its draft on geocaching.com if you no longer want to log it.');
+    }
     // The answer can come late (e.g. GPS): only redraw if this cache is still shown.
     if (location.hash.split('?')[0] !== back) return;
-    const addOpen = document.querySelector('#gc-page .gc-add')?.open;
     renderPage(cache, folder);
-    if (addOpen) document.querySelector('#gc-page .gc-add').open = true;
     const target = [focusSel, fallbackSel].filter(Boolean).map((sel) => document.querySelector(sel)).find((el) => el && !el.disabled);
     target?.focus();
   };
@@ -418,9 +426,9 @@ function renderPage(cache, folder) {
 
   const myLog = (l) => meta.finderIds.includes(l.finderId);
   const hintBox = h('div', { class: 'hint-area' });
-  const showHint = () => hintBox.replaceChildren(h('p', { class: 'hint-box hint-box--hint' }, raw(d.hint)));
+  const showHint = () => { pageUi.hint = true; hintBox.replaceChildren(h('p', { class: 'hint-box hint-box--hint' }, raw(d.hint))); };
   if (d.hint) {
-    if (guard) hintBox.append(h('button', { type: 'button', class: 'button', onclick: () => { showHint(); hintBox.querySelector('.hint-box')?.setAttribute('tabindex', '-1'); hintBox.querySelector('.hint-box')?.focus(); } }, icon(ICONS.eye, { size: 18 }), 'Show the hint'));
+    if (guard && !pageUi.hint) hintBox.append(h('button', { type: 'button', class: 'button', onclick: () => { showHint(); hintBox.querySelector('.hint-box')?.setAttribute('tabindex', '-1'); hintBox.querySelector('.hint-box')?.focus(); } }, icon(ICONS.eye, { size: 18 }), 'Show the hint'));
     else showHint();
   }
 
@@ -470,7 +478,7 @@ function renderPage(cache, folder) {
       hiddenCount ? h('p', { class: 'note-box small' }, tn('The owner hid some text in this listing.', 'The owner hid text in {n} places in this listing.', hiddenCount), ' ', guard ? 'It is marked with a dashed line – tap to show it.' : 'It is marked with a dashed line.') : null,
       descNode.textContent.trim() ? descNode : h('p', { class: 'muted' }, 'No description in the file.'),
       longL.images.length || shortL.images.length ? h('p', { class: 'muted small' }, 'Pictures are not loaded here. Tap one to open it (needs a connection).') : null,
-      comments.length ? h('details', { class: 'gc-details' }, h('summary', {}, tr('Comments hidden in the page source ({n})', { n: comments.length })),
+      comments.length ? h('details', { class: 'gc-details', dataset: { ui: 'comments' } }, h('summary', {}, tr('Comments hidden in the page source ({n})', { n: comments.length })),
         h('ul', { class: 'plain-list' }, comments.map((t) => h('li', { class: 'mono small' }, raw(t))))) : null,
       h('div', { class: 'button-row' },
         h('button', {
@@ -509,7 +517,7 @@ function renderPage(cache, folder) {
             onclick: () => save({ extra: (cache.user?.extra || []).filter((x) => x.id !== w.id) }, '#gc-add-name'),
           }, 'Remove this waypoint') : null);
       })),
-      h('details', { class: 'gc-details gc-add' },
+      h('details', { class: 'gc-details gc-add', dataset: { ui: 'add' } },
         h('summary', {}, 'Add a waypoint'),
         h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-add-name' }, 'Name'), addName),
         h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-add-coord' }, 'Coordinate'), addCoord),
@@ -543,8 +551,13 @@ function renderPage(cache, folder) {
           h('span', { class: `log__type log__type--${logKind(l.type)}` }, l.type),
           h('span', { class: 'log__who' }, myLog(l) ? 'You' : raw(l.finder)),
           h('span', { class: 'muted small' }, l.date.slice(0, 10))),
-        logText(l.text))))) : null,
+        logText(l.text, `${l.date}|${l.finder}`))))) : null,
   ].filter(Boolean));
+  // Opened sections stay open after a redraw.
+  for (const el of document.querySelectorAll('#gc-page details[data-ui]')) {
+    if (pageUi.details.has(el.dataset.ui)) el.open = true;
+    el.addEventListener('toggle', () => { if (el.open) pageUi.details.add(el.dataset.ui); else pageUi.details.delete(el.dataset.ui); });
+  }
 }
 
 /** A selector for a data-key that is safe for any waypoint name. */
@@ -561,11 +574,11 @@ function logKind(type) {
   return 'note';
 }
 
-function logText(text) {
+function logText(text, key) {
   const t = String(text || '').trim();
-  if (t.length <= 400) return h('p', { class: 'log__text' }, raw(t));
+  if (t.length <= 400 || pageUi.logs.has(key)) return h('p', { class: 'log__text' }, raw(t));
   const p = h('p', { class: 'log__text' }, raw(`${t.slice(0, 400).trimEnd()}…`));
-  const more = h('button', { type: 'button', class: 'link-button', onclick: () => { p.textContent = t; more.remove(); } }, 'Show the whole log');
+  const more = h('button', { type: 'button', class: 'link-button', onclick: () => { pageUi.logs.add(key); p.textContent = t; more.remove(); } }, 'Show the whole log');
   return h('div', {}, p, more);
 }
 
