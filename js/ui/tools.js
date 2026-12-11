@@ -4,6 +4,7 @@ import { GROUPS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.
 import { getSettings } from '../settings.js';
 import { h, icon, ICONS, copyText, field, raw, openSheet } from './dom.js';
 import { t } from '../i18n.js';
+import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet } from './symbols.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
 export function toolHref(id, params = {}) {
@@ -93,7 +94,7 @@ export function showTool(id, params) {
   const back = document.getElementById('tool-back');
   back.href = fromTool ? from : '#/tools';
   back.setAttribute('aria-label', fromTool ? t('Back to {tool}', { tool: t(fromTool.title) }) : t('Back to tools'));
-  const groupText = t(tool.table ? 'Cheat sheet' : group ? group.title : '');
+  const groupText = t(tool.table || tool.symbolSheet ? 'Cheat sheet' : group ? group.title : '');
   document.getElementById('tool-group').textContent = fromTool ? t('{group} · from {tool}', { group: groupText, tool: t(fromTool.title) }) : groupText;
   document.getElementById('tool-desc').textContent = t(tool.desc || '');
   const form = document.getElementById('tool-form');
@@ -104,7 +105,26 @@ export function showTool(id, params) {
     output.replaceChildren(renderOutput({ table: tool.table }));
     return true;
   }
+  if (tool.symbolSheet) {
+    form.hidden = true;
+    output.replaceChildren(renderSymbolSheet((alphabetId) => toolHref(alphabetId, { [FROM]: toolHref(tool.id) })));
+    return true;
+  }
   form.hidden = false;
+  form.onsubmit = (event) => event.preventDefault();
+  if (tool.custom === 'symbolsearch') {
+    // Search by appearance (F-009): the chosen traits stay in the address, so Back returns to them.
+    let tags = (params.get('tags') || '').split(',').filter(Boolean);
+    const here = () => toolHref(tool.id, { tags: tags.join(',') });
+    form.oninput = null;
+    form.onchange = null;
+    renderSymbolSearch(form, output, {
+      tags,
+      hrefFor: (alphabetId, letter) => toolHref(alphabetId, { text: letter, [FROM]: here() }),
+      onState: (next) => { tags = next; history.replaceState(history.state, '', here()); },
+    });
+    return true;
+  }
   const controls = {};
   const defaultAlphabet = getSettings().languages.includes('sv') && !getSettings().languages.includes('en') ? 'sv' : 'en';
   form.replaceChildren(...tool.inputs.map((input) => {
@@ -124,7 +144,6 @@ export function showTool(id, params) {
     controls[input.id] = control;
     return field(input.label, control);
   }));
-  form.onsubmit = (event) => event.preventDefault();
 
   let shown = null; // the inputs the current result was made from
   const update = () => {
@@ -147,6 +166,8 @@ export function showTool(id, params) {
   let timer;
   form.oninput = () => { clearTimeout(timer); timer = setTimeout(update, 150); };
   form.onchange = update;
+  // Symbol alphabets (F-009): a keypad of symbols that writes into the text field.
+  if (tool.symbols) form.append(renderKeypad(tool.symbols, controls.text, () => { clearTimeout(timer); update(); }));
   update();
   return true;
 }
@@ -172,6 +193,8 @@ function renderOutput(result, chain = null) {
       h('tbody', {}, result.table.rows.map((row) => h('tr', {}, row.map((c) => h('td', {}, raw(c)))))))));
     copyValue = result.table.rows.map((r) => r.join('\t')).join('\n');
   }
+  if (result.symbols) box.append(renderSymbolText(result.symbols.alphabet, result.symbols.text));
+  if (result.note) box.append(h('p', { class: 'muted small output__note' }, raw(result.note)));
   const actions = h('div', { class: 'output__actions' },
     copyValue ? h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(result.rows ? result.rows[0][1] : copyValue, toastFn) }, icon(ICONS.copy, { size: 16 }), result.rows ? 'Copy first line' : 'Copy') : null,
     result.point ? h('a', { class: 'button button--small', href: `#/map?p=${result.point.lat.toFixed(6)},${result.point.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map') : null,

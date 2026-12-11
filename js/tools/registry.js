@@ -25,6 +25,7 @@ import {
   parseCoordinate, formatDMM, formatDMS, formatDD, inverse, project, midpoint, formatDistance,
   toGrid, fromGrid, GRIDS, toUTM, parseGrid, antipode, intersectLines, intersectCircles,
 } from '../lib/coords.js';
+import { getAlphabet, tokenize, tokensToText, mayaValue } from '../lib/symbols.js';
 import { t as tr, getLang } from '../i18n.js';
 
 const ALPHABET_INPUT = { id: 'alphabet', label: 'Alphabet', type: 'select', options: [['en', 'English (A–Z)'], ['sv', 'Swedish (A–Ö)']], default: 'en' };
@@ -33,7 +34,7 @@ const TEXT_INPUT = { id: 'text', label: 'Text', type: 'textarea', placeholder: '
 export const GROUPS = [
   { id: 'text', glyph: 'Aa', title: 'Text', desc: 'Caesar, Vigenère, Playfair, rail fence, Bacon…' },
   { id: 'numbers', glyph: '12', title: 'Numbers', desc: 'A=1, ASCII, bases, Roman, π digits, dates…' },
-  { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO alphabet…' },
+  { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags…' },
   { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
   { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value, pattern search, anagrams…', accent: true },
   { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR, tones – later', soon: true },
@@ -448,6 +449,42 @@ export const TOOLS = [
     },
   },
 
+  // Symbol alphabets (F-009): tap the symbols to decode, or type text to see it in symbols.
+  ...[
+    ['pigpen', 'Pigpen cipher', 'pigpen freemason masonic grid tic-tac-toe cipher symbols',
+      'The freemasons\' cipher: letters in grids and X shapes, every second one with a dot. Å, Ä and Ö are not part of it.'],
+    ['templar', 'Templar cipher', 'templar knights maltese cross cipher symbols',
+      'Angles, triangles and points from the Maltese cross, some with a dot. J is written as I. Some charts swap K and L or E and H. Å, Ä and Ö are not part of it.'],
+    ['braille', 'Braille', 'braille blind six dots raised',
+      'Raised dots in a cell of six. Letters A–Z only (no digits or contractions); Å, Ä and Ö are not included.'],
+    ['moon', 'Moon type', 'moon type embossed blind raised letters',
+      'William Moon\'s raised letters for the blind, simplified from the Latin letters. Å, Ä and Ö are not part of it.'],
+    ['semaphore', 'Semaphore', 'semaphore flags arms signalling',
+      'Two flags held in different directions, seen from the front. Å, Ä and Ö are not part of it.'],
+    ['signalflags', 'Signal flags', 'maritime signal flags ics international code nautical sea boat flag',
+      'The flags of the International Code of Signals, one for each letter. Å, Ä and Ö are not part of it.'],
+    ['runes', 'Runes (Elder Futhark)', 'runes rune futhark viking norse',
+      'The 24 runes of the elder futhark. TH, NG and Ï have runes of their own; C, Q, V, X, Y, Å, Ä and Ö have none (puzzles often use K for C and Q, and W for V).'],
+    ['dancingmen', 'Dancing men', 'dancing men sherlock holmes conan doyle stick figures',
+      'From the Sherlock Holmes story. F, J, K, Q, U, W, X and Z are not in the story and follow the set most puzzles use. In the story a figure holding a flag ends a word. Å, Ä and Ö are not part of it.'],
+    ['fingeralphabet', 'Finger alphabet (ASL)', 'finger alphabet sign language fingerspelling asl hand signs',
+      'The American one-hand finger alphabet, the one most puzzles use, drawn simply. J and Z move (shown with an arrow). The Swedish hand alphabet is different. Å, Ä and Ö are not included.'],
+    ['maya', 'Maya numerals', 'maya mayan numerals numbers dots bars base 20 vigesimal',
+      'A dot is 1, a bar is 5 and the shell is 0, from 0 to 19. Bigger numbers are stacked: each step up is worth 20 times more. Type numbers to see them as Maya numerals.'],
+  ].map(([id, title, keywords, desc]) => ({
+    id, group: 'symbols', title, keywords, desc, symbols: id,
+    inputs: [id === 'maya'
+      ? { id: 'text', label: 'Numbers', type: 'textarea', placeholder: 'Tap the numbers below, or type e.g. 365' }
+      : { id: 'text', label: 'Text', type: 'textarea', placeholder: 'Tap the symbols below, or type text' }],
+    run: ({ text }) => symbolResult(id, text),
+  })),
+  {
+    id: 'symbolsearch', group: 'symbols', title: 'Find a symbol by its look', custom: 'symbolsearch', inputs: [],
+    keywords: 'symbol identify unknown alphabet appearance look shape search which cipher',
+    desc: 'Pick what an unknown symbol looks like – dots, lines, a flag, a figure – to see which alphabet it belongs to and what it means.',
+    run: () => null,
+  },
+
   // ----- Words -----
   {
     id: 'wordvalue', group: 'words', title: 'Word value', keywords: 'word value sum a=1 letters',
@@ -654,8 +691,26 @@ export const SHEETS = [
   { id: 'sheet-nato', title: 'NATO', keywords: 'nato alfa bravo table', table: { head: ['Letter', 'Word'], rows: NATO.map(([a, b]) => [a, b]) } },
   { id: 'sheet-roman', title: 'Roman numerals', keywords: 'roman table', table: { head: ['Roman', 'Value'], rows: [['I', '1'], ['V', '5'], ['X', '10'], ['L', '50'], ['C', '100'], ['D', '500'], ['M', '1000'], ['IV', '4'], ['IX', '9'], ['XL', '40'], ['XC', '90'], ['CD', '400'], ['CM', '900']] } },
   { id: 'sheet-keypad', title: 'Phone keypad', keywords: 'phone keypad t9 table', table: { head: ['Button', 'Letters'], rows: Object.entries(KEYPAD).filter(([k]) => k !== '0').map(([k, v]) => [k, v]) } },
+  { id: 'sheet-symbols', title: 'Symbol alphabets', keywords: 'symbols pigpen templar braille moon semaphore signal flags runes dancing men finger alphabet maya table', symbolSheet: true },
   { id: 'sheet-alphabet', title: 'A=1 table', keywords: 'alphabet a=1 numbers table', table: { head: ['Letter', 'Number', 'Reverse (Z=1)'], rows: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'].map((c, i) => [c, String(i + 1), i < 26 ? String(26 - i) : '–']) } },
 ];
+
+/** A symbol alphabet tool's result: the text (for Copy and chains) and the same text in symbols. */
+function symbolResult(alphabetId, text) {
+  if (!text || !text.trim()) return null;
+  const alphabet = getAlphabet(alphabetId);
+  const tokens = tokenize(text, alphabet);
+  const plain = tokensToText(tokens).trim();
+  const symbols = { alphabet: alphabetId, text };
+  const missing = [...new Set(tokens.filter((tk) => tk.type === 'other').map((tk) => tk.raw.toUpperCase()))];
+  const note = missing.length ? tr('Not in this alphabet, shown as typed: {list}', { list: missing.join(' ') }) : '';
+  const digits = tokens.filter((tk) => tk.type !== 'space');
+  if (alphabet.numeric && digits.length >= 2 && digits.length <= 10 && digits.every((tk) => tk.type === 'sym')) {
+    const value = mayaValue(digits.map((tk) => Number(tk.sym.ch)));
+    return { rows: [['Numbers', plain], ['Read as one stacked number (top digit first)', String(value)]], symbols, note };
+  }
+  return { text: plain, symbols, note };
+}
 
 export function findTool(id) {
   return TOOLS.find((t) => t.id === id) || SHEETS.find((s) => s.id === id) || null;
