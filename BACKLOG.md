@@ -17,6 +17,7 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
 - **B** – strong model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS) and an answer
   - F-034 – Own address pocketbrain.trythis.one: CNAME file, links in README/HANDOFF, and a way to bring the data on the phone along
   - Question: how does the data on the phone move? It belongs to the old address and does not follow by itself. Recommendation: before the switch, a release where the backup file can also hold the imported caches; you save it on the old address and open it on the new one (the Claude key is typed in again, as it is never in backups).
+
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
 ## Open
