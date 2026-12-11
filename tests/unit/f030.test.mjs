@@ -186,5 +186,5 @@ test('tools: the new tools give the expected results', () => {
   assert.equal(run('sevensegment', { text: 'O' }).text, '0');
   const sheet = SHEETS.find((s) => s.id === 'sheet-elements');
   assert.equal(sheet.table.rows.length, 118);
-  assert.equal(sheet.table.rows[5].join('|'), '6|C|Carbon|Kol|12.011');
+  assert.equal(sheet.table.rows[5].join('|'), '6|C|Carbon|12.011'); // the name in the app's language (English in tests)
 });

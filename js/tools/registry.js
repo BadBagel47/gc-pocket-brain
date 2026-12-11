@@ -811,7 +811,8 @@ export const SHEETS = [
   { id: 'sheet-keypad', title: 'Phone keypad', keywords: 'phone keypad t9 table', table: { head: ['Button', 'Letters'], rows: Object.entries(KEYPAD).filter(([k]) => k !== '0').map(([k, v]) => [k, v]) } },
   { id: 'sheet-symbols', title: 'Symbol alphabets', keywords: 'symbols pigpen templar braille moon semaphore signal flags runes dancing men finger alphabet maya table', symbolSheet: true },
   { id: 'sheet-elements', title: 'Periodic table', keywords: 'periodic table elements chemistry atomic number mass symbol grundämne periodiska systemet',
-    table: { head: ['No.', 'Symbol', 'Name', 'Swedish name', 'Atomic mass'], rows: ELEMENTS.map((e) => [String(e.number), e.symbol, e.en, e.sv, formatMass(e)]) } },
+    // Four columns fit a phone: the name in the app's language (the page reloads when it changes).
+    get table() { return { head: ['No.', 'Symbol', 'Name', 'Atomic mass'], rows: ELEMENTS.map((e) => [String(e.number), e.symbol, getLang() === 'sv' ? e.sv : e.en, formatMass(e)]) }; } },
   { id: 'sheet-alphabet', title: 'A=1 table', keywords: 'alphabet a=1 numbers table', table: { head: ['Letter', 'Number', 'Reverse (Z=1)'], rows: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'].map((c, i) => [c, String(i + 1), i < 26 ? String(26 - i) : '–']) } },
 ];
 
