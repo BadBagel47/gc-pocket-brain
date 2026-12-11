@@ -17,7 +17,9 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
 - **B** – strong model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS) and an answer
   - F-034 – Own address pocketbrain.trythis.one: CNAME file, links in README/HANDOFF, and a way to bring the data on the phone along
   - Question: how does the data on the phone move? It belongs to the old address and does not follow by itself. Recommendation: before the switch, a release where the backup file can also hold the imported caches; you save it on the old address and open it on the new one (the Claude key is typed in again, as it is never in backups).
-
+- **C** – strong model, high level – Interface review to lift it to top tier
+  - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
+  - Question: how should the proposals be shown? Recommendation: a private page with before/after sketches per screen, grouped by impact, so you can tick what to build.
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
 ## Open
@@ -29,6 +31,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | F-032 | Ask Claude only shows when a key is saved; Settings says so; the Ask Claude text in Settings is shortened (owner 2026-12-11) | Medium | v2 |
 | F-033 | Imported caches: a visible link to Pocket Queries on geocaching.com where the import is explained (owner 2026-12-11; today only inside "How do I get a file?") | Medium | v2 |
 | F-034 | Own address pocketbrain.trythis.one (owner 2026-12-11): INFRA asked for DNS (CNAME → badbagel47.github.io) and domain verification; then a CNAME file, Pages custom domain with HTTPS, updated links, and moving the phone's data (it is tied to the old address) | Medium | v2 |
+| D-004 | Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
