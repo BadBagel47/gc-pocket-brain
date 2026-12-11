@@ -827,3 +827,65 @@ label.button:has(+ input[type="file"]:focus-visible) { outline: 2px solid var(--
 .leaflet-marker-icon.route-pin--mine { border-style: dashed; }
 .leaflet-marker-icon.route-pin--other { background: #E4DED0; font-size: 11px; }
 .leaflet-marker-icon.route-pin--final { background: #2F5D3A; color: #FBF8F0; font-size: 15px; }
+
+/* ---------- Symbol alphabets (F-009) ---------- */
+/* Symbols are drawn in currentColor; the thin gaps around limbs use the colour behind them. */
+.sym { display: block; overflow: visible; }
+.sym .sym-gap { stroke: var(--sym-bg, var(--card)); }
+.sym .sym-hole { fill: var(--sym-bg, var(--card)); }
+.sym .sym-faint { opacity: 0.45; }
+.symkeypad { margin-top: 14px; }
+.symkeypad__title { margin-bottom: 8px; }
+.symedit { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.symedit .button { flex: 1 1 0; }
+.symkeys { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.symkeys--semaphore, .symkeys--fingeralphabet { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+.symkey {
+  --sym-bg: var(--card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: var(--touch); min-height: var(--touch); padding: 7px 2px 4px;
+  border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--card);
+  color: var(--ink); text-decoration: none; font: inherit; cursor: pointer;
+  transition: transform 80ms ease, background-color 120ms ease;
+}
+.symkey:active { --sym-bg: var(--track); background: var(--track); border-color: var(--ink); transform: translate(1px, 1px); }
+.symkey--static { cursor: default; }
+.symkey--static:active { --sym-bg: var(--card); background: var(--card); border-color: var(--line); transform: none; }
+.symkey__label { font: 600 12px/1 var(--font-mono); color: var(--muted); }
+.symout { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.symout .label { margin-bottom: 6px; }
+.symstrip { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; --sym-bg: var(--card); }
+.symstrip__word { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; }
+.symstrip__sym { display: inline-flex; }
+.symstrip__stack { flex-direction: column; gap: 3px; padding: 2px 3px; border-left: 1.5px dashed var(--line); border-right: 1.5px dashed var(--line); }
+.symstrip__other {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 30px; padding: 0 4px;
+  border: 1px dashed var(--dashed); border-radius: 4px; font: 600 14px var(--font-mono); color: var(--muted);
+}
+.symstrip__break { flex-basis: 100%; height: 0; }
+.output__note { margin-top: 8px; }
+/* Search by appearance */
+.symsearch__help { margin-bottom: 4px; }
+.symgroup { border: 0; margin: 12px 0 0; padding: 0; min-inline-size: 0; }
+.symgroup > legend, .symgroup > summary { margin-bottom: 6px; padding: 0; }
+details.symgroup > summary { display: flex; align-items: center; cursor: pointer; list-style-position: inside; }
+details.symgroup[open] > summary { margin-bottom: 6px; }
+.symtag { color: var(--ink); }
+.symtag[aria-pressed="true"] { background: var(--ink); border: 1.5px solid var(--ink); color: var(--paper); }
+.symtag[aria-pressed="true"]:active { background: var(--green); border-color: var(--green); }
+.symtag--none { opacity: 0.5; }
+.symresults__count { font-weight: 600; }
+.symresults__title { margin: 16px 0 8px; font-size: 16px; }
+/* Cheat sheet */
+.symsheet__jump { margin-bottom: 8px; }
+.symsheet__part { margin-top: 18px; }
+.symsheet__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.symsheet__head h2 { scroll-margin-top: 12px; }
+details.symgroup > summary { list-style: none; gap: 4px; }
+details.symgroup > summary::-webkit-details-marker { display: none; }
+details.symgroup > summary svg { fill: none; stroke: currentColor; stroke-width: 2; transition: transform 120ms ease; }
+details.symgroup[open] > summary svg { transform: rotate(90deg); }
+details.symgroup > summary:active { color: var(--ink); }
+.symsearch__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.symsearch__foot:not(:has(> :not([hidden]))) { display: none; }
+.tool-output { scroll-margin-top: 12px; }

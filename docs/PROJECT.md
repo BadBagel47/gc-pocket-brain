@@ -126,16 +126,18 @@ Grouped the way users think: by what they have in front of them. Each line is a 
 Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [x] v1 Morse, text in and out (GT)
 - [x] v1 NATO phonetic alphabet
-- [ ] v2 Braille (GT)
-- [ ] v2 Semaphore flags (GT)
-- [ ] v2 Signal flags (GT)
-- [ ] v2 Pigpen
+- [x] v2 Braille (GT)
+- [x] v2 Semaphore flags (GT)
+- [x] v2 Signal flags (GT)
+- [x] v2 Pigpen
+- [x] v2 Templar cipher, Moon type, dancing men, finger alphabet (ASL), Maya numerals – tap the symbols to decode, type text to see it in symbols; all drawn for this project (F-009)
+- [x] v2 Search by appearance across all symbol alphabets, and a cheat sheet with every alphabet (F-009)
 - [ ] v2 Hexahue (GT)
 - [ ] v2 Segment display (GT)
 - [ ] v2 Resistor colour code (GT)
 - [ ] v2 Colour conversion: hex, RGB, names (GT)
 - [ ] v2 Keyboard layouts, e.g. Dvorak shift (GT)
-- [ ] v2 Runes
+- [x] v2 Runes (Elder Futhark)
 - [ ] v2–v3 Code table library (GT has 67), grown over time
 - [ ] v3 Brainfuck and Ook! (GT)
 
