@@ -13,6 +13,9 @@ Prioritised for: a usable first version on the phone as soon as possible.
 - **B** – strong model, high level – Symbol alphabets
   - F-009 – Symbol alphabets with search by appearance (PROJECT.md 6.3 v2)
   - Question: which alphabets first? Recommendation: about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
+- **C** – strong model, medium level – Travel there with Vilse – waits for vilse (a link that opens Vilse with a destination)
+  - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page: opens the owner's public transport app Vilse with the destination (and, for events, arrival by the start time)
+  - Questions: where should the button be? Recommendation: cache page, event cards and the navigation page. Which point for a solved mystery? Recommendation: the same as Navigate (the final). Events: arrive by the start? Recommendation: yes, Vilse plans to arrive by the start time.
 
 Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
@@ -21,6 +24,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
+| F-029 | Travel there with Vilse (requested 2026-12-11): a button that opens the owner's public transport app Vilse (BadBagel47/vilse, https://badbagel47.github.io/vilse/) with the cache's or event's coordinates and name as destination, planning from where you are; for events, arriving by the start time. Waits for vilse: it has no link that sets a destination yet (only shared trips, `#dela=`; coordinates can be pasted in its search). Needed in vilse: e.g. `#till=lat,lon&namn=…&framme=YYYY-MM-DDTHH:MM`. Vilse sends the destination via its Worker to ResRobot (Trafiklab) to find trips | Medium | v2 |
 | F-009 | Symbol alphabets with search by appearance (PROJECT.md 6.3 v2) | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
 | F-016 | Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
