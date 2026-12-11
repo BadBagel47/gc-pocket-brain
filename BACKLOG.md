@@ -5,14 +5,7 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 ## Proposed runs
 
-Prioritised for: what helps most with mysteries in the field.
-
-- **A** – strong model, high level – Image and audio tools (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-015 – Picture information (EXIF), colour layers and hidden text, QR and barcode reader, spectrogram, DTMF tones, Morse from audio
-  - Decided 2026-12-11 (Q9): files, the camera (QR codes) and the microphone (Morse, DTMF), asked for only when tapped; everything stays on the phone.
-- **B** – strong model, medium level – Extras (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-017 – QR code generator, log sheet generator, Dutch grid (RD) conversion, Sudoku solver
-  - Decided 2026-12-11 (Q10): no what3words (needs their paid service and key).
+Nothing proposed: every open item is done or parked.
 
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
@@ -20,8 +13,6 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-015 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Image and audio tools (PROJECT.md 6.4) | Low | v3 |
-| F-017 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
@@ -30,6 +21,8 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| F-015 | Image and audio tools (v0.9.0): picture information (EXIF, GPS, XMP, appended data), colour layers and bit planes, QR and barcode reader (file and camera; jsQR 1.4.0, Apache-2.0, vendored), spectrogram, DTMF tones (file, microphone, keypad) and Morse from audio (file, microphone); camera and microphone only after a tap (Q9) | 2026-12-11 |
+| F-017 | Extras (v0.9.0): QR code generator (own encoder, versions 1–40), log sheet generator (four layouts, print and SVG), Dutch grid (RD) in Convert coordinates, Sudoku solver; no what3words (Q10) | 2026-12-11 |
 | F-029 | Travel there with Vilse (v0.8.0): turned on in Settings; a button on the cache page, upcoming event cards and the navigation page opens Vilse (vilse F-075) with the destination, name and, for events, the start time as arrival | 2026-12-11 |
 | F-016 | Hard ciphers and automatic solvers (v0.8.0): Vigenère without a key, substitution solver (own page, runs in short slices), ADFGX/ADFGVX, Bifid, Trifid, Four-square, one-time pad, Burrows–Wheeler; the Solve tab tries the two solvers as lower-ranked suggestions (Q8) | 2026-12-11 |
 | F-030 | The last v2 symbol and code tools (v0.8.0): Hexahue, seven-segment display with a segment picker, resistor colour code, colour conversion (148 CSS names), keyboard layouts and shifted keys, periodic table sheet and elements ↔ numbers | 2026-12-11 |
