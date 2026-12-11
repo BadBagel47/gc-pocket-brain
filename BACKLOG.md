@@ -7,7 +7,7 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: the owner's feedback from the phone (2026-12-11).
 
-- **A** – standard model, medium level – Settings and About text
+- **A** – standard model, medium level – Settings and About text (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - B-004 – The Model setting's text is squeezed into a narrow column next to the wide model list: put the list under the text
   - F-031 – Rewrite the About heading so the app does not sound like a cheating tool: it is mainly for decoding yourself and getting help when stuck
   - F-032 – Show Ask Claude only when a key is saved, say so in Settings, and shorten the Ask Claude text there
@@ -17,7 +17,7 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
 - **B** – standard model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS)
   - F-034 – Own address pocketbrain.trythis.one: CNAME file and links in README/HANDOFF
   - Decided 2026-12-11 (Q13): no extra steps to move the data; losing what is saved on the phone in the move is fine.
-- **C** – strong model, high level – Interface review to lift it to top tier
+- **C** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
 
@@ -27,12 +27,12 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| B-004 | Settings: the Model setting's description is squeezed into a narrow column beside the wide model list (owner's screenshot 2026-12-11) | Medium | v2 |
-| F-031 | About: rewrite the heading so it does not sound like a cheating tool – the app is mainly for decoding yourself and getting help when stuck (owner 2026-12-11) | Medium | v2 |
-| F-032 | Ask Claude only shows when a key is saved; Settings says so; the Ask Claude text in Settings is shortened (owner 2026-12-11) | Medium | v2 |
-| F-033 | Imported caches: a visible link to Pocket Queries on geocaching.com where the import is explained (owner 2026-12-11; today only inside "How do I get a file?") | Medium | v2 |
+| B-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Settings: the Model setting's description is squeezed into a narrow column beside the wide model list (owner's screenshot 2026-12-11) | Medium | v2 |
+| F-031 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). About: rewrite the heading so it does not sound like a cheating tool – the app is mainly for decoding yourself and getting help when stuck (owner 2026-12-11) | Medium | v2 |
+| F-032 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Ask Claude only shows when a key is saved; Settings says so; the Ask Claude text in Settings is shortened (owner 2026-12-11) | Medium | v2 |
+| F-033 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Imported caches: a visible link to Pocket Queries on geocaching.com where the import is explained (owner 2026-12-11; today only inside "How do I get a file?") | Medium | v2 |
 | F-034 | Own address pocketbrain.trythis.one (owner 2026-12-11): INFRA asked for DNS (CNAME → badbagel47.github.io) and domain verification; then a CNAME file, Pages custom domain with HTTPS, updated links, and moving the phone's data (it is tied to the old address) | Medium | v2 |
-| D-004 | Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
+| D-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
