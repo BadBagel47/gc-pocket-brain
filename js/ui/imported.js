@@ -320,6 +320,7 @@ export async function showImported(code) {
   const folders = await foldersByCode();
   const folder = folders.get(cache.code) || null;
   selectedText = '';
+  pageUi.code = null; // a new visit starts closed (the hint stays behind the spoiler guard)
   renderPage(cache, folder);
   return true;
 }
@@ -358,7 +359,8 @@ function renderPage(cache, folder) {
       return;
     }
     // A log that went out in a field notes file and is now taken back still has a draft there.
-    if (before?.exportedSig && (before.logType || before.nm) && !cache.user?.logType && !cache.user?.nm) {
+    const takenBack = (before?.logType && !cache.user?.logType) || (before?.nm && !cache.user?.nm);
+    if (before?.exportedSig && takenBack) {
       toast('This cache was in an earlier field notes file: delete its draft on geocaching.com if you no longer want to log it.');
     }
     // The answer can come late (e.g. GPS): only redraw if this cache is still shown.
@@ -448,7 +450,7 @@ function renderPage(cache, folder) {
         h('a', { class: 'button button--small button--primary', href: navHref(coord, cache.name, back) }, icon(ICONS.arrow, { size: 16 }), 'Navigate'),
         h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
         h('a', { class: 'button button--small', href: `#/map?gc=${encodeURIComponent(cache.code)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
-        vilseLink(vilseUrl(coord, cache.name, isEventType(cache.type) ? eventArrival(cache.placed) : ''))) : null,
+        vilseLink(() => vilseUrl(coord, cache.name, isEventType(cache.type) ? eventArrival(cache.placed) : ''))) : null,
       h('label', { class: 'check check--top', for: 'gc-corrected' }, corrected,
         h('span', {}, 'These are my corrected coordinates',
           h('span', { class: 'muted small block' }, 'Corrected coordinates set on geocaching.com replace the listed ones in the file.'))),

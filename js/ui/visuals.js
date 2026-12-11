@@ -4,7 +4,7 @@
 import { h, raw } from './dom.js';
 import { t } from '../i18n.js';
 import { RESISTOR_COLOURS } from '../lib/resistor.js';
-import { contrastText } from '../lib/colours.js';
+import { contrastText, parseColour, rgbToHex } from '../lib/colours.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs) => {
@@ -28,8 +28,12 @@ function resistor({ bands }) {
   svg.append(svgEl('path', { d: 'M0 35H40M180 35H220', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }));
   svg.append(svgEl('path', { d: 'M36 20Q36 10 52 10H168Q184 10 184 20V50Q184 60 168 60H52Q36 60 36 50Z', fill: '#D8C6A0', stroke: 'currentColor', 'stroke-width': 1.5 }));
   const n = bands.length;
-  // The last band sits a little apart, as on a real resistor.
-  const xs = bands.map((_, i) => (n === 1 ? 110 : 56 + (i * (n > 4 ? 22 : 28)) + (i === n - 1 && n > 1 ? 14 : 0)));
+  // The tolerance band sits a little apart, as on a real resistor (6 bands: the
+  // temperature band follows it). All bands stay inside the body (x 54–166).
+  const gapAt = n === 6 ? 4 : n >= 4 ? n - 1 : -1;
+  const gap = gapAt > 0 ? 12 : 0;
+  const step = n > 1 ? (112 - gap) / (n - 1) : 0;
+  const xs = bands.map((_, i) => (n === 1 ? 110 : 54 + i * step + (gapAt > 0 && i >= gapAt ? gap : 0)));
   bands.forEach((id, i) => {
     const c = RESISTOR_COLOURS.find((x) => x.id === id);
     svg.append(svgEl('rect', { x: xs[i] - 6, y: 10, width: 12, height: 50, fill: c.hex, stroke: '#00000044', 'stroke-width': 0.8 }));
@@ -67,6 +71,10 @@ function resistorPad(control, onChange) {
 function colourPad(control, onChange) {
   const input = h('input', { type: 'color', class: 'colourpick', 'aria-label': 'Pick a colour', value: '#ff8800' });
   input.addEventListener('input', () => { control.value = input.value; onChange(); });
+  // The picker starts at, and follows, the colour typed in the field (e.g. "tomato").
+  const sync = () => { const c = parseColour(control.value); if (c && !c.error && c.rgb) input.value = rgbToHex(c.rgb).toLowerCase(); };
+  control.addEventListener('input', sync);
+  sync();
   return h('div', { class: 'symkeypad' }, h('p', { class: 'label symkeypad__title' }, 'Or pick a colour'), input);
 }
 

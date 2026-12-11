@@ -142,6 +142,8 @@ test('Vilse links (F-029)', async () => {
   assert.equal(vilseUrl({ lat: 59.8581, lon: 17.6443 }), 'https://badbagel47.github.io/vilse/#till=59.858100,17.644300');
   assert.equal(vilseUrl({ lat: 95, lon: 17 }), '');
   assert.equal(vilseUrl({ lat: 59, lon: 17 }, 'x'.repeat(100)).length, 'https://badbagel47.github.io/vilse/#till=59.000000,17.000000&namn='.length + 80);
+  // An emoji at the cut must not be split (encodeURIComponent would throw).
+  assert.ok(vilseUrl({ lat: 59, lon: 17 }, `${'x'.repeat(79)}😀 tail`).endsWith(encodeURIComponent(`${'x'.repeat(79)}😀`)));
   assert.equal(eventArrival('2026-12-14T18:30:00'), '2026-12-14T18:30');
   assert.equal(eventArrival('2026-12-14T00:00:00'), '');
   assert.equal(eventArrival('2026-12-14'), '');

@@ -72,11 +72,13 @@ export function renderSubSolver(form, output, { params, toast, route }) {
   };
 
   const setRunning = (running) => {
+    const hadFocus = document.activeElement === solveBtn || document.activeElement === continueBtn;
     solveBtn.hidden = running;
     continueBtn.hidden = running;
     stopBtn.hidden = !running;
     continueBtn.disabled = !best;
     if (!running && document.activeElement === stopBtn) (best ? continueBtn : solveBtn).focus();
+    if (running && hadFocus) stopBtn.focus(); // the pressed button is hidden: keep focus on the page
   };
 
   const finish = (message) => {

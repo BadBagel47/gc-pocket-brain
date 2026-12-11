@@ -17,7 +17,8 @@ export function eventArrival(placed) {
 export function vilseUrl({ lat, lon }, name = '', arrive = '') {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return '';
   const parts = [`till=${lat.toFixed(6)},${lon.toFixed(6)}`];
-  const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  // Cut by characters, not code units: half an emoji would make encodeURIComponent throw.
+  const n = [...String(name || '').replace(/\s+/g, ' ').trim()].slice(0, 80).join('');
   if (n) parts.push(`namn=${encodeURIComponent(n)}`);
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(arrive)) parts.push(`framme=${arrive}`);
   return `${VILSE_URL}#${parts.join('&')}`;

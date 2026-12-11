@@ -201,7 +201,9 @@ export function solve(input, { languages = ['en', 'sv'] } = {}) {
   // simple method fits well, and their results rank below any likely simple decode.
   const bestSimple = results.length ? results[0].percent : 0;
   if (bestSimple < KEYLESS.skipAbove && (description.kinds.includes('letters') || description.kinds.includes('mixed'))) {
-    const cap = bestSimple >= KEYLESS.likelySimple ? bestSimple - 1 : KEYLESS.cap;
+    // A keyless guess ranks first only when it is clearly better than every simple decode
+    // (owner's decision: it never outranks a simple decode that may be right).
+    const capFor = (percent) => (bestSimple < KEYLESS.likelySimple && percent >= bestSimple + KEYLESS.margin ? KEYLESS.cap : bestSimple - 1);
     const add = (list) => {
       let top = 0;
       for (const c of list) {
@@ -209,7 +211,8 @@ export function solve(input, { languages = ['en', 'sv'] } = {}) {
         const r = score(c);
         if (!r) continue;
         top = Math.max(top, r.percent);
-        results.push({ ...r, percent: Math.max(0, Math.min(cap, Math.round(r.percent * 0.9))) });
+        if (r.percent < KEYLESS.minPercent) continue; // a weak guess is only noise
+        results.push({ ...r, percent: Math.max(0, Math.min(capFor(r.percent), Math.round(r.percent * 0.9))) });
       }
       return top;
     };
@@ -223,6 +226,8 @@ export function solve(input, { languages = ['en', 'sv'] } = {}) {
 const KEYLESS = {
   skipAbove: 70, // a simple result this good is the answer: do not run the slow solvers
   likelySimple: 50, // a simple result this good may be right: keyless results rank below it
+  margin: 25, // below that, a keyless result must score this much higher to rank first
+  minPercent: 40, // keyless results scoring lower (before the cap) are not shown
   cap: 85, // the highest percent a keyless result can get
   goodEnough: 60, // a Vigenère answer this good skips the substitution solver
   vigenereLetters: 40, // fewest letters for Vigenère without a key

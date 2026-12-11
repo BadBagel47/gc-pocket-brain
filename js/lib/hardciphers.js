@@ -45,7 +45,9 @@ export function squareRows(square, size) {
 /** Column read order for a key: columns sorted by key letter, ties left to right. */
 function columnOrder(key) {
   const k = [...key];
-  return k.map((ch, i) => i).sort((a, b) => (k[a] < k[b] ? -1 : k[a] > k[b] ? 1 : a - b));
+  // Swedish order for Å, Ä, Ö (after Z, in that order); otherwise by character code.
+  const rank = (ch) => { const i = 'ÅÄÖ'.indexOf(ch.toUpperCase()); return i >= 0 ? `Z${i}` : ch.toUpperCase(); };
+  return k.map((ch, i) => i).sort((a, b) => (rank(k[a]) < rank(k[b]) ? -1 : rank(k[a]) > rank(k[b]) ? 1 : a - b));
 }
 
 function transpose(text, key) {

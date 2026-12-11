@@ -71,7 +71,7 @@ export async function renderEvents() {
         dist ? h('span', {}, raw(dist)) : null,
         c.archived ? h('span', { class: 'warning' }, 'Archived') : !c.available ? h('span', { class: 'warning' }, 'Disabled') : null));
     // F-029: a link can not sit inside the card's link, so it goes just below it.
-    const vilse = !showPast && c.lat != null ? vilseLink(vilseUrl({ lat: c.lat, lon: c.lon }, c.name, eventArrival(c.placed))) : null;
+    const vilse = !showPast && c.lat != null ? vilseLink(() => vilseUrl({ lat: c.lat, lon: c.lon }, c.name, eventArrival(c.placed))) : null;
     return vilse ? h('div', { class: 'event-item' }, card, h('div', { class: 'event-item__actions' }, vilse)) : card;
   }));
 }

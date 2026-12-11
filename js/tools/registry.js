@@ -340,6 +340,8 @@ export const TOOLS = [
       { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Undo (inverse)'], ['encode', 'Transform']], default: 'decode' }],
     run: ({ text, marker, mode }) => {
       if (!text) return null;
+      // The transform compares whole rotations: long texts would freeze the page.
+      if ([...text].length > 5000) return { error: 'The text is too long for this tool (at most 5 000 characters).' };
       const m = marker || '$';
       if ([...m].length !== 1) return { error: 'The end marker must be one character.' };
       const r = mode === 'encode' ? bwtEncode(text, m) : bwtDecode(text, m);
@@ -584,7 +586,8 @@ export const TOOLS = [
         const r = encodeValue(text, n, Number(tolerance), Number(tempco));
         if (r.error) { lastError = r.error; continue; }
         first = first || r.bands;
-        rows.push([`${n} bands`, r.bands.map((b) => tr(b)).join(' ')]);
+        // ±20 % has no colour, so a "4-band" value then has 3 bands.
+        rows.push([`${r.bands.length} bands`, r.bands.map((b) => tr(b)).join(' ')]);
       }
       if (!rows.length) return { error: parsed.ids.length ? tr('Unknown colour: {list}', { list: parsed.unknown.join(' ') }) : lastError };
       return { rows, visual: { type: 'resistor', bands: first } };
@@ -631,7 +634,8 @@ export const TOOLS = [
         for (const way of ways) rows.push([way.join(' '), way.map((sym) => elementBySymbol(sym).number).join(' ')]);
       }
       if (!rows.length) return { error: 'This cannot be written with element symbols.' };
-      return { rows, note: missing.length ? tr('Not possible with element symbols: {list}', { list: missing.join(' ') }) : '' };
+      // A table, not rows: row labels are translated, and a symbol like "No" must stay as it is.
+      return { table: { head: ['Symbols', 'Numbers'], rows }, note: missing.length ? tr('Not possible with element symbols: {list}', { list: missing.join(' ') }) : '' };
     },
   },
 

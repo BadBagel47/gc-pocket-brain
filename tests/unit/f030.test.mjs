@@ -164,7 +164,7 @@ test('periodic table: 118 elements, look-ups and splitting words', () => {
 test('tools: the new tools give the expected results', () => {
   const run = (id, v) => findTool(id).run(v);
   assert.deepEqual(run('elements', { text: '6 8' }).rows[0], ['Symbols', 'C O']);
-  assert.deepEqual(run('elements', { text: 'CO' }).rows, [['C O', '6 8'], ['Co', '27']]);
+  assert.deepEqual(run('elements', { text: 'CO' }).table.rows, [['C O', '6 8'], ['Co', '27']]);
   assert.ok(run('elements', { text: '119' }).error);
   assert.ok(run('elements', { text: 'xyz' }).error);
   assert.equal(run('keyboard', { text: 'hello', from: 'qwerty', to: 'dvorak' }).text, 'd.nnr');

@@ -70,7 +70,7 @@ export function showNav(params) {
     h('span', { class: 'mono' }, raw(coordText)),
     h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
     h('a', { class: 'button button--small', href: `#/map?p=${target.lat.toFixed(6)},${target.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
-    vilseLink(vilseUrl(target, target.name)));
+    vilseLink(() => vilseUrl(target, target.name)));
   if (!active) startKit(); // a new destination while open keeps GPS and compass running
   active = true;
   render();

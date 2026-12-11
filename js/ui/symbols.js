@@ -29,6 +29,7 @@ function drawSteps(parent, steps, alphabet) {
     else if (kind === 'd') parent.append(svgEl('circle', { cx: step[1], cy: step[2], r: step[3], fill: 'currentColor' }));
     else if (kind === 'g') parent.append(svgEl('circle', { cx: step[1], cy: step[2], r: step[3], fill: 'none', stroke: 'currentColor', 'stroke-width': 0.8, class: 'sym-faint' }));
     else if (kind === 'f') parent.append(svgEl('path', { d: step[1], fill: 'currentColor' }));
+    else if (kind === 'u') parent.append(svgEl('path', { d: step[1], fill: 'currentColor', class: 'sym-unlit' }));
     else if (kind === 'l') {
       parent.append(svgEl('path', { d: step[1], fill: 'none', class: 'sym-gap', 'stroke-width': step[2] + GAP }));
       parent.append(svgEl('path', { d: step[1], fill: 'none', stroke: 'currentColor', 'stroke-width': step[2] }));

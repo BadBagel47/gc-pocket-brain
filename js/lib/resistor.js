@@ -131,7 +131,7 @@ export function encodeValue(text, nBands, tolerance = 5, tempco = 100) {
   const digits = v.digits.padEnd(nd, '0');
   const exp = v.exp - (nd - v.digits.length);
   const multColour = RESISTOR_COLOURS.find((c) => c.mult === exp);
-  if (!multColour) return { error: 'This value is outside what the colour bands can show (0.01 Ω to 10 GΩ with 2 digits).' };
+  if (!multColour) return { error: 'This value is outside what the colour bands can show (0.1 Ω to 99 GΩ with 2 digits).' };
   const bands = [...digits].map((d) => RESISTOR_COLOURS.find((c) => c.digit === Number(d)).id);
   bands.push(multColour.id);
   if (tolerance !== 20 || nBands >= 5) {

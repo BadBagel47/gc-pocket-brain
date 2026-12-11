@@ -1111,6 +1111,7 @@ export const SV = Object.freeze({
   "e.g. brown black red gold, or 4.7k": "t.ex. brun svart röd guld, eller 4,7k",
   "Bands (for a value)": "Band (för ett värde)",
   "Automatic": "Automatiskt",
+  "3 bands": "3 band",
   "4 bands": "4 band",
   "5 bands": "5 band",
   "6 bands": "6 band",
@@ -1128,7 +1129,7 @@ export const SV = Object.freeze({
   "This colour cannot be the temperature coefficient band.": "Den här färgen kan inte vara bandet för temperaturkoefficient.",
   "A resistor value has at most 3 significant digits.": "Ett motståndsvärde har högst 3 värdesiffror.",
   "This value needs 5 bands (it has more than 2 significant digits).": "Värdet behöver 5 band (det har fler än 2 värdesiffror).",
-  "This value is outside what the colour bands can show (0.01 Ω to 10 GΩ with 2 digits).": "Värdet ligger utanför vad färgbanden kan visa (0,01 Ω till 10 GΩ med 2 värdesiffror).",
+  "This value is outside what the colour bands can show (0.1 Ω to 99 GΩ with 2 digits).": "Värdet ligger utanför vad färgbanden kan visa (0,1 Ω till 99 GΩ med 2 värdesiffror).",
   "This tolerance has no colour.": "Den här toleransen har ingen färg.",
   "This temperature coefficient has no colour.": "Den här temperaturkoefficienten har ingen färg.",
   "Type a value, e.g. 4.7k.": "Skriv ett värde, t.ex. 4,7k.",
@@ -1290,4 +1291,5 @@ export const SV = Object.freeze({
   "The end marker must be one character.": "Slutmärket måste vara ett enda tecken.",
   "The text already holds the end marker. Choose another marker.": "Texten innehåller redan slutmärket. Välj ett annat tecken.",
   "The text must hold the end marker exactly once.": "Texten måste innehålla slutmärket exakt en gång.",
+  "The text is too long for this tool (at most 5 000 characters).": "Texten är för lång för det här verktyget (högst 5 000 tecken).",
 });
