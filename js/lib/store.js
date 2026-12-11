@@ -257,8 +257,20 @@ function cleanUser(u) {
     extra: Array.isArray(u.extra) ? u.extra.map(cleanExtra).filter(Boolean).slice(0, 50) : [],
     statusAt: Number(u.statusAt) || 0,
     updatedAt: Number(u.updatedAt) || 0,
+    // F-019: field notes. The log type chosen next to the note, a Needs maintenance
+    // tick with its own text, when the visit was, and what the last export held.
+    logType: LOG_TYPE.includes(u.logType) ? u.logType : '',
+    nm: Boolean(u.nm),
+    nmText: typeof u.nmText === 'string' ? u.nmText.slice(0, 2000) : '',
+    logAt: Number(u.logAt) || 0,
+    exportedSig: typeof u.exportedSig === 'string' ? u.exportedSig.slice(0, 20000) : '',
+    exportedAt: Number(u.exportedAt) || 0,
   };
 }
+
+const LOG_TYPE = ['found', 'dnf', 'note'];
+// The log type a status suggests: marking a cache found or not found picks the log for it.
+const STATUS_LOG = { found: 'found', dnf: 'dnf' };
 
 function cleanExtra(w) {
   if (!isObj(w) || typeof w.id !== 'string' || !/^x[0-9a-z]{1,20}$/.test(w.id)) return null;
@@ -270,7 +282,7 @@ function cleanExtra(w) {
 
 /** True if the user has stored anything about this imported cache. */
 function hasUserData(u) {
-  return Boolean(u && (u.status || u.corrected || u.note || u.listed || u.order.length || u.extra.length));
+  return Boolean(u && (u.status || u.corrected || u.note || u.listed || u.order.length || u.extra.length || u.logType || u.nm));
 }
 
 /** Imported caches (list fields only), with the user's marks merged in as `user`. */
@@ -307,10 +319,38 @@ export function setImportedMark(code, changes) {
 async function applyMark(code, changes) {
   const old = cleanUser(await getFrom(GC_USER, code)) || cleanUser({ code });
   const statusChanged = 'status' in changes && changes.status !== old.status;
-  const next = cleanUser({ ...old, ...changes, code, updatedAt: Date.now(), ...(statusChanged ? { statusAt: Date.now() } : {}) });
+  const now = Date.now();
+  const extra = statusChanged ? { statusAt: now } : {};
+  // A new status sets the log type it suggests, unless the user chose another one.
+  if (statusChanged && !('logType' in changes) && (!old.logType || old.logType === STATUS_LOG[old.status])) {
+    extra.logType = STATUS_LOG[changes.status] || '';
+  }
+  const logType = extra.logType ?? changes.logType ?? old.logType;
+  if (logType !== old.logType || ('nm' in changes && changes.nm && !old.nm)) extra.logAt = now; // the time of the visit
+  const next = cleanUser({ ...old, ...changes, ...extra, code, updatedAt: now });
   if (!next) return null;
   await putAll(GC_USER, [next]);
   return next;
+}
+
+/** All the user's marks on imported caches, also for caches no longer imported. */
+export async function listMarks() {
+  return (await getAllFrom(GC_USER)).map(cleanUser).filter(Boolean);
+}
+
+/** Remember what a field notes export held (F-019): items [{ code, sig }]. */
+export async function markExported(items) {
+  const now = Date.now();
+  const run = markChain.then(async () => {
+    const marks = [];
+    for (const { code, sig } of items) {
+      const old = cleanUser(await getFrom(GC_USER, code));
+      if (old) marks.push({ ...old, exportedSig: sig, exportedAt: now });
+    }
+    if (marks.length) await putAll(GC_USER, marks);
+  });
+  markChain = run.catch(() => {});
+  return run;
 }
 
 async function putAll(name, items) {

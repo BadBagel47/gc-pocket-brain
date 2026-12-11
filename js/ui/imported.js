@@ -390,6 +390,22 @@ function renderPage(cache, folder) {
   });
   noteBox.addEventListener('blur', () => { clearTimeout(noteTimer); setImportedMark(cache.code, { note: noteBox.value }).then((u) => { cache.user = u; }).catch(() => {}); });
 
+  // Field notes (F-019): the log this cache gets in the next field notes file.
+  const event = isEventType(cache.type);
+  const logType = cache.user?.logType || '';
+  const logBar = h('div', { class: 'segmented segmented--wrap', role: 'group', 'aria-label': 'Log as' },
+    [['', 'Not now'], ['found', event ? 'Attended' : 'Found it'], ['dnf', "Didn't find it"], ['note', 'Write note']].map(([id, label]) => h('button', {
+      type: 'button',
+      'aria-pressed': String(logType === id),
+      onclick: () => save({ logType: id }, `#gc-page [data-log="${id || 'none'}"]`),
+      dataset: { log: id || 'none' },
+    }, label)));
+  const nm = h('input', { type: 'checkbox', id: 'gc-nm', checked: Boolean(cache.user?.nm) });
+  nm.addEventListener('change', () => save({ nm: nm.checked }, nm.checked ? '#gc-nm-text' : '#gc-nm'));
+  const nmText = h('input', { class: 'input', type: 'text', id: 'gc-nm-text', maxlength: '2000', placeholder: 'e.g. The container is cracked and the log is wet' });
+  nmText.value = cache.user?.nmText || '';
+  nmText.addEventListener('change', () => setImportedMark(cache.code, { nmText: nmText.value }).then((u) => { cache.user = u; }).catch(() => toast('Could not save on this device.')));
+
   const wpts = orderedWaypoints(cache);
   const wptCoord = (w) => (w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : null);
   const addName = h('input', { class: 'input', type: 'text', id: 'gc-add-name', maxlength: '100', placeholder: 'e.g. Stage 3' });
@@ -434,7 +450,12 @@ function renderPage(cache, folder) {
       h('div', { class: 'field' },
         h('label', { class: 'label', for: 'gc-note' }, 'My note'),
         noteBox,
-        h('p', { class: 'muted small field__hint' }, 'Saved on this device. Handy when you log the cache later.'))),
+        h('p', { class: 'muted small field__hint' }, 'Saved on this device. Handy when you log the cache later.')),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Log as'), logBar,
+        h('p', { class: 'muted small field__hint' }, 'Goes into the next field notes file (Imported caches), with your note as the log text.')),
+      h('label', { class: 'check check--top', for: 'gc-nm' }, nm,
+        h('span', {}, 'Needs maintenance', h('span', { class: 'muted small block' }, 'Adds a Needs maintenance log for the owner to the file.'))),
+      cache.user?.nm ? h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-nm-text' }, 'What needs fixing'), nmText) : null),
 
     h('div', { class: 'button-row gc-actions' },
       h('button', { type: 'button', class: 'button button--primary', onclick: () => openFolder(cache, folder, fullText) },

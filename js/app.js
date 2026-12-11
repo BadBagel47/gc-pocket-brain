@@ -9,6 +9,7 @@ import { initMap, showMap } from './ui/map.js';
 import { initImported, renderImported, showImported, importFiles } from './ui/imported.js';
 import { initAsk, openAsk } from './ui/ask.js';
 import { initNav, showNav, stopNav } from './ui/nav.js';
+import { initFieldNotes } from './ui/fieldnotes.js';
 import { initEvents, renderEvents } from './ui/events.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
@@ -332,6 +333,7 @@ initCaches({ toast: showToast });
 initImported({ toast: showToast, askClaude: openAsk });
 initAsk({ toast: showToast });
 initNav({ toast: showToast });
+initFieldNotes({ toast: showToast });
 initEvents({ toast: showToast });
 window.addEventListener('pb-db-blocked', () => showToast('Close other Pocket Brain tabs or windows to finish the update.', { duration: 0 }));
 $('#solve-ask').addEventListener('click', () => openAsk({ text: $('#clue').value }));

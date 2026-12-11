@@ -2,7 +2,7 @@
 // so the store's in-memory fallback is used – same logic as on the device.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saveImported, listImported, getImported, setImportedMark, clearImported } from '../../js/lib/store.js';
+import { saveImported, listImported, getImported, setImportedMark, clearImported, listMarks, markExported } from '../../js/lib/store.js';
 
 const cache = (code, extra = {}) => ({
   summary: { code, name: code, type: 'Multi', lat: 59.8, lon: 17.6, foundInFile: false, waypoints: [], ...extra },
@@ -54,4 +54,26 @@ test('a solved list keeps notes and own waypoints; quick changes do not overwrit
   await saveImported([cache('GCC1')], { markSolved: true });
   u = (await getImported('GCC1')).user;
   assert.deepEqual([u.note, u.extra.length, u.status, u.corrected], ['Under the bridge', 1, 'solved', true]);
+});
+
+test('field notes: a status picks the log type unless one was chosen; exports are remembered (F-019)', async () => {
+  await clearImported();
+  await saveImported([cache('GCF1')]);
+  let u = await setImportedMark('GCF1', { status: 'found' });
+  assert.equal(u.logType, 'found');
+  assert.ok(u.logAt > 0);
+  u = await setImportedMark('GCF1', { status: 'dnf' });
+  assert.equal(u.logType, 'dnf'); // followed the status
+  u = await setImportedMark('GCF1', { logType: 'note' });
+  u = await setImportedMark('GCF1', { status: 'found' });
+  assert.equal(u.logType, 'note'); // chosen by hand: kept
+  u = await setImportedMark('GCF1', { logType: 'found', nm: true, nmText: 'Wet' });
+  await markExported([{ code: 'GCF1', sig: 'sig-1' }]);
+  const [mark] = (await listMarks()).filter((m) => m.code === 'GCF1');
+  assert.equal(mark.exportedSig, 'sig-1');
+  assert.ok(mark.exportedAt > 0);
+  assert.equal(mark.nmText, 'Wet');
+  // Clearing the status clears a log type that came from it.
+  u = await setImportedMark('GCF1', { status: '' });
+  assert.equal(u.logType, '');
 });
