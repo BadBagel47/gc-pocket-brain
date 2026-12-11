@@ -9,13 +9,13 @@ Prioritised for: a usable first version on the phone as soon as possible.
 
 - **A** – strong model, medium level – Logging finds without the API
   - F-019 – Field notes export: a drafts file with Found it, Didn't find it, Write note and Needs maintenance, for upload under Drafts on geocaching.com
-  - Question: how is a cache marked for Write note / Needs maintenance? Recommendation: a log type choice next to the field note, and Needs maintenance as a separate tick that adds its own line.
+  - Decided 2026-12-11 (Q3): a log type choice next to the field note (Found it / Didn't find it / Write note); Needs maintenance is a separate tick that adds its own line.
 - **B** – strong model, high level – Symbol alphabets
   - F-009 – Symbol alphabets with search by appearance (PROJECT.md 6.3 v2)
-  - Question: which alphabets first? Recommendation: about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
+  - Decided 2026-12-11 (Q2): about ten common ones (pigpen, Templar, semaphore, braille, Moon, dancing men, finger alphabet, Elder Futhark, maritime flags, Maya numerals), drawn by us.
 - **C** – strong model, medium level – Travel there with Vilse – waits for vilse (a link that opens Vilse with a destination)
   - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page: opens the owner's public transport app Vilse with the destination (and, for events, arrival by the start time)
-  - Questions: where should the button be? Recommendation: cache page, event cards and the navigation page. Which point for a solved mystery? Recommendation: the same as Navigate (the final). Events: arrive by the start? Recommendation: yes, Vilse plans to arrive by the start time.
+  - Decided 2026-12-11 (Q5–Q7): button on the cache page, event cards and the navigation page; the same point as Navigate (the solved final); events planned to arrive by the start time. Asked the Vilse session to add a destination link (2026-12-11).
 
 Not in a run yet: v3 (F-015–F-017).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
