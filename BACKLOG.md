@@ -5,23 +5,14 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 ## Proposed runs
 
-Prioritised for: what helps most with mysteries in the field, while F-029 waits for vilse.
+Prioritised for: what helps most with mysteries in the field.
 
-- **A** – strong model, medium level – Travel there with Vilse (built now, published when vilse F-075 is out) (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-029 – "Travel there with Vilse" on the cache page, event cards and the navigation page, turned on in Settings; link format agreed with vilse (F-075)
-- **B** – strong model, high level – Hard ciphers and automatic solvers (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-016 – Vigenère without a key, automatic substitution solver, ADFGX/ADFGVX, Bifid, Trifid, Four-square, one-time pad, Burrows–Wheeler
-  - Decided 2026-12-11 (Q8): the Solve tab's auto-solver also tries the new automatic solvers, as lower-ranked suggestions.
-- **C** – standard model, medium level – The last v2 symbol and code tools (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-030 – Hexahue, seven-segment display, resistor colour code, colour conversion (hex, RGB, names), keyboard layouts (e.g. Dvorak shift), periodic table cheat sheet
-- **D** – strong model, high level – Image and audio tools
+- **A** – strong model, high level – Image and audio tools
   - F-015 – Picture information (EXIF), colour layers and hidden text, QR and barcode reader, spectrogram, DTMF tones, Morse from audio
   - Question: files only, or also the camera and microphone? Recommendation: both, everything stays on the phone; the camera for QR codes and the microphone for Morse and DTMF, asked for only when you tap.
-- **E** – strong model, medium level – Extras
+- **B** – strong model, medium level – Extras
   - F-017 – QR code generator, log sheet generator, Dutch grid (RD) conversion, Sudoku solver
   - Question: what3words? Recommendation: leave it out: it needs their paid service and key, and its terms do not allow converting on the device.
-- **F** – standard model, medium level – Small fixes (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - B-003 – A shown hint or opened log closing again when anything on a cache page changes; dancing men P and Q looking alike; no hint to delete an old draft after "Not now"; the browser's blue clear button in search fields
 
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
@@ -29,9 +20,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-029 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Travel there with Vilse (requested 2026-12-11; off by default, turned on in Settings): a button that opens the owner's public transport app Vilse (BadBagel47/vilse, https://badbagel47.github.io/vilse/) with the cache's or event's coordinates and name as destination, planning from where you are; for events, arriving by the start time. Waits for vilse: it has no link that sets a destination yet (only shared trips, `#dela=`; coordinates can be pasted in its search). Needed in vilse: e.g. `#till=lat,lon&namn=…&framme=YYYY-MM-DDTHH:MM`. Vilse sends the destination via its Worker to ResRobot (Trafiklab) to find trips | Medium | v2 |
 | F-015 | Image and audio tools (PROJECT.md 6.4) | Low | v3 |
-| F-016 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Hard ciphers and automatic Vigenère/substitution solvers (PROJECT.md 6.1 v3) | Low | v3 |
 | F-017 | Extras: QR generator, log sheet, Dutch grid, Sudoku, what3words (needs their service) | Low | v3 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
@@ -41,9 +30,11 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| F-029 | Travel there with Vilse (v0.8.0): turned on in Settings; a button on the cache page, upcoming event cards and the navigation page opens Vilse (vilse F-075) with the destination, name and, for events, the start time as arrival | 2026-12-11 |
+| F-016 | Hard ciphers and automatic solvers (v0.8.0): Vigenère without a key, substitution solver (own page, runs in short slices), ADFGX/ADFGVX, Bifid, Trifid, Four-square, one-time pad, Burrows–Wheeler; the Solve tab tries the two solvers as lower-ranked suggestions (Q8) | 2026-12-11 |
+| F-030 | The last v2 symbol and code tools (v0.8.0): Hexahue, seven-segment display with a segment picker, resistor colour code, colour conversion (148 CSS names), keyboard layouts and shifted keys, periodic table sheet and elements ↔ numbers | 2026-12-11 |
+| B-003 | Small fixes (v0.8.0): a shown hint, a whole log and opened sections stay open when the cache page changes; a reminder to delete an old draft when a log is taken back; dancing men P and Q told apart; search fields get a clear button in the text colour | 2026-12-11 |
 | F-019 | Field notes file (v0.7.0): "Log as" on the cache page (Found it / Attended / Webcam Photo Taken, Didn't find it, Write note; picked by Found and Did not find unless chosen by hand) and a Needs maintenance tick with its own text; "Field notes file" on Imported caches saves geocache_visits.txt (Garmin format, UTF-16 LE) with new and changed logs, lists the changed ones, and can include earlier ones on purpose | 2026-12-11 |
-| F-030 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). The last v2 symbol and code tools (PROJECT.md 6.3, 6.7): Hexahue, seven-segment display, resistor colour code, colour conversion (hex, RGB, names), keyboard layouts (e.g. Dvorak shift), periodic table cheat sheet | Medium | v2 |
-| B-003 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Small fixes noted in reviews: every change on a cache page redraws it, so a shown hint or an opened log closes again; dancing men P and Q look alike; choosing "Not now" after an export gives no hint to delete the old draft; search fields show the browser's blue clear button | Low | v2 |
 | F-009 | Symbol alphabets (v0.7.0): ten alphabets drawn by us (pigpen, Templar, braille, Moon, semaphore, ICS signal flags, Elder Futhark, dancing men, ASL finger alphabet, Maya numerals) with a tap keypad and text → symbols, "Find a symbol by its look" (about 90 traits across all alphabets) and a combined cheat sheet | 2026-12-11 |
 | F-011 | Chains (v0.6.0): "Send to a tool" under a result sends the text, a row or a table row into the first text field of a chosen tool; the back button returns to the first tool with its input | 2026-12-08 |
 | B-002 | Chrome no longer logs blocked scripts from cache descriptions (v0.6.0): event handler attributes are renamed inside tags before parsing (parsing in a template or an inert document did not help: Chrome reports at parse time). The smoke test exception is removed | 2026-12-08 |
