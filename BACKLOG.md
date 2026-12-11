@@ -14,7 +14,9 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
   - F-033 – A visible link to Pocket Queries on geocaching.com next to Import on the Imported caches page (today it is only inside "How do I get a file?")
   - Question: new About heading? Recommendation: "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." (Swedish: "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast.")
   - Decided 2026-12-11 (Q12): Ask Claude is hidden everywhere (Solve tab and cache pages) until a key is saved.
-
+- **B** – strong model, medium level – Move to pocketbrain.trythis.one – waits for INFRA (DNS) and an answer
+  - F-034 – Own address pocketbrain.trythis.one: CNAME file, links in README/HANDOFF, and a way to bring the data on the phone along
+  - Question: how does the data on the phone move? It belongs to the old address and does not follow by itself. Recommendation: before the switch, a release where the backup file can also hold the imported caches; you save it on the old address and open it on the new one (the Claude key is typed in again, as it is never in backups).
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
 ## Open
@@ -25,6 +27,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | F-031 | About: rewrite the heading so it does not sound like a cheating tool – the app is mainly for decoding yourself and getting help when stuck (owner 2026-12-11) | Medium | v2 |
 | F-032 | Ask Claude only shows when a key is saved; Settings says so; the Ask Claude text in Settings is shortened (owner 2026-12-11) | Medium | v2 |
 | F-033 | Imported caches: a visible link to Pocket Queries on geocaching.com where the import is explained (owner 2026-12-11; today only inside "How do I get a file?") | Medium | v2 |
+| F-034 | Own address pocketbrain.trythis.one (owner 2026-12-11): INFRA asked for DNS (CNAME → badbagel47.github.io) and domain verification; then a CNAME file, Pages custom domain with HTTPS, updated links, and moving the phone's data (it is tied to the old address) | Medium | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
