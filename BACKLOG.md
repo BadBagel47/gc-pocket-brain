@@ -12,7 +12,7 @@ Prioritised for: the owner's feedback from the phone (2026-12-11).
   - F-031 – Rewrite the About heading so the app does not sound like a cheating tool: it is mainly for decoding yourself and getting help when stuck
   - F-032 – Show Ask Claude only when a key is saved, say so in Settings, and shorten the Ask Claude text there
   - Question: new About heading? Recommendation: "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." (Swedish: "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast.")
-  - Question: hide Ask Claude without a key also on cache pages, not only the Solve tab? Recommendation: yes, everywhere, so nothing points to a feature that is not set up.
+  - Decided 2026-12-11 (Q12): Ask Claude is hidden everywhere (Solve tab and cache pages) until a key is saved.
 
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
