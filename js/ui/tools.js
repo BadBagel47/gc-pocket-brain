@@ -7,6 +7,7 @@ import { t } from '../i18n.js';
 import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet, renderSegmentPicker } from './symbols.js';
 import { renderVisual, renderPad } from './visuals.js';
 import { renderSubSolver } from './subsolve.js';
+import { renderMedia } from './media.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
 export function toolHref(id, params = {}) {
@@ -132,6 +133,13 @@ export function showTool(id, params) {
     form.oninput = null;
     form.onchange = null;
     renderSubSolver(form, output, { params, toast: toastFn, route: () => location.hash.startsWith(toolHref(tool.id)) });
+    return true;
+  }
+  if (tool.media) {
+    // Image and audio tools (F-015) draw their own pages.
+    form.oninput = null;
+    form.onchange = null;
+    renderMedia(tool, form, output, { toast: toastFn, renderOutput });
     return true;
   }
   const controls = {};

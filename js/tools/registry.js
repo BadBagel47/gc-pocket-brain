@@ -46,7 +46,7 @@ export const GROUPS = [
   { id: 'symbols', glyph: '·–', title: 'Symbols', desc: 'Morse, NATO, pigpen, braille, runes, flags, hexahue, keyboards…' },
   { id: 'coords', glyph: 'N°', title: 'Coordinates', desc: 'Convert, project, distance, intersections, GC code…', accent: true },
   { id: 'words', glyph: 'S?', title: 'Words', desc: 'Word value, pattern search, anagrams…', accent: true },
-  { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR, tones – later', soon: true },
+  { id: 'media', glyph: '◐', title: 'Image & audio', desc: 'EXIF, colour layers, QR and barcodes, spectrogram, DTMF, Morse from audio…' },
 ];
 
 export const TOOLS = [
@@ -729,6 +729,23 @@ export const TOOLS = [
       return { text: shiftKeys(text, direction) };
     },
   },
+
+  // ----- Image & audio (F-015): pages of their own in js/ui/media.js; files, camera and
+  // microphone are used only on the device and only after a tap. -----
+  ...[
+    ['exif', 'Picture information (EXIF)', 'exif metadata picture photo image gps position camera date comment xmp hidden text strings file',
+      'Reads what a picture file says about itself: camera, date, GPS position, comments and other text (EXIF, XMP, PNG and GIF text). Also lists the readable text in the whole file and any data glued on after the picture. The file stays on this device.'],
+    ['imagelayers', 'Colour layers and hidden text', 'steganography stego hidden text colour color channel red green blue bit plane lsb invert contrast levels picture image',
+      'Shows a picture one colour channel or bit plane at a time, inverted, with stronger contrast or in false colours – text drawn in almost the same colour as the background shows up. Also looks for text hidden in the lowest bits. The picture stays on this device.'],
+    ['qrscan', 'QR and barcode reader', 'qr code barcode scan scanner camera ean upc code 128 code 39 read picture',
+      'Reads QR codes and barcodes (EAN, UPC, Code 128, Code 39) from a picture or with the camera. The camera is used only while you scan; nothing is saved or sent.'],
+    ['spectrogram', 'Spectrogram', 'spectrogram spectrum audio sound frequency hidden picture text fft wav mp3',
+      'Draws a sound file as frequencies over time. Text and pictures hidden in a sound show up as shapes; zoom in to read them. The sound stays on this device.'],
+    ['dtmf', 'DTMF tones', 'dtmf phone keypad tones touch tone dial beeps audio microphone decode play',
+      'Phone keypad tones: decodes them from a sound file or the microphone, and plays the tones for keys you type. The microphone is used only while you listen; nothing is recorded or sent.'],
+    ['morseaudio', 'Morse from audio', 'morse audio sound beeps microphone listen decode cw radio tone',
+      'Turns Morse beeps into text, from a sound file or the microphone. The speed and the tone are found by themselves. The microphone is used only while you listen; nothing is recorded or sent.'],
+  ].map(([id, title, keywords, desc]) => ({ id, group: 'media', title, keywords, desc, media: id, inputs: [], run: () => null })),
 
   // ----- Words -----
   {

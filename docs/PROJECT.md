@@ -142,12 +142,12 @@ Picked by tapping the symbol you see; v2 adds **search by appearance**.
 - [ ] v3 Brainfuck and Ook! (GT)
 
 ### 6.4 Image and audio
-- [ ] v3 Image information / EXIF (GT)
-- [ ] v3 Colour layers, contrast and hidden text (steganography) (GT)
-- [ ] v3 QR code and barcode reader (GT)
-- [ ] v3 Spectrogram for audio files
-- [ ] v3 DTMF tones
-- [ ] v3 Morse from audio or microphone
+- [x] v3 Image information / EXIF (GT)
+- [x] v3 Colour layers, contrast and hidden text (steganography) (GT)
+- [x] v3 QR code and barcode reader (GT)
+- [x] v3 Spectrogram for audio files
+- [x] v3 DTMF tones
+- [x] v3 Morse from audio or microphone
 
 ### 6.5 Coordinates
 - [x] v1 Coordinate notation parser: understands any common way of writing a coordinate (GT)
@@ -203,6 +203,7 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 - Third parties that may see the user's IP address: map tiles, web fonts if loaded from Google, what3words. See open questions.
 - Word lists and code tables must have licences that allow use; credit them on the About page.
 - Optional Claude solver (F-021): text the user chooses to send goes to Anthropic under the user's own API account and terms. Nothing is sent without the per-request confirmation. The key is stored only on the device; a key in browser storage could be read by malicious code on the page, so the app loads no third-party scripts and uses a strict Content Security Policy.
+- Image and audio tools (F-015): chosen pictures and sounds are read only on the device. The camera (QR and barcodes) and the microphone (DTMF, Morse) are asked for only when the user taps, are used only while that page is open and in front (they stop when the page is left, the app is hidden or a code is found), and nothing is recorded, saved or sent. The browser shows its own permission prompt. QR codes are read with the vendored jsQR 1.4.0 (Apache License 2.0, licence file in `vendor/jsqr/`, credited on the About page) where the browser has no built-in BarcodeDetector.
 - Imported listings are shown without loading anything from other sites: owner HTML is rebuilt from a list of harmless elements, scripts never run, and pictures become links the user can open. The app shows a trademark notice (Geocaching is a registered trademark of Groundspeak, Inc.; Pocket Brain is not connected to Geocaching HQ).
 - Geocaching.com data (F-018): only from GPX files the user downloads with their own Premium account. Pocket Query data is licensed for the member's personal use, so imported files stay on the device and are never uploaded, shared or bundled with the app. No scraping or automated login (Terms of Use). Not legal advice; check the current Geocaching.com Terms of Use and Pocket Query licence.
 

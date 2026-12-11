@@ -10,6 +10,7 @@ Screenshots are written to tests/output/ (ignored by git).
 import functools, http.server, io, json, os, re, shutil, socketserver, sys, tempfile, threading, urllib.parse, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from smoke_media import check_media
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "tests" / "output"
@@ -28,10 +29,10 @@ def serve():
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}/gc-pocket-brain/"
 
 
-def launch(p):
+def launch(p, args=None):
     for kwargs in ({"channel": "chrome"}, {}):
         try:
-            return p.chromium.launch(**kwargs)
+            return p.chromium.launch(args=args or [], **kwargs)
         except Exception:
             continue
     sys.exit("No Chromium/Chrome available for Playwright")
@@ -647,6 +648,9 @@ def run():
         page.screenshot(path=str(OUT / "desktop-solve.png"))
         ctx.close()
         browser.close()
+
+        # Image and audio tools (F-015), in a browser with a fake camera and microphone
+        check_media(p, url, launch, check, wait_until, OUT, errors)
 
     httpd.shutdown()
     check(not errors, "no errors in the browser console" + (f": {errors}" if errors else ""))
