@@ -345,7 +345,7 @@ function renderPage(cache, folder) {
   const save = async (changes, focusSel, fallbackSel) => {
     try {
       // The note box may hold text not saved yet: save it together with the change.
-      cache.user = await setImportedMark(cache.code, { note: noteBox.value, ...changes });
+      cache.user = await setImportedMark(cache.code, { note: noteBox.value, cacheType: cache.type || '', ...changes });
     } catch {
       toast('Could not save on this device.');
       return;
@@ -397,7 +397,7 @@ function renderPage(cache, folder) {
     [['', 'Not now'], ['found', event ? 'Attended' : 'Found it'], ['dnf', "Didn't find it"], ['note', 'Write note']].map(([id, label]) => h('button', {
       type: 'button',
       'aria-pressed': String(logType === id),
-      onclick: () => save({ logType: id }, `#gc-page [data-log="${id || 'none'}"]`),
+      onclick: () => save({ logType: id, logManual: true }, `#gc-page [data-log="${id || 'none'}"]`),
       dataset: { log: id || 'none' },
     }, label)));
   const nm = h('input', { type: 'checkbox', id: 'gc-nm', checked: Boolean(cache.user?.nm) });

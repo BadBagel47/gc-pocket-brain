@@ -452,7 +452,7 @@ function fingerAlphabet() {
   const info = {
     A: [0, 'thumbside'], B: [4], C: [0, 'round'], D: [1, 'indexup'], E: [0, 'tipsdown'], F: [3, 'round', 'spread'], G: [1, 'sideways'], H: [2, 'sideways'],
     I: [1, 'pinkyup', 'thumbfront'], J: [1, 'pinkyup', 'motion', 'thumbfront'], K: [2], L: [1, 'thumbout', 'indexup'], M: [0, 'thumbunder'], N: [0, 'thumbunder'],
-    O: [0, 'round'], P: [2, 'pointdown'], Q: [1, 'pointdown'], R: [2, 'crossed', 'thumbfront'], S: [0, 'thumbfront'], T: [0, 'thumbunder'],
+    O: [0, 'round'], P: [2, 'handdown'], Q: [1, 'handdown'], R: [2, 'crossed', 'thumbfront'], S: [0, 'thumbfront'], T: [0, 'thumbunder'],
     U: [2, 'thumbfront'], V: [2, 'spread', 'thumbfront'], W: [3, 'spread'], X: [0, 'hook', 'thumbfront'], Y: [1, 'thumbout', 'pinkyup'], Z: [1, 'motion', 'indexup', 'thumbfront'],
   };
   const symbols = [...LATIN].map((ch) => {

@@ -2,7 +2,7 @@
 // so the store's in-memory fallback is used – same logic as on the device.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saveImported, listImported, getImported, setImportedMark, clearImported, listMarks, markExported } from '../../js/lib/store.js';
+import { saveImported, listImported, getImported, setImportedMark, clearImported, listMarks, markExported, exportBackup, importBackup } from '../../js/lib/store.js';
 
 const cache = (code, extra = {}) => ({
   summary: { code, name: code, type: 'Multi', lat: 59.8, lon: 17.6, foundInFile: false, waypoints: [], ...extra },
@@ -67,13 +67,38 @@ test('field notes: a status picks the log type unless one was chosen; exports ar
   u = await setImportedMark('GCF1', { logType: 'note' });
   u = await setImportedMark('GCF1', { status: 'found' });
   assert.equal(u.logType, 'note'); // chosen by hand: kept
-  u = await setImportedMark('GCF1', { logType: 'found', nm: true, nmText: 'Wet' });
+  u = await setImportedMark('GCF1', { logType: 'found', logManual: true });
+  const visit = u.logAt;
+  await new Promise((r) => setTimeout(r, 5));
+  u = await setImportedMark('GCF1', { nm: true, nmText: 'Wet' });
+  assert.equal(u.logAt, visit); // a later Needs maintenance tick keeps the visit's time
+  assert.ok(u.nmAt > visit);
+  u = await setImportedMark('GCF1', { status: 'dnf' });
+  assert.equal(u.logType, 'found'); // chosen by hand: a status tap leaves it
+  u = await setImportedMark('GCF1', { status: 'found' });
   await markExported([{ code: 'GCF1', sig: 'sig-1' }]);
   const [mark] = (await listMarks()).filter((m) => m.code === 'GCF1');
   assert.equal(mark.exportedSig, 'sig-1');
   assert.ok(mark.exportedAt > 0);
   assert.equal(mark.nmText, 'Wet');
-  // Clearing the status clears a log type that came from it.
-  u = await setImportedMark('GCF1', { status: '' });
+  // Clearing the status clears a log type that came from it (not one chosen by hand).
+  await setImportedMark('GCF2', { status: 'found' });
+  u = await setImportedMark('GCF2', { status: '' });
   assert.equal(u.logType, '');
+});
+
+test('restoring a backup keeps the latest field notes export (F-019)', async () => {
+  await clearImported();
+  await saveImported([cache('GCR1')]);
+  await setImportedMark('GCR1', { status: 'found', note: 'TFTC' });
+  const backup = await exportBackup(); // not exported yet
+  await markExported([{ code: 'GCR1', sig: 'sig-now' }]);
+  await importBackup(backup);
+  let [m] = (await listMarks()).filter((x) => x.code === 'GCR1');
+  assert.equal(m.exportedSig, 'sig-now'); // an older backup does not make the log new again
+  // A backup made after an export, restored where the export is unknown, brings it along.
+  const later = await exportBackup();
+  await importBackup(JSON.stringify({ ...JSON.parse(later), marks: JSON.parse(later).marks.map((x) => ({ ...x, exportedSig: '', exportedAt: 0, updatedAt: x.updatedAt + 1000 })) }));
+  [m] = (await listMarks()).filter((x) => x.code === 'GCR1');
+  assert.equal(m.exportedSig, 'sig-now');
 });

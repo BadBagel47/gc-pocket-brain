@@ -43,7 +43,7 @@ export const TAGS = [
   ['fingers4', 'hand', '4 fingers up'], ['indexup', 'hand', 'Index finger up'], ['pinkyup', 'hand', 'Little finger up'],
   ['thumbout', 'hand', 'Thumb out'], ['thumbside', 'hand', 'Thumb along the side'], ['thumbfront', 'hand', 'Thumb across the front'],
   ['thumbunder', 'hand', 'Thumb tip between fingers'], ['tipsdown', 'hand', 'Fingertips bent down'], ['spread', 'hand', 'Fingers spread'], ['crossed', 'hand', 'Crossed fingers'],
-  ['hook', 'hand', 'Hooked finger'], ['round', 'hand', 'Round hand shape'], ['sideways', 'hand', 'Pointing sideways'], ['pointdown', 'hand', 'Pointing down'],
+  ['hook', 'hand', 'Hooked finger'], ['round', 'hand', 'Round hand shape'], ['sideways', 'hand', 'Pointing sideways'], ['handdown', 'hand', 'Pointing down'],
   ['motion', 'hand', 'Moves (drawn with an arrow)'],
   ['stripes', 'flag', 'Stripes'], ['halves', 'flag', 'Two halves'], ['quarters', 'flag', 'Quarters'], ['checks', 'flag', 'Checks'],
   ['diagonal', 'flag', 'Diagonal'], ['diagonalcross', 'flag', 'Diagonal cross'], ['swallowtail', 'flag', 'Swallowtail'], ['onecolour', 'flag', 'One colour'],
@@ -260,11 +260,13 @@ export function tokenize(text, alphabet) {
     if (/\s/.test(c)) { out.push({ type: 'space', raw: c }); i += 1; continue; }
     if (alphabet.numeric) {
       const m = s.slice(i).match(/^\d+/);
+      // Up to 60 digits are drawn as a stack; whole numbers via BigInt, so no digit is lost.
+      if (m && m[0].length > MAX_MAYA_DIGITS) { out.push({ type: 'other', raw: m[0] }); i += m[0].length; continue; }
       if (m) {
-        const value = Number(m[0]);
+        let n = BigInt(m[0]);
+        const value = n.toString();
         const digits = [];
-        let n = value;
-        do { digits.unshift(n % 20); n = Math.floor(n / 20); } while (n > 0);
+        do { digits.unshift(Number(n % 20n)); n /= 20n; } while (n > 0n);
         const syms = digits.map((d) => alphabet.byKey.get(String(d)));
         out.push(syms.length === 1 ? { type: 'sym', sym: syms[0], raw: m[0] } : { type: 'stack', syms, value, raw: m[0] });
         i += m[0].length;
@@ -293,6 +295,8 @@ export function tokenize(text, alphabet) {
   }
   return out;
 }
+
+const MAX_MAYA_DIGITS = 60;
 
 /** The plain text the tokens stand for (letters in capitals, aliases resolved). */
 export function tokensToText(tokens) {

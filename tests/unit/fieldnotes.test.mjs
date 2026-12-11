@@ -24,7 +24,12 @@ test('time and text are safe for the file', () => {
 test('a mark gives a log line and an extra Needs maintenance line', () => {
   const mark = { code: 'GC12345', logType: 'found', note: 'TFTC', nm: true, nmText: 'Wet log', logAt: at };
   assert.deepEqual(logsFor(mark, 'Multi-cache').map((l) => [l.type, l.text]), [['Found it', 'TFTC'], ['Needs Maintenance', 'Wet log']]);
-  assert.deepEqual(logsFor({ ...mark, nmText: '' }).map((l) => l.text), ['TFTC', 'TFTC']);
+  assert.deepEqual(logsFor({ ...mark, nmText: '' }).map((l) => l.text), ['TFTC', '']); // the find note is not the problem
+  // The cache type kept on the mark is used once the import is gone; found online gives no Found it line.
+  assert.equal(logsFor({ code: 'GCE1', logType: 'found', cacheType: 'Event Cache', logAt: at })[0].type, 'Attended');
+  assert.deepEqual(logsFor(mark, 'Multi-cache', { foundOnline: true }).map((l) => l.type), ['Needs Maintenance']);
+  // The type name does not count as a change: the signature uses the log kind.
+  assert.equal(logSignature({ code: 'GCE1', logType: 'found', logAt: at }, 'Event Cache'), logSignature({ code: 'GCE1', logType: 'found', logAt: at }, ''));
   assert.deepEqual(logsFor({ code: 'GC12345', logType: '', nm: false }), []);
   assert.deepEqual(logsFor({ code: 'bad', logType: 'found' }), []);
 });

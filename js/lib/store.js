@@ -263,6 +263,9 @@ function cleanUser(u) {
     nm: Boolean(u.nm),
     nmText: typeof u.nmText === 'string' ? u.nmText.slice(0, 2000) : '',
     logAt: Number(u.logAt) || 0,
+    nmAt: Number(u.nmAt) || 0,
+    logManual: Boolean(u.logManual), // the log type was chosen by hand: a status tap leaves it
+    cacheType: typeof u.cacheType === 'string' ? u.cacheType.slice(0, 60) : '', // for "Attended" after imports are removed
     exportedSig: typeof u.exportedSig === 'string' ? u.exportedSig.slice(0, 20000) : '',
     exportedAt: Number(u.exportedAt) || 0,
   };
@@ -322,11 +325,16 @@ async function applyMark(code, changes) {
   const now = Date.now();
   const extra = statusChanged ? { statusAt: now } : {};
   // A new status sets the log type it suggests, unless the user chose another one.
-  if (statusChanged && !('logType' in changes) && (!old.logType || old.logType === STATUS_LOG[old.status])) {
+  if (statusChanged && !('logType' in changes) && !old.logManual && (!old.logType || old.logType === STATUS_LOG[old.status])) {
     extra.logType = STATUS_LOG[changes.status] || '';
   }
   const logType = extra.logType ?? changes.logType ?? old.logType;
-  if (logType !== old.logType || ('nm' in changes && changes.nm && !old.nm)) extra.logAt = now; // the time of the visit
+  // The time of the visit: when the cache was marked found / not found, else when the log was chosen.
+  if (logType && logType !== old.logType) {
+    const status = changes.status ?? old.status;
+    extra.logAt = STATUS_LOG[status] === logType && !statusChanged && old.statusAt ? old.statusAt : now;
+  }
+  if ('nm' in changes && changes.nm && !old.nm) extra.nmAt = now;
   const next = cleanUser({ ...old, ...changes, ...extra, code, updatedAt: now });
   if (!next) return null;
   await putAll(GC_USER, [next]);
@@ -335,6 +343,7 @@ async function applyMark(code, changes) {
 
 /** All the user's marks on imported caches, also for caches no longer imported. */
 export async function listMarks() {
+  await markChain; // saves queued a moment ago (e.g. a note on blur) are read too
   return (await getAllFrom(GC_USER)).map(cleanUser).filter(Boolean);
 }
 
@@ -499,7 +508,16 @@ export async function importBackup(text) {
   }
   // Marks on imported caches: the newer one wins.
   const myMarks = new Map((await getAllFrom(GC_USER)).map(cleanUser).filter(Boolean).map((u) => [u.code, u]));
-  const newerMarks = incomingMarks.filter((u) => (myMarks.get(u.code)?.updatedAt || 0) < u.updatedAt);
+  // What a field notes export held follows the latest export on either side (F-019),
+  // so restoring a backup never makes logs look new again.
+  const newerMarks = [];
+  for (const u of incomingMarks) {
+    const mine = myMarks.get(u.code);
+    const winner = (mine?.updatedAt || 0) < u.updatedAt ? u : mine;
+    const exported = (u.exportedAt || 0) > (mine?.exportedAt || 0) ? u : mine;
+    if (winner === mine && exported === mine) continue;
+    newerMarks.push({ ...winner, exportedSig: exported?.exportedSig || '', exportedAt: exported?.exportedAt || 0 });
+  }
   if (newerMarks.length) await putAll(GC_USER, newerMarks);
   result.marks = newerMarks.length;
   return result;

@@ -451,6 +451,8 @@ def run():
         text = notes.decode("utf-16")
         check(notes[:2] == b"\xff\xfe" and "GCTEST2," in text and ",Didn't find it,\"Looked under every bench\"" in text
               and ",Needs Maintenance,\"The 'lid' is broken\"" in text, "the field notes file holds the logs in Garmin's format")
+        page.get_by_role("button", name="Yes, it is saved").click()
+        page.wait_for_selector("dialog.sheet", state="detached", timeout=3000)
         page.locator("#imp-fieldnotes").click()
         page.wait_for_selector("dialog.sheet")
         check(page.get_by_role("button", name="Save the file").is_disabled(), "a second file has nothing new")

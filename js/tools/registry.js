@@ -452,7 +452,7 @@ export const TOOLS = [
   // Symbol alphabets (F-009): tap the symbols to decode, or type text to see it in symbols.
   ...[
     ['pigpen', 'Pigpen cipher', 'pigpen freemason masonic grid tic-tac-toe cipher symbols',
-      'The freemasons\' cipher: letters in grids and X shapes, every second one with a dot. Å, Ä and Ö are not part of it.'],
+      'The freemasons\' cipher: letters in grids and X shapes; the second grid and the second X have dots. Å, Ä and Ö are not part of it.'],
     ['templar', 'Templar cipher', 'templar knights maltese cross cipher symbols',
       'Angles, triangles and points from the Maltese cross, some with a dot. J is written as I. Some charts swap K and L or E and H. Å, Ä and Ö are not part of it.'],
     ['braille', 'Braille', 'braille blind six dots raised',

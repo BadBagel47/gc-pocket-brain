@@ -17,7 +17,11 @@ export function initFieldNotes(opts) {
 async function openFieldNotes() {
   const [marks, caches] = await Promise.all([listMarks(), listImported()]);
   const byCode = new Map(caches.map((c) => [c.code, c]));
-  const items = marks.map((mark) => ({ mark, cacheType: byCode.get(mark.code)?.type || '', name: byCode.get(mark.code)?.name || '' }));
+  const items = marks.map((mark) => {
+    const cache = byCode.get(mark.code);
+    // Found on geocaching.com since (a newer file says so) and never exported: no Found it draft.
+    return { mark, cacheType: cache?.type || '', name: cache?.name || '', foundOnline: Boolean(cache?.foundInFile && !mark.exportedSig) };
+  });
   const { fresh, changed, unchanged } = pickForExport(items);
 
   const steps = h('ol', { class: 'steps' },
@@ -60,19 +64,28 @@ async function openFieldNotes() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    try {
-      await markExported(list.map((i) => ({ code: i.mark.code, sig: logSignature(i.mark, i.cacheType) })));
-    } catch {
-      toast('The file was saved, but this device could not remember it.');
-      return;
-    }
-    toast(tn('Saved a file with logs for {n} cache.', 'Saved a file with logs for {n} caches.', list.length));
-    sheet.close();
+    // Only remember the logs as exported once the file really was saved (a save dialog
+    // can be cancelled, and downloads in an installed iPhone app are unreliable).
+    const yes = h('button', { type: 'button', class: 'button button--primary', onclick: async () => {
+      try {
+        await markExported(list.map((i) => ({ code: i.mark.code, sig: logSignature(i.mark, i.cacheType, i) })));
+      } catch {
+        toast('The file was saved, but this device could not remember it.');
+        return;
+      }
+      toast(tn('Saved a file with logs for {n} cache.', 'Saved a file with logs for {n} caches.', list.length));
+      sheet.close();
+    } }, 'Yes, it is saved');
+    const no = h('button', { type: 'button', class: 'button', onclick: () => { confirmBox.remove(); saveBtn.hidden = false; saveBtn.focus(); } }, 'No, try again');
+    const confirmBox = h('div', { class: 'note-box fn-confirm' }, h('p', {}, 'Did the file save? Only then are these logs left out of the next file.'), h('div', { class: 'button-row' }, yes, no));
+    saveBtn.hidden = true;
+    saveBtn.after(confirmBox);
+    yes.focus();
   });
 
   update();
   sheet = openSheet({ title: 'Field notes file', content: [
-    h('p', {}, tn('New logs for {n} cache.', 'New logs for {n} caches.', fresh.length), ' ', changed.length ? tn('{n} changed since the last file.', '{n} changed since the last file.', changed.length) : ''),
+    h('p', {}, fresh.length ? tn('New logs for {n} cache.', 'New logs for {n} caches.', fresh.length) : '', ' ', changed.length ? tn('{n} cache changed since the last file.', '{n} caches changed since the last file.', changed.length) : ''),
     changedList,
     unchanged.length ? h('label', { class: 'check', for: 'fn-all' }, all,
       h('span', {}, tn('Also include {n} log from an earlier file', 'Also include {n} logs from earlier files', unchanged.length),

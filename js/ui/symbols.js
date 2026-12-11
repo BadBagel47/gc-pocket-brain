@@ -158,10 +158,12 @@ export function renderSymbolSearch(form, output, { tags: initial = [], hrefFor, 
     return h('fieldset', { class: 'symgroup' }, h('legend', { class: 'label' }, g.label), row);
   });
   const clear = h('button', { type: 'button', class: 'link-button', onclick: () => { chosen.clear(); refresh(); } }, 'Clear the traits');
+  // One lasting live region, so screen readers announce the count after each pick.
+  const live = h('p', { class: 'visually-hidden', role: 'status' });
   // On a phone the matches are below the traits: one tap takes you there.
   const see = h('button', { type: 'button', class: 'button button--small', onclick: () => output.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) });
   form.replaceChildren(h('p', { class: 'muted small symsearch__help' }, 'Pick what you see in the symbol. Every trait you pick narrows the list.'), ...groups,
-    h('div', { class: 'symsearch__foot' }, see, clear));
+    h('div', { class: 'symsearch__foot' }, see, clear), live);
 
   function toggle(id) {
     if (chosen.has(id)) chosen.delete(id); else chosen.add(id);
@@ -178,15 +180,18 @@ export function renderSymbolSearch(form, output, { tags: initial = [], hrefFor, 
     see.hidden = chosen.size === 0;
     onState?.([...chosen]);
     if (!chosen.size) {
+      live.textContent = '';
       output.replaceChildren(h('div', { class: 'output' }, h('p', { class: 'muted' }, 'Matching symbols from all alphabets show up here.')));
       return;
     }
     const found = findSymbols([...chosen]);
     see.textContent = tn('See {n} match', 'See {n} matches', found.length);
     const box = h('div', { class: 'output symresults' });
-    box.append(h('p', { class: 'symresults__count', role: 'status' }, found.length
+    const countText = found.length
       ? tn('{n} symbol has these traits', '{n} symbols have these traits', found.length)
-      : t('No symbol has all these traits. Try removing one.')));
+      : t('No symbol has all these traits. Try removing one.');
+    live.textContent = countText;
+    box.append(h('p', { class: 'symresults__count' }, countText));
     for (const alphabet of ALPHABETS) {
       const mine = found.filter((f) => f.alphabet === alphabet);
       if (!mine.length) continue;
