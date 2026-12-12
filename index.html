@@ -387,12 +387,10 @@
         </div>
 
         <div class="card settings">
-          <div class="setting">
-            <div class="setting__text">
-              <label class="setting__label" for="set-ui-lang">App language</label>
-              <p class="muted small">Language / Språk</p>
-            </div>
-            <select id="set-ui-lang" class="select">
+          <div class="setting setting--stack">
+            <label class="setting__label" for="set-ui-lang">App language</label>
+            <p class="muted small">Language / Språk</p>
+            <select id="set-ui-lang" class="select setting__control">
               <option value="auto">Same as phone</option>
               <option value="en" lang="en">English</option>
               <option value="sv" lang="sv">Svenska</option>
@@ -424,12 +422,10 @@
             </div>
           </fieldset>
 
-          <div class="setting">
-            <div class="setting__text">
-              <label class="setting__label" for="set-theme">Theme</label>
-              <p class="muted small">Dark is easier on the eyes when caching at night.</p>
-            </div>
-            <select id="set-theme" class="select">
+          <div class="setting setting--stack">
+            <label class="setting__label" for="set-theme">Theme</label>
+            <p class="muted small">Dark is easier on the eyes when caching at night.</p>
+            <select id="set-theme" class="select setting__control">
               <option value="auto">Same as device</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
