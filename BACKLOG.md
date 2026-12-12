@@ -5,12 +5,12 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 ## Proposed runs
 
-Prioritised for: the owner's feedback from the phone (2026-12-11).
+Prioritised for: the owner's choice from the interface review (2026-12-12: "Kör samtliga").
 
-- **A** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
-  - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
-  - 2026-12-11: review written (25 proposals UI-01–UI-25: 6 high, 9 medium, 10 polish), in `docs/design/review/` (could not be a private page: this session may not attach files). Published 2026-12-11 with the app (Q15): https://pocketbrain.trythis.one/docs/design/review/ – waits for the owner's choice of proposals.
+- **A** – strong model, high level – Interface lift, part 1: the whole app (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main)
+  - F-035 – UI-01 (no stray "null"), UI-02 (calmer top bar), UI-03 (one clear best guess on Solve), UI-09 (finding tools), UI-10 (tool pages start with the input), UI-11 (dark mode that does not dazzle), UI-12 (one green main button per screen), UI-13 (help when nothing fits), UI-14 (fewer text sizes, fixed spacing), UI-18 (messages that stay on their tab), UI-19 (the More tab named for what it is), UI-20 (wording), UI-21 (hard shadow in dark mode), UI-22 (larger small text), UI-16 (Caesar: mark the readable row)
+- **B** – strong model, high level – Interface lift, part 2: caches, map and navigation (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main) – builds on A
+  - F-035 – UI-04 (cache page: what you need to solve first), UI-05 (imported list shows at once), UI-06 (folder: formula and final first), UI-07 (navigation: distance inside the compass, without the line of turn words – owner 2026-12-12), UI-08 (map fills the screen), UI-15 (empty states), UI-17 (cache cards), UI-23 (no field notes button with nothing to send), UI-24 (desktop uses the width), UI-25 (small delights)
 
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
@@ -18,7 +18,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| D-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
+| F-035 | In progress 2026-12-12 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface lift: build all 25 proposals of the interface review (D-004, docs/design/review/index.html), except the line of turn words ("Turn slightly right") under the compass in UI-07 – the owner finds it unnecessary | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
@@ -27,6 +27,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| D-004 | Interface review (2026-12-11): 25 proposals UI-01–UI-25 with before/after sketches at https://pocketbrain.trythis.one/docs/design/review/; the owner chose all of them (F-035) | 2026-12-12 |
 | B-005 | Pages beside the app (e.g. the review page) were kept stale by the service worker until the next release (v0.9.2): now only the app's own files are cache-first; other pages come from the network first, with a copy for offline | 2026-12-12 |
 | F-034 | Own address https://pocketbrain.trythis.one/ (CNAME file; DNS by trythis-infra, DNS only, not behind the Sweden-only rule); links updated; the old address redirects; phone data not moved (Q13) | 2026-12-11 |
 | B-004 | The Model setting puts its list under the text (v0.9.1) | 2026-12-11 |

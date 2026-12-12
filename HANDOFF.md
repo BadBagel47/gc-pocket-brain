@@ -61,6 +61,7 @@ Project language: English (product text and README)
 - 2026-12-11: About heading (F-031, Q11): "Pocket Brain helps you crack multis and mysteries yourself: tools to decode and calculate, and a nudge in the right direction when you are stuck." / "Pocket Brain hjälper dig att knäcka multis och mysteries själv: verktyg för att avkoda och räkna, och en knuff i rätt riktning när du har kört fast."
 - 2026-12-11: Own address (F-034, Q13): no extra steps to move the phone's data to pocketbrain.trythis.one; losing it in the move is fine.
 - 2026-12-11: Interface review page (D-004, Q15): published with the app at https://pocketbrain.trythis.one/docs/design/review/ (made-up caches only), since a private page could not be made from this session.
+- 2026-12-12: Interface lift (F-035): the owner chose all 25 proposals of the interface review (D-004); the navigation page gets no line of turn words such as "Turn slightly right" (UI-07).
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
