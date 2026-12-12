@@ -39,6 +39,11 @@
   min-height:44px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--ink); background:var(--card); color:var(--ink);
   font:600 15px/1 var(--body); box-shadow:3px 3px 0 var(--shadow); cursor:pointer; }
 .themebtn:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--shadow); }
+.themerow { margin:12px 0 4px; }
+.themetop { min-height:44px; padding:10px 18px; border-radius:999px; border:1.5px solid var(--ink); background:var(--card); color:var(--ink); font:600 15px/1 var(--body); cursor:pointer; }
+.themetop:active { background:var(--track); }
+/* Keep the floating switch clear of browser toolbars at the bottom */
+.themebtn { bottom:max(72px, calc(env(safe-area-inset-bottom) + 56px)); }
 *,*::before,*::after { box-sizing:border-box; }
 * { -webkit-tap-highlight-color:transparent; }
 html { -webkit-text-size-adjust:100%; }
@@ -258,7 +263,8 @@ details.gal[open] > summary::before { transform:rotate(45deg); margin-top:-4px; 
 <svg class="rings" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="104"/><circle cx="150" cy="150" r="68"/><circle cx="150" cy="150" r="32"/></svg>
 
 <header>
-  <p class="kicker">Pocket Brain · D-004 · version 0.9.1 · december 2026</p>
+  <p class="kicker">Pocket Brain · D-004 · version 0.9.1 · december 2026 · sidversion 3</p>
+  <p class="themerow"><button type="button" class="themetop" id="themetop">Visa mörkt</button></p>
   <h1 class="title">Gränssnittsgenomgång</h1>
   <p class="lead">Jag har gått igenom varje skärm i appen, på telefon och dator, i ljust och mörkt läge och på engelska och svenska. Här är det som skulle lyfta appen mest, med en bild av hur det ser ut i dag och en skiss av hur det kan bli.</p>
   <p class="lead">Grunden är redan bra: stilen ”fältanteckningsbok” håller ihop, texten är lättläst i båda lägena och knapparna är stora nog för fingrar. Det som drar ner intrycket är främst <b>ordningen</b> på skärmarna (det viktiga hamnar långt ner), <b>för mycket som syns på en gång</b>, och ett litet fel som syns på två ställen. Inget i appen är ändrat ännu.</p>
@@ -1114,16 +1120,16 @@ details.gal[open] > summary::before { transform:rotate(45deg); margin-top:-4px; 
 {
   const KEY = 'pb-d004-theme';
   const root = document.documentElement;
-  const btn = document.getElementById('themebtn');
+  const btns = [document.getElementById('themebtn'), document.getElementById('themetop')];
   const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  const label = () => { btn.textContent = dark() ? 'Visa ljust' : 'Visa mörkt'; };
+  const label = () => { btns.forEach((b) => { b.textContent = dark() ? 'Visa ljust' : 'Visa mörkt'; }); };
   try { const t = localStorage.getItem(KEY); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) { /* convenience only */ }
-  btn.addEventListener('click', () => {
+  btns.forEach((b) => b.addEventListener('click', () => {
     const next = dark() ? 'light' : 'dark';
     root.dataset.theme = next;
     try { localStorage.setItem(KEY, next); } catch (e) { /* convenience only */ }
     label();
-  });
+  }));
   label();
 }
 </script>
