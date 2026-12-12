@@ -17,8 +17,12 @@ OUT = REPO / "tests" / "output"
 SKIP = {".git", "tests", "docs", "node_modules"}
 
 
+SERVE_ROOT = {}
+
+
 def serve():
     root = Path(tempfile.mkdtemp())
+    SERVE_ROOT["path"] = root / "gc-pocket-brain"
     shutil.copytree(REPO, root / "gc-pocket-brain", ignore=lambda d, names: [n for n in names if n in SKIP])
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -774,7 +778,16 @@ def run():
         page.evaluate("navigator.serviceWorker.ready.then(() => true)")
         page.reload(); page.wait_for_load_state("networkidle")
         page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=10000)
+        # B-005: a page beside the app shows its newest version at once, and still opens offline
+        extra = SERVE_ROOT["path"] / "extra-page.html"
+        extra.write_text("<!DOCTYPE html><title>x</title><link rel=icon href=data:,><p id=v>first</p>")
+        page.goto(url + "extra-page.html"); page.wait_for_load_state("domcontentloaded")
+        extra.write_text("<!DOCTYPE html><title>x</title><link rel=icon href=data:,><p id=v>second</p>")
+        page.goto(url + "extra-page.html"); page.wait_for_load_state("domcontentloaded")
+        check(page.locator("#v").inner_text() == "second", "a page beside the app is not kept stale by the offline cache")
         ctx.set_offline(True); state["offline"] = True
+        page.goto(url + "extra-page.html"); page.wait_for_load_state("domcontentloaded")
+        check(page.locator("#v").inner_text() == "second", "a page beside the app still opens offline")
         page.goto(url + "#/caches"); page.wait_for_load_state("domcontentloaded")
         page.wait_for_selector("#view-caches", state="visible", timeout=5000)
         check(page.locator("#view-caches").is_visible(), "app loads offline")

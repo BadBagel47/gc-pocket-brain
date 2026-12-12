@@ -7,9 +7,7 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: the owner's feedback from the phone (2026-12-11).
 
-- **A** – strong model, medium level – Offline cache keeps old pages (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - B-005 – Only the app's own files are kept cache-first; other pages are fetched fresh (kept only for offline), so pages beside the app update at once
-- **B** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
+- **A** – strong model, high level – Interface review to lift it to top tier (In progress 2026-12-11, session_019KYzrDb1sTnzVZgqFwhcsg, main)
   - D-004 – Go through every screen (phone and desktop, light and dark, English and Swedish) for consistency, hierarchy, spacing, wording, touch, accessibility and speed; write the findings with screenshots and sketches of the proposed changes, for the owner to pick from before anything is built
   - Decided 2026-12-11 (Q14): a private page with before/after sketches per screen, grouped by impact, where the owner ticks what to build.
   - 2026-12-11: review written (25 proposals UI-01–UI-25: 6 high, 9 medium, 10 polish), in `docs/design/review/` (could not be a private page: this session may not attach files). Published 2026-12-11 with the app (Q15): https://pocketbrain.trythis.one/docs/design/review/ – waits for the owner's choice of proposals.
@@ -21,7 +19,6 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 | ID | Title | Priority | Version |
 |---|---|---|---|
 | D-004 | In progress 2026-12-11 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface review to lift the app to top tier (owner 2026-12-11): every screen, phone and desktop, light and dark, English and Swedish; findings and sketched proposals for the owner to choose from before building | High | v2 |
-| B-005 | In progress 2026-12-12 (session_019KYzrDb1sTnzVZgqFwhcsg). The app's service worker keeps every same-site page it has fetched, cache-first, until the next release: pages beside the app (e.g. docs/design/review/) are shown as they were the first time (owner 2026-12-12: the new theme switch did not show). Fix: cache-first only for the app's own files (APP_FILES), network-first with an offline fallback for everything else, then a release so phones get the new service worker | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
@@ -30,6 +27,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Done |
 |---|---|---|
+| B-005 | Pages beside the app (e.g. the review page) were kept stale by the service worker until the next release (v0.9.2): now only the app's own files are cache-first; other pages come from the network first, with a copy for offline | 2026-12-12 |
 | F-034 | Own address https://pocketbrain.trythis.one/ (CNAME file; DNS by trythis-infra, DNS only, not behind the Sweden-only rule); links updated; the old address redirects; phone data not moved (Q13) | 2026-12-11 |
 | B-004 | The Model setting puts its list under the text (v0.9.1) | 2026-12-11 |
 | F-031 | New About heading: "Pocket Brain helps you crack multis and mysteries yourself…" (v0.9.1, Q11) | 2026-12-11 |

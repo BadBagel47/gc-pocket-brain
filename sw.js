@@ -5,7 +5,7 @@
 // they match), and list any new file in APP_FILES.
 
 const CACHE_PREFIX = 'pb-';
-const CACHE_VERSION = `${CACHE_PREFIX}v0.9.1`;
+const CACHE_VERSION = `${CACHE_PREFIX}v0.9.2`;
 // Files shared to the app (Android share sheet) wait here until the app reads them.
 // Not under CACHE_PREFIX, so a release never removes them.
 const SHARE_CACHE = 'pocket-brain-shared';
@@ -121,6 +121,8 @@ const APP_FILES = [
 ];
 
 const SCOPE_PATH = new URL('./', self.location).pathname;
+// Paths of the app's own files (cache first); everything else is fetched fresh.
+const APP_PATHS = new Set(APP_FILES.map((f) => new URL(f, self.location).pathname));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -183,14 +185,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Everything else: cache first, then network (keeping a copy for offline).
+  // The app's own files: cache first, so a release is always complete offline.
+  if (APP_PATHS.has(url.pathname)) {
+    event.respondWith(
+      caches.match(request, { cacheName: CACHE_VERSION }).then((cached) => cached || fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }))
+    );
+    return;
+  }
+
+  // Everything else on the site (e.g. pages in docs/): the network first, so a change
+  // shows at once; a copy is kept only for when there is no connection (B-005).
   event.respondWith(
-    caches.match(request, { cacheName: CACHE_VERSION }).then((cached) => cached || fetch(request).then((response) => {
+    fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
         caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
       }
       return response;
-    }))
+    }).catch(() => caches.match(request, { cacheName: CACHE_VERSION }).then((cached) => cached || Response.error()))
   );
 });
