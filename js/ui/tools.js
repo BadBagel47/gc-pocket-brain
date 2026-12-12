@@ -47,7 +47,8 @@ function rememberTool(id) {
 function renderRecent() {
   const tools = recentTools();
   const wrap = document.getElementById('tools-recent');
-  wrap.hidden = !tools.length;
+  // Hidden while a search or a group is shown (only the start view lists them).
+  wrap.hidden = !tools.length || Boolean(currentGroup || document.getElementById('tool-search').value.trim());
   document.getElementById('tools-recent-row').replaceChildren(...tools.map((tool) => h('a', { class: 'chip chip--link', href: toolHref(tool.id) }, tool.title)));
 }
 
@@ -142,9 +143,15 @@ function groupSections(groupId) {
 function distance(a, b) {
   if (Math.abs(a.length - b.length) > 3) return 9;
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  let before = prev;
   for (let i = 1; i <= a.length; i += 1) {
     const cur = [i];
-    for (let j = 1; j <= b.length; j += 1) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let j = 1; j <= b.length; j += 1) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      // Two letters swapped ("ceasar") count as one edit.
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], before[j - 2] + 1);
+    }
+    before = prev;
     prev = cur;
   }
   return prev[b.length];
@@ -210,8 +217,9 @@ function applySearch(query) {
   document.getElementById('tools-recent').hidden = showList || !recentTools().length;
   renderSheets(sheets);
   const nothing = showList && tools.length === 0 && sheets.length === 0;
+  // The live region stays in the page (a region that appears with its text is often not read out).
   none.replaceChildren(...(nothing ? noHit(q) : []));
-  none.hidden = !nothing;
+  none.classList.toggle('is-empty', !nothing);
 }
 
 // ---------- One tool ----------
@@ -220,6 +228,9 @@ function applySearch(query) {
  * The description (UI-10): at most two lines, and "More about this tool" opens the rest,
  * so the input is close to the top. The whole text is in the page for screen readers.
  */
+let aboutObserver = null;
+let aboutMeasure = null;
+
 function showAbout(tool) {
   const desc = document.getElementById('tool-desc');
   const more = document.getElementById('tool-more');
@@ -233,8 +244,12 @@ function showAbout(tool) {
     more.textContent = t(open ? 'Less about this tool' : 'More about this tool');
   };
   more.textContent = t('More about this tool');
-  // Measured once the page shows: the button only appears when the text is cut.
-  requestAnimationFrame(() => { more.hidden = desc.scrollHeight <= desc.clientHeight + 1; });
+  // The button only appears when the text is cut; measured again when the width changes.
+  const measure = () => { if (desc.classList.contains('is-short')) more.hidden = desc.scrollHeight <= desc.clientHeight + 1; };
+  requestAnimationFrame(measure);
+  aboutObserver ??= new ResizeObserver(() => aboutMeasure?.());
+  aboutMeasure = measure;
+  aboutObserver.observe(desc);
 }
 
 /** Show the tool page for "#/tools/<id>?params". Returns false if the tool does not exist. */

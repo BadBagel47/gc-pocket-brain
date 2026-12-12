@@ -11,7 +11,8 @@ const STATUS = { 'in-progress': 'In progress', solved: 'Solved', found: 'Found',
 function read() {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(list) ? list.filter((e) => e && (e.kind === 'gc' || e.kind === 'folder') && typeof e.id === 'string').slice(0, MAX) : [];
+    return Array.isArray(list) ? list.filter((e) => e && (e.kind === 'gc' || e.kind === 'folder') && typeof e.id === 'string'
+      && ['name', 'code', 'status'].every((k) => e[k] === undefined || typeof e[k] === 'string')).slice(0, MAX) : [];
   } catch {
     return [];
   }

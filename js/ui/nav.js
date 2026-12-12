@@ -166,6 +166,8 @@ function conePath(half) {
 
 /** "320 m" as a big number and a small unit. */
 function showDistance(el, text) {
+  if (el.dataset.text === text) return; // unchanged: nothing to redraw (compass frames)
+  el.dataset.text = text;
   const m = /^(.*\d)\s+(\S+)$/.exec(text);
   if (!m) { el.textContent = text; return; }
   el.replaceChildren(h('span', { class: 'nav-distance__num' }, raw(m[1])), h('span', { class: 'nav-distance__unit' }, raw(` ${m[2]}`)));
@@ -231,10 +233,11 @@ function render() {
   north.firstElementChild.style.transform = `rotate(${-Math.round(northAngle)}deg)`;
 
   if (!fix) {
-    dist.textContent = '–';
+    showDistance(dist, '–');
     arrow.classList.add('is-waiting');
     cone.toggleAttribute('hidden', true);
     info.replaceChildren();
+    info.dataset.key = '';
     bearingLine.textContent = '';
     document.getElementById('nav-status').textContent = statusText(state, guidance, null, false);
     return;
@@ -263,8 +266,13 @@ function render() {
   document.getElementById('nav-status').textContent = statusText(state, guidance, fix, close);
   // GPS on the left with a dot (green when it is good), the compass on the right.
   const acc = Math.round(fix.accuracy || 0);
-  info.replaceChildren(
-    h('span', { class: 'nav-meta__gps' }, h('i', { class: `nav-meta__dot${acc > 20 ? ' is-weak' : ''}`, 'aria-hidden': 'true' }), raw(t('GPS ±{m} m', { m: acc }))),
-    h('span', { class: 'nav-meta__compass' }, raw(compassText(state))));
+  // The compass fires many times a second: rebuild this line only when its text changes.
+  const metaKey = `${acc}|${compassText(state)}`;
+  if (info.dataset.key !== metaKey) {
+    info.dataset.key = metaKey;
+    info.replaceChildren(
+      h('span', { class: 'nav-meta__gps' }, h('i', { class: `nav-meta__dot${acc > 20 ? ' is-weak' : ''}`, 'aria-hidden': 'true' }), raw(t('GPS ±{m} m', { m: acc }))),
+      h('span', { class: 'nav-meta__compass' }, raw(compassText(state))));
+  }
   bearingLine.textContent = t('Bearing {deg}° ({dir})', { deg: Math.round(bearing), dir: compassWord(bearing) });
 }

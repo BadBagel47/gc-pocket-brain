@@ -241,7 +241,7 @@ function renderCache() {
   details.open = detailsOpen;
   details.addEventListener('toggle', () => { detailsOpen = details.open; });
 
-  page.replaceChildren(
+  page.replaceChildren(...[
     h('section', { class: 'cache-section cache-section--first', 'aria-labelledby': 'h-formula' },
       h('h2', { id: 'h-formula' }, 'Final formula'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Input mode' },
@@ -284,7 +284,7 @@ function renderCache() {
       h('a', { class: 'extlink', href: `https://coord.info/${current.code}`, target: '_blank', rel: 'noopener' }, 'Open the cache page on geocaching.com')) : null,
     details,
     h('div', { class: 'danger-zone' }, deleteButton()),
-  );
+  ].filter(Boolean)); // null parts must not show as the word "null" (UI-01)
   renderFormulaArea();
   renderPhotos();
   refreshResult();

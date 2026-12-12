@@ -1260,8 +1260,7 @@ details.symgroup > summary:active { color: var(--ink); }
 .gc-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: var(--sp-5); align-items: start; }
 .gc-col--main > .cache-section:first-child { margin-top: 0; }
 .gc-col--side {
-  position: sticky; top: var(--sp-4); display: grid; gap: var(--sp-4);
-  max-height: calc(100vh - var(--sp-5)); overflow-y: auto; padding: 4px 6px 6px 4px; margin: -4px -6px -6px -4px;
+  display: grid; gap: var(--sp-4); align-content: start;
 }
 .gc-col--side .gc-actions, .gc-col--side .gc-log { margin-top: 0; }
 
@@ -1367,3 +1366,9 @@ body[data-route="map"] #view-map { padding-top: 0; }
 .folder-links .textlink { font-weight: 600; font-size: var(--fs-help); }
 /* The search box shows its focus ring for the text field, not for the Filter button beside it. */
 .search:has(.search__filter:focus) { outline: none; }
+
+/* Empty but still in the page, so screen readers announce it when text arrives. */
+.tools-none.is-empty { margin: 0; padding: 0; border: 0; min-height: 0; }
+
+/* Only the coordinate card stays in view on a wide screen; the rest scrolls with the page. */
+@media (min-width: 1100px) { .gc-col--side > :first-child { position: sticky; top: var(--sp-4); z-index: 1; } }

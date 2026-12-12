@@ -73,8 +73,11 @@ function render(input, toast) {
   document.getElementById('solve-chips').replaceChildren(
     ...description.chips.map((c) => h('span', { class: 'info-chip' }, c)),
     // The decode languages are changed in Settings (UI-02, UI-20).
-    h('a', { class: 'info-chip info-chip--link', href: '#/more', 'aria-label': t('Decode languages: {names}. Change in settings.', { names: names.map(lower).join(t(' and ')) }) },
-      t('Language: {langs}', { langs: names.map((n, i) => (i ? lower(n) : n)).join(' + ') })));
+    // The accessible name starts with the visible text, so voice control can find it.
+    (() => {
+      const visible = t('Language: {langs}', { langs: names.map((n, i) => (i ? lower(n) : n)).join(' + ') });
+      return h('a', { class: 'info-chip info-chip--link', href: '#/more', 'aria-label': `${visible}. ${t('Change in settings.')}` }, raw(visible));
+    })());
 
   const box = document.getElementById('solve-results');
   if (!results.length) {

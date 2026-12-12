@@ -217,6 +217,12 @@ export async function importFiles(files) {
 /** "Show" in the message after an import: the list, with focus on the first cache. */
 function showList() {
   document.querySelector('#toast')?.classList.remove('is-visible');
+  // Opened a cache meanwhile: go back to the list first (it is drawn on the way there).
+  if (!location.hash.startsWith('#/imported')) {
+    location.hash = '#/imported';
+    setTimeout(showList, 300);
+    return;
+  }
   const first = document.querySelector('#imp-list .cache-card');
   (first || document.getElementById('imp-list'))?.scrollIntoView({ block: 'center' });
   first?.focus();

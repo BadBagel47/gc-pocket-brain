@@ -9,7 +9,6 @@ export const SV = Object.freeze({
   "Map": "Karta",
   "Caches": "Cacher",
   "Saved on this device · works offline": "Sparas på enheten · fungerar offline",
-  "Decode languages: {names}. Change in settings.": "Avkodningsspråk: {names}. Ändra i inställningarna.",
   " and ": " och ",
   "Settings": "Inställningar",
   "Tool": "Verktyg",
@@ -115,7 +114,7 @@ export const SV = Object.freeze({
   "Image & audio": "Bild och ljud",
   "Caesar shift": "Caesarförskjutning",
   "Shifts every letter a number of steps. \"All shifts\" lists every possibility.": "Flyttar varje bokstav ett antal steg. \"Alla förskjutningar\" visar alla möjligheter.",
-  "Shift": "Steg",
+  "Shift": "Förskjutning",
   "All shifts": "Alla förskjutningar",
   "Result": "Resultat",
   "Shifted back": "Flyttad bakåt",
@@ -1647,4 +1646,5 @@ export const SV = Object.freeze({
   "Recent caches": "Senaste cacher",
   "GPS ±{m} m": "GPS ±{m} m",
   "Name, code or owner": "Namn, kod eller ägare",
+  "Change in settings.": "Ändra i inställningarna.",
 });

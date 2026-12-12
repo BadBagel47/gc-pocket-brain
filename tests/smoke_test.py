@@ -563,6 +563,7 @@ def run():
         page.click('.navlink[data-route="caches"]')
         page.click("#new-cache")
         page.wait_for_selector("#view-cache", state="visible")
+        check_no_stray_text(page, "a new, empty folder")
         page.get_by_label("GC code").fill("GC7XQ2")
         page.get_by_label("Name").fill("The Old Mill")
         page.get_by_label("Listed coordinates").fill("N 59° 51.500 E 017° 38.000")
@@ -978,7 +979,9 @@ def run():
         side_box = page.locator(".gc-col--side").bounding_box()
         check(side_box["x"] > main_box["x"] + main_box["width"] - 1 and page.locator(".gc-col--main #h-gc-desc").count() == 1
               and page.locator(".gc-col--side #h-gc-log").count() == 1, "on a computer the cache page has two columns (UI-24)")
-        check(page.locator(".gc-col--side").evaluate("e => getComputedStyle(e).position") == "sticky", "the right column stays while you scroll")
+        check(page.locator(".gc-col--side > :first-child").evaluate("e => getComputedStyle(e).position") == "sticky"
+              and page.locator(".gc-col--side").evaluate("e => getComputedStyle(e).overflowY") != "auto",
+              "the coordinate card stays while you scroll, and the right column has no scrollbar of its own")
         check(page.locator("#nav-recent").is_visible() and "Smoke mystery" in page.locator("#nav-recent").inner_text(), "the side menu lists recent caches (UI-24)")
         page.screenshot(path=str(OUT / "desktop-cache-page.png"))
         page.set_viewport_size({"width": 800, "height": 800})
