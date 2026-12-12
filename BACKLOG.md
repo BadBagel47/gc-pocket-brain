@@ -7,9 +7,7 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: what the owner asked for most recently (2026-12-12).
 
-- **A** – strong model, medium level – Search a listing for hidden clues (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main)
-  - F-036 – A button on the cache page, "Search for hidden clues", that goes through the description, hint and hidden comments and shows the parts that look coded, each with one tap to the right tool; selected text also gets "Send to a tool". Runs only on the tap, on the device
-- **B** – strong model, high level – Pocket Queries by e-mail – waits for the owner's yes to INFRA (Q33)
+- **A** – strong model, high level – Pocket Queries by e-mail – waits for the owner's yes to INFRA (Q33)
   - F-020 – pocketbrain@trythis.one → our Email Worker (only DKIM-checked mail from geocaching.com; everything else forwarded to the owner's address) → the zip kept 7 days in KV → the app fetches it from pocketbrain-api.trythis.one with a personal key kept on the phone
 
 Parked: F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
@@ -18,7 +16,6 @@ Parked: F-023 (offline maps), D-003 (check how a geocaching.com list becomes a P
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-036 | In progress 2026-12-12 (session_019KYzrDb1sTnzVZgqFwhcsg). Search a listing for hidden clues (owner 2026-12-12): a button on the cache page that, only when tapped, goes through the description, hint and hidden comments on the device and lists the parts that look coded, each with one tap to the right tool; selected text gets "Send to a tool" | Medium | v2 |
 | F-020 | Pocket Queries by e-mail (revived 2026-12-12, owner: Cloudflare, AgentMail as reserve). INFRA's plan (2026-12-12): Cloudflare Email Routing for trythis.one is on; INFRA routes pocketbrain@trythis.one to our Worker and sets up pocketbrain-api.trythis.one. We build and run the Worker in this repo (Workers Builds, shared build token, workers_dev = false, preview_urls = false). Only mail with dkim=pass for geocaching.com is taken; everything else goes on with message.forward() to the owner's address (also geocaching.com's confirmation mail). The zip is kept as it came in KV with expirationTtl 7 days (25 MB per mail; owner creates the KV namespace; R2 needs a payment card). One random key (32+ bytes) as a Worker secret set by the owner, sent as Authorization: Bearer, compared in constant time, never logged. API behind the Sweden-only rule (an exception can be added later); CORS only for https://pocketbrain.trythis.one. Large PQs are only e-mailed as links and still need downloading by hand | Medium | v2 |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
@@ -27,6 +24,7 @@ Parked: F-023 (offline maps), D-003 (check how a geocaching.com list becomes a P
 
 | ID | Title | Done |
 |---|---|---|
+| F-036 | Search for hidden clues (v0.11.0): a button on the cache page that, only when tapped, checks the description, hidden text, hint, page-source comments and waypoint notes on the device and lists the parts that look coded (what they look like and which method fits, no answers; hint and hidden text behind the spoiler guard), each with Solve this and Send to a tool; selected text can also be sent to a tool, and the tool's back button returns to the cache | 2026-12-12 |
 | F-035 | Interface lift (v0.10.0): all 25 proposals of the interface review (D-004) – calmer top bar, one clear best guess, finding tools, dark mode that does not dazzle, one green button per screen, text and spacing scale, cache page in solving order with a My log card, imported list with a Filter sheet, folder with formula first, map filling the screen, navigation compass ring (no turn words), empty states, cache cards with a FOUND stamp, desktop two columns and recent caches, small delights | 2026-12-12 |
 | D-004 | Interface review (2026-12-11): 25 proposals UI-01–UI-25 with before/after sketches at https://pocketbrain.trythis.one/docs/design/review/; the owner chose all of them (F-035) | 2026-12-12 |
 | B-005 | Pages beside the app (e.g. the review page) were kept stale by the service worker until the next release (v0.9.2): now only the app's own files are cache-first; other pages come from the network first, with a copy for offline | 2026-12-12 |

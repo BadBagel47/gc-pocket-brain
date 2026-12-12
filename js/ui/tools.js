@@ -264,10 +264,13 @@ export function showTool(id, params) {
   const fromId = from.match(/^#\/tools\/([\w-]+)(?:\?|$)/);
   const fromTool = fromId ? findTool(fromId[1]) : null;
   const back = document.getElementById('tool-back');
-  back.href = fromTool ? from : '#/tools';
-  back.setAttribute('aria-label', fromTool ? t('Back to {tool}', { tool: t(fromTool.title) }) : t('Back to tools'));
+  // Sent from a cache page (F-036): back goes to that cache.
+  const fromCache = !fromTool && /^#\/gc\/[A-Z0-9]{3,12}$/.test(from);
+  back.href = fromTool || fromCache ? from : '#/tools';
+  back.setAttribute('aria-label', fromTool ? t('Back to {tool}', { tool: t(fromTool.title) }) : fromCache ? t('Back to the cache') : t('Back to tools'));
   const groupText = t(tool.table || tool.symbolSheet ? 'Cheat sheet' : group ? group.title : '');
-  document.getElementById('tool-group').textContent = fromTool ? t('{group} · from {tool}', { group: groupText, tool: t(fromTool.title) }) : groupText;
+  document.getElementById('tool-group').textContent = fromTool ? t('{group} · from {tool}', { group: groupText, tool: t(fromTool.title) })
+    : fromCache ? t('{group} · from the cache', { group: groupText }) : groupText;
   showAbout(tool);
   rememberTool(tool.id);
   const form = document.getElementById('tool-form');
@@ -447,6 +450,11 @@ function textInput(tool) {
   return texts.find((i) => i.id === tool.chainInput) || texts[0] || null;
 }
 
+/** "Send to a tool" for a piece of text from elsewhere (F-036); back returns to `back`. */
+export function sendTextToTool(text, back = '') {
+  openChain({ text: String(text) }, { back });
+}
+
 function openChain(result, chain) {
   const values = chainValues(result);
   const tools = TOOLS.filter((tl) => textInput(tl));
@@ -460,6 +468,11 @@ function openChain(result, chain) {
   const list = h('ul', { class: 'tool-list chain-list' });
   let sheet;
   const send = (tool) => {
+    if (!chain.tool) { // from a cache page (F-036): the back link goes to that page
+      sheet.close();
+      location.hash = toolHref(tool.id, { [textInput(tool).id]: chosen, [FROM]: chain.back || '' });
+      return;
+    }
     // Keep what was typed in this tool, so going back shows it again.
     let here = toolHref(chain.tool.id, { ...chain.values, [FROM]: chain.from.length <= MAX_FROM ? chain.from : '' });
     history.replaceState(history.state, '', here);

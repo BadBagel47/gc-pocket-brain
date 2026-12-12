@@ -12,6 +12,8 @@ import { rememberCache, forgetCaches } from './recent.js';
 import { vilseUrl, eventArrival } from '../lib/vilse.js';
 import { t as tr, tn, locale } from '../i18n.js';
 import { renderListing, plainText } from './listing.js';
+import { findClues } from '../lib/clues.js';
+import { sendTextToTool } from './tools.js';
 import { solveText } from './solve.js';
 import { splitEvents, eventStart } from './events.js';
 
@@ -440,7 +442,7 @@ export async function showImported(code) {
 
 // What the user opened on a cache page (B-003): a change redraws the page, which must
 // not close a shown hint, a whole log, an opened section or the log choice again.
-const pageUi = { code: null, hint: false, logs: new Set(), details: new Set(), logOpen: false };
+const pageUi = { code: null, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set() };
 
 // A wide screen shows the cache page in two columns (UI-24): what you read on the left,
 // the coordinate, tools and your log on the right. On a phone it is one column in the
@@ -467,7 +469,7 @@ function assemble(parts) {
 const STATUS_CHIPS = [['none', 'Not started'], ['solved', 'Solved'], ['found', 'Found'], ['dnf', 'Did not find']];
 
 function renderPage(cache, folder) {
-  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set(), logOpen: false });
+  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set() });
   const guard = getSettings().spoilerGuard;
   const d = cache.detail || {};
   const meta = readMeta();
@@ -581,7 +583,15 @@ function renderPage(cache, folder) {
           solveText(selectedText.slice(0, 4000), toast);
           location.hash = '#/solve';
         },
-      }, 'Solve selected text')));
+      }, 'Solve selected text'),
+      h('button', {
+        type: 'button', class: 'button button--small',
+        onclick: () => {
+          if (!selectedText) { toast('Select some text in the description first, then tap here.'); return; }
+          sendTextToTool(selectedText.slice(0, 4000), back);
+        },
+      }, 'Send selected text to a tool')),
+    clueSearch(cache, descNode, comments, guard, back));
 
   // ---- Waypoints ----
   const wpts = orderedWaypoints(cache);
@@ -739,6 +749,68 @@ function logKind(type) {
   if (/didn't find|did not find/i.test(type)) return 'dnf';
   if (/disable|archive|needs|maintenance/i.test(type)) return 'warn';
   return 'note';
+}
+
+// ---------- Search for hidden clues (F-036) ----------
+
+const CLUE_SOURCE = { desc: 'Description', hidden: 'Hidden text', hint: 'Hint', comment: 'Page source', waypoint: 'Waypoint note' };
+
+/** The button and its results. It runs only on a tap, on the device; results survive redraws. */
+function clueSearch(cache, descNode, comments, guard, back) {
+  const box = h('div', { class: 'clue-search' });
+  const visible = descNode.cloneNode(true);
+  for (const el of visible.querySelectorAll('.listing__hidden')) el.remove();
+  const sources = [
+    { source: 'desc', text: plainText(visible) },
+    ...[...descNode.querySelectorAll('.listing__hidden')].map((el) => ({ source: 'hidden', text: el.textContent })),
+    { source: 'hint', text: cache.detail?.hint || '' },
+    ...comments.map((text) => ({ source: 'comment', text })),
+    ...(cache.waypoints || []).filter((w) => w.note).map((w) => ({ source: 'waypoint', text: w.note })),
+  ];
+  const draw = (clues) => {
+    if (!clues.length) {
+      box.replaceChildren(h('p', { class: 'muted small', role: 'status' }, 'Nothing here looks coded. Clues can also hide in pictures, the cache name or the waypoints.'));
+      return;
+    }
+    box.replaceChildren(
+      h('p', { class: 'label', role: 'status' }, tn('{n} piece looks coded', '{n} pieces look coded', clues.length)),
+      h('ul', { class: 'clue-list' }, clues.map((c, i) => {
+        // Hint and hidden text stay behind the spoiler guard until tapped.
+        const conceal = guard && (c.source === 'hint' || c.source === 'hidden') && !pageUi.clueShown.has(i);
+        const textEl = conceal
+          ? h('button', { type: 'button', class: 'link-button', onclick: () => { pageUi.clueShown.add(i); draw(clues); } }, 'Show the text')
+          : h('p', { class: 'mono gc-clue__text' }, raw(c.text.length > 200 ? `${c.text.slice(0, 200)}…` : c.text));
+        const meta = [tr(CLUE_SOURCE[c.source]), c.kind ? tr(c.kind) : '', c.method ? tr('fits: {method}', { method: c.method }) : tr('no simple method fits')].filter(Boolean).join(' · ');
+        return h('li', { class: 'gc-clue' },
+          h('p', { class: 'muted small' }, raw(meta)),
+          textEl,
+          h('div', { class: 'button-row' },
+            h('button', { type: 'button', class: 'button button--small', onclick: () => { solveText(c.text, toast); location.hash = '#/solve'; } }, 'Solve this'),
+            h('button', { type: 'button', class: 'button button--small', onclick: () => sendTextToTool(c.text, back) }, 'Send to a tool')));
+      })));
+  };
+  const run = h('button', {
+    type: 'button', class: 'button button--small',
+    onclick: () => {
+      run.disabled = true;
+      run.textContent = tr('Searching…');
+      // Let the button show its state before the work starts.
+      setTimeout(() => {
+        pageUi.clues = findClues(sources, { languages: getSettings().languages });
+        pageUi.clueShown = new Set();
+        run.disabled = false;
+        run.textContent = tr('Search again');
+        draw(pageUi.clues);
+        const status = box.querySelector('[role="status"]');
+        status?.setAttribute('tabindex', '-1');
+        status?.focus();
+      }, 30);
+    },
+  }, pageUi.clues ? 'Search again' : 'Search for hidden clues');
+  if (pageUi.clues) draw(pageUi.clues);
+  return h('div', { class: 'clue-wrap' },
+    h('p', { class: 'muted small' }, 'Looks through the description, hidden text, hint, page source and waypoint notes on this device for parts that look coded.'),
+    run, box);
 }
 
 function logText(text, key) {

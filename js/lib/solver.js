@@ -155,7 +155,7 @@ const METHODS = [
 const MAX_INPUT = 4000;
 const MAX_SCORED = 1500;
 
-export function solve(input, { languages = ['en', 'sv'] } = {}) {
+export function solve(input, { languages = ['en', 'sv'], keyless = true } = {}) {
   const s = String(input).trim().slice(0, MAX_INPUT);
   const description = describeInput(s);
   if (!s) return { description, results: [] };
@@ -200,7 +200,8 @@ export function solve(input, { languages = ['en', 'sv'] } = {}) {
   // Keyless solvers (F-016) are slower and less certain, so they run only when no
   // simple method fits well, and their results rank below any likely simple decode.
   const bestSimple = results.length ? results[0].percent : 0;
-  if (bestSimple < KEYLESS.skipAbove && (description.kinds.includes('letters') || description.kinds.includes('mixed'))) {
+  // keyless: false skips the slow solvers (e.g. when many pieces are checked at once).
+  if (keyless && bestSimple < KEYLESS.skipAbove && (description.kinds.includes('letters') || description.kinds.includes('mixed'))) {
     // A keyless guess ranks first only when it is clearly better than every simple decode
     // (owner's decision: it never outranks a simple decode that may be right).
     const capFor = (percent) => (bestSimple < KEYLESS.likelySimple && percent >= bestSimple + KEYLESS.margin ? KEYLESS.cap : bestSimple - 1);
