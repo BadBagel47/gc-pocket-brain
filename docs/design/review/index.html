@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gränssnittsgenomgång</title>
-<meta name="claude:search" content="Privat genomgång av gränssnittet i Pocket Brain, en app för att lösa geocachingpussel (D-004). Förslagen är grupperade efter effekt och visar för varje skärm en bild av hur appen ser ut i dag bredvid en skiss av hur den kan bli. Man kryssar i de förslag som ska byggas och kopierar sina val.">
+<meta name="claude:search" content="Privat genomgång av gränssnittet i Pocket Brain, en app för att lösa geocachingpussel (D-004). Förslagen är grupperade efter effekt och visar för varje skärm en bild av hur appen ser ut i dag bredvid en skiss av hur den kan bli. Man kan byta mellan ljust och mörkt läge och kryssar i de förslag som ska byggas och kopierar sina val.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +34,11 @@
   --bad:#F0A877; --good:#7FB58A; --mapbg:#2A302B;
   color-scheme: dark;
 }
+/* Manual light/dark switch, to compare the sketches in both themes */
+.themebtn { position:fixed; right:max(16px, env(safe-area-inset-right)); bottom:max(16px, env(safe-area-inset-bottom)); z-index:20;
+  min-height:44px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--ink); background:var(--card); color:var(--ink);
+  font:600 15px/1 var(--body); box-shadow:3px 3px 0 var(--shadow); cursor:pointer; }
+.themebtn:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--shadow); }
 *,*::before,*::after { box-sizing:border-box; }
 * { -webkit-tap-highlight-color:transparent; }
 html { -webkit-text-size-adjust:100%; }
@@ -1056,6 +1061,7 @@ details.gal[open] > summary::before { transform:rotate(45deg); margin-top:-4px; 
 <p class="foot">D-004 · underlag för beslut, inget är byggt. Valen sparas bara i den här webbläsaren.</p>
 </div>
 
+<button type="button" class="themebtn" id="themebtn" aria-label="Byt mellan ljust och mörkt läge">Visa mörkt</button>
 <script>
 {
   const KEY = 'pb-d004-val';
@@ -1103,6 +1109,22 @@ details.gal[open] > summary::before { transform:rotate(45deg); margin-top:-4px; 
       }
     });
   });
+}
+
+{
+  const KEY = 'pb-d004-theme';
+  const root = document.documentElement;
+  const btn = document.getElementById('themebtn');
+  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const label = () => { btn.textContent = dark() ? 'Visa ljust' : 'Visa mörkt'; };
+  try { const t = localStorage.getItem(KEY); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) { /* convenience only */ }
+  btn.addEventListener('click', () => {
+    const next = dark() ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem(KEY, next); } catch (e) { /* convenience only */ }
+    label();
+  });
+  label();
 }
 </script>
 </body>
