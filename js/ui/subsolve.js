@@ -8,7 +8,7 @@ import { scoreText } from '../lib/language.js';
 import { getAlphabet } from '../lib/alphabet.js';
 import { getSettings } from '../settings.js';
 import { h, raw, field, icon, ICONS, copyText } from './dom.js';
-import { t } from '../i18n.js';
+import { t, tn, locale } from '../i18n.js';
 
 const SLICE_MS = 40; // work per slice; the browser handles taps in between
 const QUIET_MS = 5000; // stop when the best key has not improved for this long
@@ -100,7 +100,7 @@ export function renderSubSolver(form, output, { params, toast, route }) {
       best = { key: b.key, text: b.text, lang: job.lang };
       showBest();
     }
-    progress.textContent = t('Tries: {n}', { n: job.solver.climbs });
+    progress.textContent = tn('{n} key tried', '{n} keys tried', job.solver.climbs, { n: job.solver.climbs.toLocaleString(locale()) });
     if (now - job.lastBetter > QUIET_MS || now - job.started > MAX_MS) {
       finish(t('Done: no better key turned up for a while. Fix letters and press Continue to try more.'));
       return;

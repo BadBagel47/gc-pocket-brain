@@ -136,6 +136,16 @@ def check(cond, msg):
     print("  ok -", msg)
 
 
+# UI-01: an empty spot must never be written out as the word "null" or "undefined".
+STRAY_TEXT = re.compile(r"\b(null|undefined|NaN)\b")
+
+
+def check_no_stray_text(page, where):
+    text = page.evaluate("document.body.innerText")
+    found = sorted(set(STRAY_TEXT.findall(text)))
+    check(not found, f"no stray 'null' or 'undefined' on {where}" + (f": {found}" if found else ""))
+
+
 def check_release_files():
     """The service worker must list every shipped file, and versions must match."""
     print("Release files")
@@ -329,7 +339,10 @@ def run():
         page.wait_for_load_state("networkidle")
         check(page.locator("#view-solve").is_visible(), "Solve view shows by default")
         check(page.locator(".mainnav").bounding_box()["y"] > 700, "navigation sits at the bottom")
+        check(page.locator(".topbar .brand").is_visible() and page.locator("#lang-chip").count() == 0, "a main tab shows the logo, without the language chip (UI-02)")
+        check(page.locator('.navlink[data-route="more"]').inner_text().strip() == "Settings", "the last tab is named Settings (UI-19)")
         page.screenshot(path=str(OUT / "phone-solve.png"))
+        check_no_stray_text(page, "the Solve tab")
 
         for route, view in [("tools", "#view-tools"), ("map", "#view-map"), ("caches", "#view-caches"), ("more", "#view-more")]:
             page.click(f'.navlink[data-route="{route}"]')
@@ -337,6 +350,7 @@ def run():
             check(page.locator(view).is_visible(), f"{route} view opens from the menu")
             check(page.locator(f'.navlink[data-route="{route}"]').get_attribute("aria-current") == "page", f"{route} is marked as current")
             page.screenshot(path=str(OUT / f"phone-{route}.png"))
+            check_no_stray_text(page, f"the {route} tab")
 
         # Solve: the auto-solver with the spoiler guard
         page.click('.navlink[data-route="solve"]')
@@ -344,12 +358,29 @@ def run():
         page.click("#solve-btn")
         first = page.locator(".result").first
         check("ROT13" in first.locator(".result__name").inner_text(), "solver ranks ROT13 first")
-        check(first.locator(".spoiler").is_visible(), "the answer is hidden behind the spoiler guard")
+        check(page.locator(".result").count() == 1 and page.locator(".result-row").count() == 7, "one card for the best guess, the next seven as short rows (UI-03)")
+        check(first.locator(".spoiler__text").is_visible() and first.locator(".result__output:not(.spoiler__text)").count() == 0, "the answer is hidden behind the spoiler guard")
+        check_no_stray_text(page, "the Solve results")
         first.locator("button", has_text="Just a hint").click()
         check(first.locator(".hint-box").is_visible(), "a hint can be shown")
-        first.locator(".spoiler").click()
+        first.get_by_role("button", name=re.compile("Show the answer")).click()
         check(first.locator(".result__output").inner_text() == "NORTH FIFTY NINE", "the answer shows after a tap")
+        row = page.locator(".result-row").first
+        row.locator(".result-row__head").click()
+        check(row.locator(".result-row__head").get_attribute("aria-expanded") == "true" and row.locator(".spoiler__text").is_visible()
+              and row.get_by_role("button", name=re.compile("Show the answer")).is_visible(), "an opened row keeps its answer hidden until Show")
+        check(page.locator(".result-more").is_visible(), "lower guesses are behind Show more")
         page.screenshot(path=str(OUT / "phone-solve-result.png"))
+        check_no_stray_text(page, "an opened result row")
+        # UI-13: no method fits: tools for what it looks like
+        page.fill("#clue", "99999 88888")
+        page.click("#solve-btn")
+        check(page.locator("#solve-results .empty--help a", has_text="Letters ↔ numbers (A=1)").is_visible()
+              and page.locator("#solve-results a", has_text="All number tools").get_attribute("href") == "#/tools?group=numbers", "with no result, Solve suggests number tools")
+        page.locator("#solve-results a", has_text="All number tools").click()
+        page.wait_for_selector("#view-tools", state="visible")
+        check(page.locator("#tools-list-title").inner_text() == "Numbers tools" and page.locator("#tools-list a", has_text="Roman numerals").is_visible(), "the link opens the number tools")
+        page.goto(url + "#/solve")
 
         # Keyless solvers (F-016): the Solve tab finds a Vigenère key, and the
         # substitution solver runs in slices while the page stays usable.
@@ -369,8 +400,8 @@ def run():
         page.click("#solve-btn")
         first = page.locator(".result").first
         check(first.locator(".result__name").inner_text() == "Vigenère without a key", "the Solve tab finds a Vigenère text without its key")
-        check(first.locator(".spoiler").is_visible(), "the keyless answer is behind the spoiler guard too")
-        first.locator(".spoiler").click()
+        check(first.locator(".spoiler__text").is_visible(), "the keyless answer is behind the spoiler guard too")
+        first.get_by_role("button", name=re.compile("Show the answer")).click()
         check(first.locator(".result__output").inner_text() == plain, "the Vigenère answer is right")
         lower = "abcdefghijklmnopqrstuvwxyz"
         mixed = "qwertyuiopasdfghjklzxcvbnm"
@@ -395,7 +426,9 @@ def run():
         page.fill("#tool-form textarea", "... --- ...")
         page.wait_for_timeout(400)
         check(page.locator("#tool-output").inner_text().strip().startswith("SOS"), "Morse tool decodes")
+        check(not page.locator(".topbar").is_visible() and page.locator("#tool-back").is_visible(), "a tool page has one row with the back arrow and the title (UI-02)")
         page.screenshot(path=str(OUT / "phone-tool-morse.png"))
+        check_no_stray_text(page, "a tool page")
         # Chains (F-011): with the text field still focused, one tap sends the result on
         page.get_by_role("button", name="Send to a tool").click()
         page.wait_for_selector("dialog.sheet")
@@ -413,8 +446,28 @@ def run():
         check("6639104" in page.locator("#tool-output").inner_text(), "coordinate converter shows SWEREF 99")
         page.goto(url + "#/tools")
         page.fill("#tool-search", "")
+        check(page.locator("#tools-recent a", has_text="Morse code").is_visible(), "recently used tools are listed (UI-09)")
+        page.fill("#tool-search", "morce")
+        check(page.locator("#tools-none").is_visible() and page.locator("#tools-none a", has_text="Morse code").is_visible()
+              and page.locator("#tools-none button", has_text="Try it in Solve").is_visible(), "a search with no hit offers close matches and Solve (UI-13)")
+        page.fill("#tool-search", "")
         page.locator('[data-group="text"]').click()
         check(page.locator('#tools-list a[href="#/tools/vigenere"]').is_visible(), "a group lists its tools")
+        check(page.locator("#tools-list .tool-section__title", has_text="Automatic solvers").is_visible()
+              and not page.locator('#tools-list a[href="#/tools/bwt"]').is_visible(), "a group has sub-headings, and the rarer ciphers fold away")
+        page.locator("#tools-list summary").click()
+        check(page.locator('#tools-list a[href="#/tools/bwt"]').is_visible(), "the folded ciphers open")
+        page.goto(url + "#/tools/caesar?text=NBJMDBSB%20HSFFUJOHT")
+        page.wait_for_selector("#tool-output table")
+        check("MAILCARA GREETINGS" in page.locator("#tool-output tr.is-likely").inner_text() and page.locator("#tool-output .likely-badge").count() == 1,
+              "Caesar marks the shift that reads as real words (UI-16)")
+        check(page.locator("#tool-output th").first.inner_text().strip().upper() == "SHIFT", "the Caesar column is called Shift (UI-20)")
+        page.goto(url + "#/tools/exif")
+        page.wait_for_selector("#view-tool .media-file")
+        check(page.locator("#tool-more").is_visible() and page.locator("#tool-desc").evaluate("e => e.scrollHeight > e.clientHeight"), "a long description is cut to two lines (UI-10)")
+        page.locator("#tool-more").click()
+        check(page.locator("#tool-more").get_attribute("aria-expanded") == "true" and page.locator("#tool-desc").evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "More about this tool shows the rest")
+        page.goto(url + "#/tools")
         page.locator("#cheat-row a", has_text="NATO").click()
         page.wait_for_selector("#view-tool table", state="visible")
         check("Bravo" in page.locator("#tool-output").inner_text(), "cheat sheet shows a table")
@@ -539,7 +592,14 @@ def run():
         sheet.get_by_role("button", name="Import", exact=True).click()
         page.locator("#imp-list .cache-card").first.wait_for(timeout=5000)
         check(page.locator("#imp-list .cache-card").count() == 3, "imported caches are listed")
+        check(page.locator("#toast-text").inner_text() == "3 caches imported" and page.locator("#toast-action").inner_text() == "Show", "the import message is in plain words (UI-18)")
         page.screenshot(path=str(OUT / "phone-imported.png"))
+        check_no_stray_text(page, "the imported list")
+        page.click('.navlink[data-route="solve"]')
+        page.wait_for_selector("#view-solve", state="visible")
+        check(not page.locator("#toast").evaluate("e => e.classList.contains('is-visible')"), "the message does not follow to another tab (UI-18)")
+        page.goto(url + "#/imported")
+        page.wait_for_selector("#imp-list .cache-card")
         page.fill("#imp-search", "multi")
         page.wait_for_timeout(400)
         check(page.locator("#imp-list .cache-card").count() == 1, "search filters the list")
@@ -554,9 +614,11 @@ def run():
         check(page.locator(".listing__hidden.is-guarded").count() == 1, "text the owner hid is found and blurred")
         check("count the steps" in page.locator(".gc-details").first.text_content(), "comments in the page source are listed")
         check(page.locator(".hint-box").count() == 0, "the hint is hidden behind the spoiler guard")
+        check(page.locator("#gc-page .button--primary").count() == 1, "the cache page has one green main button (UI-12)")
         page.get_by_role("button", name="Show the hint").click()
         check(page.locator(".hint-box").inner_text() == "Look under the bench", "the hint shows after a tap")
         page.screenshot(path=str(OUT / "phone-gc.png"), full_page=True)
+        check_no_stray_text(page, "a cache page")
         page.locator('#gc-page [data-status="solved"]').click()
         page.wait_for_selector('#gc-page [data-status="solved"][aria-pressed="true"]', timeout=3000)
         check(page.locator('#gc-page [data-status="solved"]').get_attribute("aria-pressed") == "true", "a cache can be marked solved")
@@ -707,6 +769,7 @@ def run():
         page.wait_for_selector("#view-nav", state="visible")
         wait_until(lambda: page.locator("#nav-distance").inner_text().strip() != "–", seconds=8)
         check(page.locator("#nav-name").inner_text() == "Smoke multi", "navigation shows the destination")
+        check_no_stray_text(page, "the navigation page")
         check(" m" in page.locator("#nav-distance").inner_text(), "navigation shows the distance")
         check(page.locator("#nav-back").get_attribute("href") == "#/gc/GCTEST2", "navigation goes back to the cache")
         # geo-kit (F-027): its screens cover only the navigation area, never the back button
@@ -742,6 +805,7 @@ def run():
         page.wait_for_selector("#view-gc", state="visible")
         check("Beskrivning" in page.locator("#gc-page").inner_text() and "TSFVH HPJZC BKNG" in page.locator("#gc-page").inner_text(), "pages are translated, cache text is not")
         page.screenshot(path=str(OUT / "phone-gc-swedish.png"))
+        check_no_stray_text(page, "a cache page in Swedish")
         page.goto(url + "#/more")
         with page.expect_navigation():
             page.select_option("#set-ui-lang", "auto")
@@ -771,7 +835,7 @@ def run():
         page.wait_for_load_state("networkidle")
         check(page.evaluate("document.documentElement.dataset.theme") == "dark", "theme is kept after reload")
         check(not page.locator("#set-spoiler").is_checked(), "spoiler setting is kept after reload")
-        check(page.locator("#lang-chip").inner_text().strip() == "EN", "language setting is kept after reload")
+        check(page.locator("#set-lang-en").is_checked() and not page.locator("#set-lang-sv").is_checked(), "language setting is kept after reload")
         page.click("#set-lang-en")
         check(page.locator("#set-lang-en").is_checked(), "the last language cannot be turned off")
 

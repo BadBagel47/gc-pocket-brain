@@ -256,11 +256,11 @@ export function spectrogramPage(form, output, { session }) {
   form.replaceChildren(
     sectionTitle('Sound file'),
     fileButton('Choose a sound file', { accept: SOUND_TYPES, onFile: load }),
+    privacyNote('Read on this device, never sent anywhere.'),
     field('Detail', sizeSel, 'Sharp in time shows quick changes; sharp in pitch separates close tones.'),
     field('Colours', colourSel),
     field('Quietest sound shown', floor),
     status,
-    privacyNote('The sound is read on this device and never sent anywhere.'),
   );
   output.replaceChildren(wrap, controls);
 }
@@ -363,7 +363,7 @@ export function dtmfPage(form, output, { session, renderOutput, chain }) {
     sectionTitle('Play tones'),
     field('Keys to play', keysInput),
     h('div', { class: 'button-row' },
-      h('button', { type: 'button', class: 'button button--primary', onclick: () => play(keysInput.value) }, 'Play'),
+      h('button', { type: 'button', class: 'button', onclick: () => play(keysInput.value) }, 'Play'),
       h('button', { type: 'button', class: 'button', onclick: () => { keysInput.value = ''; } }, 'Clear')),
     pad,
     privacyNote('Sound is read on this device. Nothing is recorded, saved or sent, and the microphone turns off when you stop or leave this page.'),

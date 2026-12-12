@@ -1,6 +1,6 @@
 // Tools tab: groups, search, the tool pages and cheat sheets.
 
-import { GROUPS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.js';
+import { GROUPS, GROUP_SECTIONS, TOOLS, SHEETS, findTool, searchTools } from '../tools/registry.js';
 import { getSettings } from '../settings.js';
 import { h, icon, ICONS, copyText, field, raw, openSheet } from './dom.js';
 import { t } from '../i18n.js';
@@ -9,6 +9,7 @@ import { renderKeypad, renderSymbolText, renderSymbolSearch, renderSymbolSheet, 
 import { renderVisual, renderPad } from './visuals.js';
 import { renderSubSolver } from './subsolve.js';
 import { renderMedia } from './media.js';
+import { solveText } from './solve.js';
 
 /** Link to a tool with prefilled inputs: #/tools/caesar?text=…&shift=13 */
 export function toolHref(id, params = {}) {
@@ -20,17 +21,73 @@ export function toolHref(id, params = {}) {
 let currentGroup = null;
 let toastFn = () => {};
 
+// ---------- Recently used (UI-09) ----------
+
+const RECENT_KEY = 'pb.recentTools';
+const RECENT_MAX = 5;
+
+function recentTools() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(ids) ? ids.map((id) => findTool(String(id))).filter(Boolean).slice(0, RECENT_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberTool(id) {
+  try {
+    const ids = [id, ...recentTools().map((tool) => tool.id).filter((x) => x !== id)].slice(0, RECENT_MAX);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+  } catch {
+    // Private mode or full storage: the list is a convenience only.
+  }
+}
+
+function renderRecent() {
+  const tools = recentTools();
+  const wrap = document.getElementById('tools-recent');
+  wrap.hidden = !tools.length;
+  document.getElementById('tools-recent-row').replaceChildren(...tools.map((tool) => h('a', { class: 'chip chip--link', href: toolHref(tool.id) }, tool.title)));
+}
+
+/** The first sentence of a description, for lists (UI-09). The whole text is on the tool page. */
+export function firstSentence(text) {
+  const s = String(text || '');
+  const re = /[.!?](?=\s+[A-ZÅÄÖ"'(“])/g;
+  for (let m = re.exec(s); m; m = re.exec(s)) {
+    const before = s.slice(0, m.index + 1);
+    if (/(?:\be\.g|\bi\.e|\bt\.ex|\bbl\.a|\bd\.v\.s|\bca|\bnr|\betc)\.$/i.test(before)) continue;
+    return before;
+  }
+  return s;
+}
+
 export function initTools({ toast }) {
   toastFn = toast;
   renderGroups();
   renderSheets(SHEETS);
+  renderRecent();
   const search = document.getElementById('tool-search');
   search.addEventListener('input', () => applySearch(search.value));
   document.getElementById('tools-show-all').addEventListener('click', () => {
     currentGroup = null;
     search.value = '';
+    if (location.hash.startsWith('#/tools?')) history.replaceState(history.state, '', '#/tools');
     applySearch('');
+    document.getElementById('h-tools').focus?.();
   });
+}
+
+/** The Tools tab: "#/tools?group=numbers" opens a group (used by the Solve tab's suggestions, UI-13). */
+export function showToolsTab(params) {
+  const group = params.get('group');
+  if (group && GROUPS.some((g) => g.id === group && !g.soon)) {
+    currentGroup = group;
+    document.getElementById('tool-search').value = '';
+    applySearch('');
+  }
+  renderRecent();
 }
 
 function renderGroups() {
@@ -54,35 +111,131 @@ function renderSheets(sheets) {
   document.getElementById('cheat-title').hidden = sheets.length === 0;
 }
 
+/** One tool in a list: its name and the first sentence of its description. */
+const toolRow = (tool) => h('li', {}, h('a', { class: 'tool-row', href: toolHref(tool.id) },
+  h('span', { class: 'tool-row__main' },
+    h('span', { class: 'tool-row__title' }, tool.title),
+    tool.desc ? h('span', { class: 'tool-row__desc' }, raw(firstSentence(t(tool.desc)))) : null),
+  h('span', { class: 'tool-row__chev', 'aria-hidden': 'true' })));
+
+/** A group's tools under sub-headings (UI-09); long sections fold away. */
+function groupSections(groupId) {
+  const tools = TOOLS.filter((tool) => tool.group === groupId);
+  const sections = GROUP_SECTIONS[groupId];
+  if (!sections) return [h('ul', { class: 'tool-rows' }, tools.map(toolRow))];
+  const used = new Set(sections.flatMap((sec) => sec.tools || []));
+  return sections.map((sec) => {
+    const list = sec.rest ? tools.filter((tool) => !used.has(tool.id)) : (sec.tools || []).map(findTool).filter(Boolean);
+    if (!list.length) return null;
+    const rows = h('ul', { class: 'tool-rows' }, list.map(toolRow));
+    if (sec.collapsed) {
+      return h('details', { class: 'tool-section tool-section--fold' },
+        h('summary', {}, h('span', {}, t('{title} ({n})', { title: t(sec.title), n: list.length })), h('span', { class: 'tool-row__chev', 'aria-hidden': 'true' })),
+        rows);
+    }
+    return h('section', { class: 'tool-section' }, h('h3', { class: 'tool-section__title' }, sec.title), rows);
+  }).filter(Boolean);
+}
+
+// ---------- Search with no hit (UI-13): close matches ----------
+
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j += 1) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** Tools whose words are spelt nearly like the query (typos, other spellings). */
+function closeMatches(query) {
+  const words = query.toLowerCase().split(/[^\p{L}\p{N}=]+/u).filter((w) => w.length >= 3);
+  if (!words.length) return [];
+  const scored = [];
+  for (const tool of [...TOOLS, ...SHEETS]) {
+    const own = `${tool.title} ${tool.keywords || ''} ${t(tool.title)}`.toLowerCase().split(/[^\p{L}\p{N}=]+/u).filter((w) => w.length >= 3);
+    let best = 9;
+    for (const q of words) {
+      for (const w of own) {
+        const d = w.startsWith(q.slice(0, 4)) && q.length >= 4 ? 1 : distance(q, w);
+        if (d < best) best = d;
+      }
+    }
+    const limit = words.some((q) => q.length >= 7) ? 2 : 1;
+    if (best <= limit) scored.push({ tool, best });
+  }
+  return scored.sort((a, b) => a.best - b.best).slice(0, 4).map((x) => x.tool);
+}
+
+function noHit(query) {
+  const close = closeMatches(query);
+  const tryInSolve = h('button', {
+    type: 'button', class: 'chip',
+    onclick: () => {
+      solveText(query, toastFn);
+      location.hash = '#/solve';
+    },
+  }, 'Try it in Solve');
+  return [
+    h('p', {}, h('strong', {}, t('No tool called “{q}”.', { q: query }))),
+    h('p', { class: 'muted small' }, close.length ? 'Close matches:' : 'If it is a clue, the Solve tab tries every method at once.'),
+    h('div', { class: 'chip-row' }, close.map((tool) => h('a', { class: 'chip chip--link', href: toolHref(tool.id) }, tool.title)), tryInSolve),
+  ];
+}
+
 function applySearch(query) {
   const q = query.trim();
   const wrap = document.getElementById('tools-list-wrap');
   const groupsWrap = document.getElementById('tools-groups');
   const list = document.getElementById('tools-list');
   const none = document.getElementById('tools-none');
-  let tools;
+  let tools = [];
   let sheets = SHEETS;
   if (q) {
     ({ tools, sheets } = searchTools(q));
     currentGroup = null;
     document.getElementById('tools-list-title').textContent = t('Matching tools');
+    list.replaceChildren(h('ul', { class: 'tool-rows' }, tools.map(toolRow)));
   } else if (currentGroup) {
-    tools = TOOLS.filter((t) => t.group === currentGroup);
+    tools = TOOLS.filter((tool) => tool.group === currentGroup);
     document.getElementById('tools-list-title').textContent = t('{group} tools', { group: t(GROUPS.find((g) => g.id === currentGroup).title) });
+    list.replaceChildren(...groupSections(currentGroup));
   }
   const showList = Boolean(q || currentGroup);
-  wrap.hidden = !showList;
+  wrap.hidden = !showList || tools.length === 0;
   groupsWrap.hidden = showList;
-  if (showList) {
-    list.replaceChildren(...tools.map((t) => h('li', {}, h('a', { class: 'tool-link', href: toolHref(t.id) },
-      h('span', { class: 'tool-link__title' }, t.title),
-      h('span', { class: 'tool-link__desc' }, t.desc)))));
-  }
+  document.getElementById('tools-recent').hidden = showList || !recentTools().length;
   renderSheets(sheets);
-  none.textContent = showList && tools.length === 0 && sheets.length === 0 ? t('No tools match your search yet.') : '';
+  const nothing = showList && tools.length === 0 && sheets.length === 0;
+  none.replaceChildren(...(nothing ? noHit(q) : []));
+  none.hidden = !nothing;
 }
 
 // ---------- One tool ----------
+
+/**
+ * The description (UI-10): at most two lines, and "More about this tool" opens the rest,
+ * so the input is close to the top. The whole text is in the page for screen readers.
+ */
+function showAbout(tool) {
+  const desc = document.getElementById('tool-desc');
+  const more = document.getElementById('tool-more');
+  desc.textContent = t(tool.desc || '');
+  desc.classList.add('is-short');
+  more.setAttribute('aria-expanded', 'false');
+  more.hidden = true;
+  more.onclick = () => {
+    const open = desc.classList.toggle('is-short') === false;
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = t(open ? 'Less about this tool' : 'More about this tool');
+  };
+  more.textContent = t('More about this tool');
+  // Measured once the page shows: the button only appears when the text is cut.
+  requestAnimationFrame(() => { more.hidden = desc.scrollHeight <= desc.clientHeight + 1; });
+}
 
 /** Show the tool page for "#/tools/<id>?params". Returns false if the tool does not exist. */
 export function showTool(id, params) {
@@ -100,7 +253,8 @@ export function showTool(id, params) {
   back.setAttribute('aria-label', fromTool ? t('Back to {tool}', { tool: t(fromTool.title) }) : t('Back to tools'));
   const groupText = t(tool.table || tool.symbolSheet ? 'Cheat sheet' : group ? group.title : '');
   document.getElementById('tool-group').textContent = fromTool ? t('{group} · from {tool}', { group: groupText, tool: t(fromTool.title) }) : groupText;
-  document.getElementById('tool-desc').textContent = t(tool.desc || '');
+  showAbout(tool);
+  rememberTool(tool.id);
   const form = document.getElementById('tool-form');
   const output = document.getElementById('tool-output');
 
@@ -206,6 +360,9 @@ export function showTool(id, params) {
   return true;
 }
 
+/** "looks like English" next to the row that reads as real language (UI-16). */
+const likelyBadge = (lang) => h('span', { class: 'likely-badge' }, { en: 'looks like English', sv: 'looks like Swedish' }[lang] || 'looks like real words');
+
 function renderOutput(result, chain = null) {
   const box = h('div', { class: 'output' });
   if (result.error) {
@@ -219,13 +376,18 @@ function renderOutput(result, chain = null) {
     copyValue = result.text;
   }
   if (result.rows) {
-    box.append(h('dl', { class: 'rows' }, result.rows.map(([k, v]) => [h('div', {}, h('dt', {}, k), h('dd', {}, raw(v)))])));
+    box.append(h('dl', { class: 'rows' }, result.rows.map(([k, v], i) => [h('div', { class: result.likely?.row === i ? 'rows__item is-likely' : 'rows__item' },
+      h('dt', {}, k, result.likely?.row === i ? likelyBadge(result.likely.lang) : null), h('dd', {}, raw(v)))])));
     copyValue = result.rows.map(([k, v]) => `${t(k)}: ${v}`).join('\n');
   }
   if (result.table) {
     box.append(h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
       h('thead', {}, h('tr', {}, result.table.head.map((c) => h('th', { scope: 'col' }, c)))),
-      h('tbody', {}, result.table.rows.map((row) => h('tr', {}, row.map((c) => h('td', {}, raw(c)))))))));
+      h('tbody', {}, result.table.rows.map((row, i) => {
+        const likely = result.table.likely?.row === i;
+        return h('tr', { class: likely ? 'is-likely' : null },
+          row.map((c, j) => h('td', {}, raw(c), likely && j === row.length - 1 ? likelyBadge(result.table.likely.lang) : null)));
+      })))));
     copyValue = result.table.rows.map((r) => r.join('\t')).join('\n');
   }
   if (result.symbols) box.append(renderSymbolText(result.symbols.alphabet, result.symbols.text));

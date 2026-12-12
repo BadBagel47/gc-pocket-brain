@@ -67,7 +67,7 @@ def setup(page, url):
     page.locator("#imp-list .cache-card").first.wait_for()
     page.goto(url + "#/gc/GCTEST1")
     page.wait_for_selector("#view-gc", state="visible")
-    page.locator("#gc-page .gc-actions .button--primary").click()  # make a folder from the listing
+    page.locator("#gc-page .gc-actions button").first.click()  # make a folder from the listing ("Solve in a folder")
     page.wait_for_selector("#view-cache", state="visible")
     page.wait_for_timeout(300)
     folder = page.evaluate("location.hash")
@@ -78,6 +78,8 @@ def setup(page, url):
         page.locator(".value-row__value").nth(i).fill(v)
     page.wait_for_timeout(600)
     page.evaluate("localStorage.setItem('pb.claudeKey', 'sk-ant-example-0000000000')")
+    # A few tools as if used before, for "Recently used" on the Tools tab (UI-09).
+    page.evaluate("localStorage.setItem('pb.recentTools', JSON.stringify(['rot13', 'vigenere', 'projection', 'pigpen']))")
     return folder
 
 
@@ -88,7 +90,7 @@ def shoot(page, url, folder, name, target, action, out_dir):
         page.fill("#clue", "NBJMDBSB HSFFUJOHT")
         page.click("#solve-btn")
         page.wait_for_timeout(300)
-        page.locator(".spoiler").first.click()
+        page.locator(".result__show").first.click()
     elif action == "hint":
         page.locator("#gc-page .hint-area button").click()
     elif action == "map":
@@ -118,13 +120,13 @@ def shoot(page, url, folder, name, target, action, out_dir):
     page.set_viewport_size(size)
 
 
-def run(p, url, lang, viewport, out_dir):
+def run(p, url, lang, viewport, out_dir, theme="auto"):
     out_dir.mkdir(parents=True, exist_ok=True)
     browser = launch(p)
     ctx = browser.new_context(viewport=viewport, device_scale_factor=1, locale="sv-SE" if lang == "sv" else "en-GB",
                               geolocation={"latitude": 59.8575, "longitude": 17.6372, "accuracy": 6}, permissions=["geolocation"])
     stub_tiles(ctx)
-    ctx.add_init_script(f"localStorage.setItem('pb.settings', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('pb.settings') || '{{}}'), {{ uiLang: '{lang}' }})));")
+    ctx.add_init_script(f"localStorage.setItem('pb.settings', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('pb.settings') || '{{}}'), {{ uiLang: '{lang}', theme: '{theme}' }})));")
 
     def answer(route):
         if route.request.method == "OPTIONS":
@@ -147,6 +149,7 @@ def main():
         with sync_playwright() as p:
             run(p, url, "en", {"width": 390, "height": 844}, OUT / "phone-en")
             run(p, url, "sv", {"width": 390, "height": 844}, OUT / "phone-sv")
+            run(p, url, "en", {"width": 390, "height": 844}, OUT / "phone-en-dark", theme="dark")
             run(p, url, "en", {"width": 1280, "height": 800}, OUT / "desktop-en")
     finally:
         httpd.shutdown()

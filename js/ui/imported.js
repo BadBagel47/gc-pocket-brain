@@ -187,7 +187,11 @@ export async function importFiles(files) {
               const ids = findOwnFinderIds(parsed.caches);
               writeMeta({ lastImport: Date.now(), lastSource: title, ...(ids.length ? { finderIds: ids } : {}) });
               sheet.close();
-              toast(tr('{added} new, {updated} updated', { added: r.added, updated: r.updated }) + (box.checked ? ` · ${tr('marked as solved')}` : ''));
+              // Plain words (UI-18): "10 caches imported", and the updated ones only when there are some.
+              const total = r.added + r.updated;
+              toast([tn('{n} cache imported', '{n} caches imported', total), r.updated && r.added ? tn('{n} of them updated', '{n} of them updated', r.updated) : '',
+                r.updated && !r.added ? tr('all updated') : '', box.checked ? tr('marked as solved') : ''].filter(Boolean).join(', '),
+              { actionLabel: 'Show', onAction: showList });
               state.shown = PAGE;
               if (location.hash !== '#/imported') location.hash = '#/imported'; else renderImported();
             } catch (err) {
@@ -202,6 +206,14 @@ export async function importFiles(files) {
 }
 
 // ---------- List ----------
+
+/** "Show" in the message after an import: the list, with focus on the first cache. */
+function showList() {
+  document.querySelector('#toast')?.classList.remove('is-visible');
+  const first = document.querySelector('#imp-list .cache-card');
+  (first || document.getElementById('imp-list'))?.scrollIntoView({ block: 'center' });
+  first?.focus();
+}
 
 function matchesType(c) {
   if (state.type === 'all') return true;
@@ -361,7 +373,7 @@ function renderPage(cache, folder) {
     // A log that went out in a field notes file and is now taken back still has a draft there.
     const takenBack = (before?.logType && !cache.user?.logType) || (before?.nm && !cache.user?.nm);
     if (before?.exportedSig && takenBack) {
-      toast('This cache was in an earlier field notes file: delete its draft on geocaching.com if you no longer want to log it.');
+      toast('This cache was in earlier log drafts: delete its draft on geocaching.com if you no longer want to log it.');
     }
     // The answer can come late (e.g. GPS): only redraw if this cache is still shown.
     if (location.hash.split('?')[0] !== back) return;
@@ -405,7 +417,7 @@ function renderPage(cache, folder) {
   const event = isEventType(cache.type);
   const logType = cache.user?.logType || '';
   const logBar = h('div', { class: 'segmented segmented--wrap', role: 'group', 'aria-label': 'Log as' },
-    [['', 'Not now'], ['found', event ? 'Attended' : 'Found it'], ['dnf', "Didn't find it"], ['note', 'Write note']].map(([id, label]) => h('button', {
+    [['', 'No log yet'], ['found', event ? 'Attended' : 'Found it'], ['dnf', "Didn't find it"], ['note', 'Write note']].map(([id, label]) => h('button', {
       type: 'button',
       'aria-pressed': String(logType === id),
       onclick: () => save({ logType: id, logManual: true }, `#gc-page [data-log="${id || 'none'}"]`),
@@ -431,7 +443,7 @@ function renderPage(cache, folder) {
   const hintBox = h('div', { class: 'hint-area' });
   const showHint = () => { pageUi.hint = true; hintBox.replaceChildren(h('p', { class: 'hint-box hint-box--hint' }, raw(d.hint))); };
   if (d.hint) {
-    if (guard && !pageUi.hint) hintBox.append(h('button', { type: 'button', class: 'button', onclick: () => { showHint(); hintBox.querySelector('.hint-box')?.setAttribute('tabindex', '-1'); hintBox.querySelector('.hint-box')?.focus(); } }, icon(ICONS.eye, { size: 18 }), 'Show the hint'));
+    if (guard && !pageUi.hint) hintBox.append(h('button', { type: 'button', class: 'button button--dashed', onclick: () => { showHint(); hintBox.querySelector('.hint-box')?.setAttribute('tabindex', '-1'); hintBox.querySelector('.hint-box')?.focus(); } }, icon(ICONS.eye, { size: 18 }), 'Show the hint'));
     else showHint();
   }
 
@@ -452,7 +464,7 @@ function renderPage(cache, folder) {
         h('a', { class: 'button button--small', href: `#/map?gc=${encodeURIComponent(cache.code)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
         vilseLink(() => vilseUrl(coord, cache.name, isEventType(cache.type) ? eventArrival(cache.placed) : ''))) : null,
       h('label', { class: 'check check--top', for: 'gc-corrected' }, corrected,
-        h('span', {}, 'These are my corrected coordinates',
+        h('span', {}, 'I have corrected coordinates',
           h('span', { class: 'muted small block' }, 'Corrected coordinates set on geocaching.com replace the listed ones in the file.'))),
       cache.user?.corrected ? h('div', { class: 'field' },
         h('label', { class: 'label', for: 'gc-listed' }, 'Listed coordinates (optional)'),
@@ -464,16 +476,17 @@ function renderPage(cache, folder) {
         noteBox,
         h('p', { class: 'muted small field__hint' }, 'Saved on this device. Handy when you log the cache later.')),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Log as'), logBar,
-        h('p', { class: 'muted small field__hint' }, 'Goes into the next field notes file (Imported caches), with your note as the log text.')),
+        h('p', { class: 'muted small field__hint' }, 'Goes into your next log drafts (Imported caches), with your note as the log text.')),
       h('label', { class: 'check check--top', for: 'gc-nm' }, nm,
         h('span', {}, 'Needs maintenance', h('span', { class: 'muted small block' }, 'Adds a Needs maintenance log for the owner to the file.'))),
       cache.user?.nm ? h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-nm-text' }, 'What needs fixing'), nmText) : null),
 
     h('div', { class: 'button-row gc-actions' },
-      h('button', { type: 'button', class: 'button button--primary', onclick: () => openFolder(cache, folder, fullText) },
+      h('button', { type: 'button', class: 'button', onclick: () => openFolder(cache, folder, fullText) },
         folder ? 'Open my folder' : 'Solve in a folder'),
       askClaude && getClaudeKey() ? h('button', { type: 'button', class: 'button', onclick: () => askClaude({ text: fullText(), cache: { code: cache.code, name: cache.name } }) }, 'Ask Claude') : null,
-      h('a', { class: 'button', href: `https://coord.info/${encodeURIComponent(cache.code)}`, target: '_blank', rel: 'noopener' }, icon(ICONS.link, { size: 18 }), 'geocaching.com')),
+      // Links that leave the app are text links with an arrow (UI-12).
+      h('a', { class: 'extlink', href: `https://coord.info/${encodeURIComponent(cache.code)}`, target: '_blank', rel: 'noopener' }, 'Open on geocaching.com')),
 
     d.hint ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-hint' }, h('h2', { id: 'h-gc-hint' }, 'Hint'), hintBox) : null,
 

@@ -3,7 +3,7 @@
 import { getSettings, updateSettings, reloadSettings } from './settings.js';
 import { t, getLang, translateDom } from './i18n.js';
 import { initSolve } from './ui/solve.js';
-import { initTools, showTool } from './ui/tools.js';
+import { initTools, showTool, showToolsTab } from './ui/tools.js';
 import { initCaches, renderList, showCache, flushCache, leaveCache } from './ui/caches.js';
 import { initMap, showMap } from './ui/map.js';
 import { initImported, renderImported, showImported, importFiles } from './ui/imported.js';
@@ -44,8 +44,18 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 // The toast stays in the page at all times (as a live region) and is only
 // shown or hidden with a class, so screen readers announce new messages.
+// A message belongs to the tab it was shown on and goes away when another tab
+// opens (UI-18); messages that wait for an answer (duration 0) stay.
 let toastTimer;
+let toastTab = null;
+function hideToast() {
+  clearTimeout(toastTimer);
+  $('#toast').classList.remove('is-visible');
+  $('#toast-text').textContent = '';
+  $('#toast-action').hidden = true;
+}
 function showToast(message, { actionLabel = '', onAction = null, duration = 5000 } = {}) {
+  toastTab = duration ? currentTab() : null;
   const toast = $('#toast');
   const text = $('#toast-text');
   const action = $('#toast-action');
@@ -70,6 +80,12 @@ function comingSoon(what) {
 }
 
 // ---------- Routing ----------
+
+/** The main tab of the page that is open now. */
+function currentTab() {
+  const { route } = parseHash();
+  return PARENT[route] || route;
+}
 
 /** Parse "#/tools/caesar?text=x" into { route, id, params }. */
 function parseHash() {
@@ -98,6 +114,7 @@ async function showRoute({ focus = false } = {}) {
     if (route === 'nav' && !showNav(params)) { route = 'map'; }
     if (route === 'events') await renderEvents();
     if (route === 'tool' && !showTool(id, params)) { route = 'tools'; }
+    if (route === 'tools') showToolsTab(params);
     if (route === 'cache' && !(await showCache(id))) { toast('That cache folder was not found'); route = 'caches'; }
     if (route === 'gc' && !(await showImported(id))) { toast('That cache is not imported'); route = 'imported'; }
     if (route === 'caches') await renderList();
@@ -110,6 +127,9 @@ async function showRoute({ focus = false } = {}) {
   }
 
   const tab = PARENT[route] || route;
+  if (toastTab && toastTab !== tab) hideToast();
+  // Sub-pages have one row with a back arrow and the title instead of the logo bar (UI-02).
+  document.body.dataset.page = PARENT[route] && route !== 'imported' ? 'sub' : 'main';
   for (const view of $$('.view')) view.hidden = view.dataset.view !== route;
   for (const link of $$('.navlink')) {
     if (link.dataset.route === tab) link.setAttribute('aria-current', 'page');
@@ -189,11 +209,6 @@ function renderSettings(settings) {
   $('#set-theme').value = settings.theme;
   applyTheme(settings.theme);
 
-  const langs = settings.languages.map((l) => l.toUpperCase()).join(' + ');
-  const names = settings.languages.map((l) => t(l === 'en' ? 'English' : 'Swedish')).join(t(' and '));
-  const chip = $('#lang-chip');
-  chip.textContent = langs;
-  chip.setAttribute('aria-label', t('Decode languages: {names}. Change in settings.', { names }));
   $('#spoiler-state').textContent = t(settings.spoilerGuard ? 'Spoiler guard on' : 'Spoiler guard off');
   $('#set-ui-lang').value = settings.uiLang;
   document.dispatchEvent(new CustomEvent('settingschange'));

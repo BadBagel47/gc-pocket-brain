@@ -207,7 +207,7 @@ function ladder(answer, check, cost) {
   box.append(
     h('p', { class: 'muted small' }, t("Claude's confidence: {level}.", { level: t(answer.confidence) }) + (cost != null ? ` ${t('This question cost about {cost}.', { cost: usd(cost) })}` : '')),
     list,
-    steps.length ? nextButton : null,
+    ...(steps.length ? [nextButton] : []),
     reveal);
   if (!steps.length) reveal.hidden = false;
   else update();

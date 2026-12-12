@@ -365,7 +365,7 @@ function renderValues() {
         }, icon(ICONS.trash, { size: 18 })))
       : g.name ? h('div', { class: 'stage__head' }, h('span', { class: 'stage__name muted' }, g.name)) : null;
     return h('div', { class: 'stage' }, head, letters.map((letter) => valueRow(letter, stages)));
-  }));
+  }).filter(Boolean));
 }
 
 function valueRow(letter, stages) {
@@ -417,7 +417,7 @@ function renderPaste(area) {
       h('div', { class: 'notes-preview' }, parts),
       h('p', { class: 'small', style: 'margin-top:10px' }, read.formula ? 'Formula found.' : 'No formula found yet – it should start with N or S.',
         values.length ? ` ${tn('{n} value found.', '{n} values found.', values.length)}` : ''),
-      values.length ? h('div', { class: 'found-chips' }, values.map(([k, val]) => h('span', { class: 'found-chip' }, raw(`${k} = ${val}`)))) : null,
+      values.length ? h('div', { class: 'found-chips' }, values.map(([k, val]) => h('span', { class: 'found-chip' }, raw(`${k} = ${val}`)))) : '',
       h('div', { class: 'button-row' }, h('button', {
         type: 'button', class: 'button button--primary', disabled: !read.formula && !values.length, dataset: { key: 'use-these' },
         onclick: () => {

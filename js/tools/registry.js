@@ -50,15 +50,62 @@ export const GROUPS = [
   { id: 'other', glyph: 'QR', title: 'Make and print', desc: 'QR codes, log sheets for cache owners…' },
 ];
 
+// Sub-headings inside the larger groups (UI-09). Tools not listed go under the section with rest: true.
+export const GROUP_SECTIONS = {
+  text: [
+    { title: 'Most used', tools: ['caesar', 'rot13', 'vigenere', 'atbash', 'reverse', 'frequency'] },
+    { title: 'Automatic solvers', tools: ['vigenerecrack', 'subsolve'] },
+    { title: 'More ciphers', rest: true, collapsed: true },
+  ],
+  numbers: [
+    { title: 'Most used', tools: ['a1z26', 'ascii', 'bases', 'roman', 'digitsum', 'keypad'] },
+    { title: 'Numbers and words', tools: ['numberwords', 'digitswords', 'primes', 'constants', 'fibonacci'] },
+    { title: 'Dates and units', tools: ['dates', 'angles'] },
+    { title: 'Colours, resistors and elements', tools: ['colour', 'resistor', 'elements'] },
+    { title: 'Puzzles', rest: true },
+  ],
+  symbols: [
+    { title: 'Most used', tools: ['morse', 'nato', 'pigpen', 'symbolsearch'] },
+    { title: 'Symbol alphabets', rest: true },
+    { title: 'Keyboards', tools: ['keyboard', 'keyshift'] },
+  ],
+  coords: [
+    { title: 'Most used', tools: ['convert', 'projection', 'distance', 'midpoint'] },
+    { title: 'More coordinate tools', rest: true },
+  ],
+};
+
+/**
+ * The row of an "all variants" list that reads as real language (UI-16): { row, lang } or null.
+ * lang is 'en', 'sv' or '' (reads as words, but it is unclear which language).
+ * Only a clear winner is marked; nothing is shown that is not already in the list.
+ */
+export function likelyRow(texts, languages = ['en', 'sv']) {
+  const langs = languages.length ? languages : ['en', 'sv'];
+  const scores = texts.map((text) => scoreText(text, langs).score);
+  let best = -1;
+  scores.forEach((sc, i) => { if (best < 0 || sc > scores[best]) best = i; });
+  if (best < 0 || scores[best] < 0.3) return null;
+  const second = Math.max(0, ...scores.filter((_, i) => i !== best));
+  if (scores[best] - second < 0.1) return null;
+  if (langs.length === 1) return { row: best, lang: langs[0] };
+  const en = scoreText(texts[best], ['en']).score;
+  const sv = scoreText(texts[best], ['sv']).score;
+  return { row: best, lang: en - sv >= 0.1 ? 'en' : sv - en >= 0.1 ? 'sv' : '' };
+}
+
 export const TOOLS = [
   // ----- Text -----
   {
     id: 'caesar', group: 'text', title: 'Caesar shift', keywords: 'caesar rot shift rotate cipher',
     desc: 'Shifts every letter a number of steps. "All shifts" lists every possibility.',
     inputs: [TEXT_INPUT, { id: 'shift', label: 'Shift', type: 'select', options: [['all', 'All shifts'], ...Array.from({ length: 28 }, (_, i) => [String(i + 1), `${i + 1}`])], default: 'all' }, ALPHABET_INPUT],
-    run: ({ text, shift, alphabet }) => {
+    run: ({ text, shift, alphabet }, ctx = {}) => {
       if (!text) return null;
-      if (shift === 'all') return { table: { head: ['Back', 'Result'], rows: allCaesar(text, alphabet).map((r) => [String(r.shift), r.text]) } };
+      if (shift === 'all') {
+        const rows = allCaesar(text, alphabet).map((r) => [String(r.shift), r.text]);
+        return { table: { head: ['Shift', 'Result'], rows, likely: likelyRow(rows.map((r) => r[1]), ctx.languages) } };
+      }
       const n = Number(shift);
       return { rows: [['Shifted back', caesar(text, -n, alphabet)], ['Shifted forward', caesar(text, n, alphabet)]] };
     },
@@ -119,7 +166,8 @@ export const TOOLS = [
         const langs = alphabet === 'sv' ? ['sv'] : ['en'];
         const ranked = affineAll(text, alphabet).map((r) => ({ ...r, score: scoreText(r.text, langs).score }))
           .sort((x, y) => y.score - x.score).slice(0, 12);
-        return { table: { head: ['a', 'b', 'Result'], rows: ranked.map((r) => [String(r.a), String(r.b), r.text]) } };
+        const rows = ranked.map((r) => [String(r.a), String(r.b), r.text]);
+        return { table: { head: ['a', 'b', 'Result'], rows, likely: likelyRow(rows.map((r) => r[2]), langs) } };
       }
       const an = Number(a); const bn = Number(b);
       if (a === '' || b === '' || !Number.isInteger(an) || !Number.isInteger(bn)) return { error: 'a and b must be whole numbers.' };
@@ -147,7 +195,7 @@ export const TOOLS = [
       { id: 'rails', label: 'Rails', type: 'select', options: [['all', 'All'], ...Array.from({ length: 11 }, (_, i) => [String(i + 2), String(i + 2)])], default: 'all' },
       { id: 'offset', label: 'Start offset', type: 'text', inputmode: 'numeric', placeholder: '0', default: '0' },
       { id: 'mode', label: 'Direction', type: 'select', options: [['decode', 'Decode'], ['encode', 'Encode']], default: 'decode' }],
-    run: ({ text, rails, offset, mode }) => {
+    run: ({ text, rails, offset, mode }, ctx = {}) => {
       if (!text) return null;
       const off = offset === '' ? 0 : Number(offset);
       if (!Number.isInteger(off)) return { error: 'The offset must be a whole number.' };
@@ -156,7 +204,7 @@ export const TOOLS = [
         const max = Math.min(12, Math.max(2, [...text].length - 1));
         const rows = [];
         for (let n = 2; n <= max; n += 1) rows.push([String(n), fn(text, n, off)]);
-        return { table: { head: ['Rails', 'Result'], rows } };
+        return { table: { head: ['Rails', 'Result'], rows, likely: mode === 'decode' ? likelyRow(rows.map((r) => r[1]), ctx.languages) : null } };
       }
       return { text: fn(text, Number(rails), off) };
     },
@@ -741,9 +789,12 @@ export const TOOLS = [
     inputs: [{ id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' },
       { id: 'from', label: 'Typed on', type: 'select', options: LAYOUT_IDS.map((id) => [id, LAYOUTS[id].name]), default: 'qwerty' },
       { id: 'to', label: 'Read as', type: 'select', options: [...LAYOUT_IDS.map((id) => [id, LAYOUTS[id].name]), ['all', 'All other layouts']], default: 'dvorak' }],
-    run: ({ text, from, to }) => {
+    run: ({ text, from, to }, ctx = {}) => {
       if (!text) return null;
-      if (to === 'all') return { rows: LAYOUT_IDS.filter((id) => id !== from).map((id) => [LAYOUTS[id].name, convertLayout(text, from, id)]) };
+      if (to === 'all') {
+        const rows = LAYOUT_IDS.filter((id) => id !== from).map((id) => [LAYOUTS[id].name, convertLayout(text, from, id)]);
+        return { rows, likely: likelyRow(rows.map((r) => r[1]), ctx.languages) };
+      }
       if (from === to) return { error: 'Pick two different layouts.' };
       return { text: convertLayout(text, from, to) };
     },
@@ -754,10 +805,13 @@ export const TOOLS = [
     desc: 'A common puzzle trick: every letter is the key next to the intended one on a QWERTY keyboard. Shows the text with each key replaced by its neighbour; a key without a neighbour stays as typed.',
     inputs: [{ id: 'text', label: 'Text', type: 'textarea', placeholder: 'Type or paste here' },
       { id: 'direction', label: 'Take the key', type: 'select', options: [['all', 'In all four directions'], ['left', 'To the left'], ['right', 'To the right'], ['up', 'Above'], ['down', 'Below']], default: 'all' }],
-    run: ({ text, direction }) => {
+    run: ({ text, direction }, ctx = {}) => {
       if (!text) return null;
       const names = { left: 'Key to the left', right: 'Key to the right', up: 'Key above', down: 'Key below' };
-      if (direction === 'all') return { rows: Object.entries(names).map(([d, label]) => [label, shiftKeys(text, d)]) };
+      if (direction === 'all') {
+        const rows = Object.entries(names).map(([d, label]) => [label, shiftKeys(text, d)]);
+        return { rows, likely: likelyRow(rows.map((r) => r[1]), ctx.languages) };
+      }
       return { text: shiftKeys(text, direction) };
     },
   },

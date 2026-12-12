@@ -106,10 +106,10 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
   form.replaceChildren(
     sectionTitle('Picture'),
     fileButton('Choose a picture', { onFile: (f) => { file = f; run(); } }),
+    privacyNote('Read on this device, never sent anywhere.'),
     h('p', { class: 'muted small media-hint' }, 'Any file can be read. On an iPhone, pick photos from Files: the photo library may remove the position.'),
     field('Shortest text to list', minSel),
     status,
-    privacyNote('The file is read on this device and never sent anywhere.'),
   );
   empty();
 }
@@ -193,6 +193,7 @@ export function layersPage(form, output, { session }) {
   form.replaceChildren(
     sectionTitle('Picture'),
     fileButton('Choose a picture', { accept: PICTURE_TYPES, onFile: load }),
+    privacyNote('Read on this device, never sent anywhere.'),
     field('View', viewSel),
     h('div', { class: 'button-row' },
       h('button', { type: 'button', class: 'button button--small', onclick: () => step(-1) }, icon(['M15 5l-7 7 7 7'], { size: 16 }), 'Previous view'),
@@ -204,7 +205,6 @@ export function layersPage(form, output, { session }) {
       h('button', { type: 'button', class: 'button button--small', onclick: () => { black.value = '0'; white.value = '255'; draw(); } }, 'Reset contrast')),
     field('Zoom', zoomSel),
     status,
-    privacyNote('The picture is read on this device and never sent anywhere.'),
   );
   wrap.hidden = true;
   output.replaceChildren(wrap, found,

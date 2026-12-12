@@ -29,7 +29,7 @@ async function openFieldNotes() {
     h('li', {}, 'Each log is then a draft there: read it through and post it.'));
 
   if (!fresh.length && !changed.length && !unchanged.length) {
-    openSheet({ title: 'Field notes file', content: [
+    openSheet({ title: 'Log drafts', content: [
       h('p', {}, 'No logs yet. On a cache page, choose Log as (Found it, Didn\'t find it or Write note) or tick Needs maintenance, and the log ends up here.'),
     ] });
     return;
@@ -84,7 +84,7 @@ async function openFieldNotes() {
   });
 
   update();
-  sheet = openSheet({ title: 'Field notes file', content: [
+  sheet = openSheet({ title: 'Log drafts', content: [
     h('p', {}, fresh.length ? tn('New logs for {n} cache.', 'New logs for {n} caches.', fresh.length) : '', ' ', changed.length ? tn('{n} cache changed since the last file.', '{n} caches changed since the last file.', changed.length) : ''),
     changedList,
     unchanged.length ? h('label', { class: 'check', for: 'fn-all' }, all,
