@@ -14,7 +14,7 @@ import { initEvents, renderEvents } from './ui/events.js';
 import { renderRecent } from './ui/recent.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.9.2';
+export const APP_VERSION = '0.10.0';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.
