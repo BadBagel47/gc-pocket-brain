@@ -17,7 +17,7 @@ Status (2026-12-08): version 0.4.0 – auto-solver, v1 tools, cache folders with
 
 ## 2. Navigation
 
-Mobile: bottom bar with five tabs, close to the thumb. Desktop: the same five as a side menu, with input on the left and results on the right.
+Mobile: bottom bar with five tabs, close to the thumb; the active tab has an orange bookmark at its top edge. Desktop: the same five as a side menu, with input on the left and results on the right. The five main tabs show the logo at the top; sub-pages (a tool, a cache, events, navigation) have one row with a back arrow and the title instead (F-035).
 
 | Tab | What it holds |
 |---|---|
@@ -25,7 +25,7 @@ Mobile: bottom bar with five tabs, close to the thumb. Desktop: the same five as
 | **Tools** | All tools grouped by "I have…", with search, cheat sheets and recently used |
 | **Map** | Coordinates on a map and field tools (projection, midpoint, crossing, distance) |
 | **Caches** | The user's cache folders, each with notes, values, photos and the final |
-| **More** | Settings (spoiler guard, decode languages, theme), backup, about |
+| **Settings** | App language, spoiler guard, decode languages, theme, Ask Claude key, about (the tab was called More until F-035) |
 
 ## 3. Auto-solver (Solve tab)
 
@@ -195,6 +195,9 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 - **Type**: Bitter (headings), Inter (body), IBM Plex Mono (codes, coordinates; 0/O and 1/l must be easy to tell apart). All three are open-licence fonts.
 - **Usability outdoors**: touch targets at least 44 px, strong contrast in sunlight, a dark mode for night caching.
 - **Web basics** from the shared agent rules (WEB.md): no blue tap highlight, focus ring only for keyboard users, own pressed state, own SVG arrow in dropdowns.
+- **Buttons** (F-035, UI-12): **green** = the most important thing on the screen, at most one per screen; **orange with shadow** = make or bring in something new (New cache, Import); **outlined** = everything else; **dashed** = optional or hidden (Paste, Just a hint, Show the hint); **link text with ↗** = opens another website (geocaching.com).
+- **Type and spacing** (F-035, UI-14): six text sizes as tokens in `css/app.css` – 28 main page titles (34 on desktop), 20 sub-page titles and big coordinates, 17 section headings and card titles, 16 body text and inputs, 14 help texts and small buttons, 12 labels in capitals, tab names and chips. Only the navigation distance and the map's own controls are outside the scale. Spacing uses the scale 4, 8, 12, 16, 24, 32 (`--sp-1` … `--sp-6`).
+- **Dark mode** (F-035, UI-11, UI-21): large surfaces stay dark – main buttons and selected options are dark green with light text, the final card is dark with a green edge and green text – and the hard offset shadow is a muted grey-green (`#46524A`) so it still shows on the dark paper.
 
 ## 9. Data, privacy and law (to confirm)
 

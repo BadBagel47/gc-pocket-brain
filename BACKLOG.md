@@ -7,7 +7,7 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 Prioritised for: the owner's choice from the interface review (2026-12-12: "Kör samtliga").
 
-- **A** – strong model, high level – Interface lift, part 1: the whole app (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main)
+- **A** – strong model, high level – Interface lift, part 1: the whole app (Done 2026-12-12, not released; see HANDOFF)
   - F-035 – UI-01 (no stray "null"), UI-02 (calmer top bar), UI-03 (one clear best guess on Solve), UI-09 (finding tools), UI-10 (tool pages start with the input), UI-11 (dark mode that does not dazzle), UI-12 (one green main button per screen), UI-13 (help when nothing fits), UI-14 (fewer text sizes, fixed spacing), UI-18 (messages that stay on their tab), UI-19 (the More tab named for what it is), UI-20 (wording), UI-21 (hard shadow in dark mode), UI-22 (larger small text), UI-16 (Caesar: mark the readable row)
 - **B** – strong model, high level – Interface lift, part 2: caches, map and navigation (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main) – builds on A
   - F-035 – UI-04 (cache page: what you need to solve first), UI-05 (imported list shows at once), UI-06 (folder: formula and final first), UI-07 (navigation: distance inside the compass, without the line of turn words – owner 2026-12-12), UI-08 (map fills the screen), UI-15 (empty states), UI-17 (cache cards), UI-23 (no field notes button with nothing to send), UI-24 (desktop uses the width), UI-25 (small delights)
