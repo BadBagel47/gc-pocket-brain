@@ -94,7 +94,67 @@ export const ICONS = {
   arrow: ['M12 3l7 18-7-4-7 4z'],
   up: ['M6 15l6-6 6 6'],
   down: ['M6 9l6 6 6-6'],
+  close: ['M6 6l12 12M18 6L6 18'],
+  pencil: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
+  layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],
+  filter: ['M4 6h16', 'M7 12h10', 'M10 18h4'],
 };
+
+/** The empty-state drawing (UI-15): contour rings and a pin, in the app's style. */
+export function emptyArt() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 70 56');
+  svg.setAttribute('width', '70');
+  svg.setAttribute('height', '56');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'empty-art');
+  for (const r of [24, 16, 8]) {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '35'); c.setAttribute('cy', '30'); c.setAttribute('r', String(r));
+    svg.append(c);
+  }
+  const pin = document.createElementNS(ns, 'path');
+  pin.setAttribute('class', 'empty-art__pin');
+  pin.setAttribute('d', 'M35 30c0 0-8-7-8-13a8 8 0 0 1 16 0c0 6-8 13-8 13z');
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('class', 'empty-art__dot');
+  dot.setAttribute('cx', '35'); dot.setAttribute('cy', '17'); dot.setAttribute('r', '2.5');
+  svg.append(pin, dot);
+  return svg;
+}
+
+/**
+ * An empty state (UI-15): a small drawing, what the page is for, and the way on inside the box.
+ * actions are buttons or links (or null).
+ */
+export function emptyState({ title, text = '', actions = [], art = true }) {
+  return h('div', { class: 'empty-state card' },
+    art ? emptyArt() : null,
+    h('p', { class: 'empty-state__title' }, title),
+    text ? h('p', { class: 'muted small empty-state__text' }, text) : null,
+    [].concat(actions).filter(Boolean).length ? h('div', { class: 'empty-state__actions' }, actions) : null);
+}
+
+const STATUS_TEXT = { 'in-progress': 'In progress', solved: 'Solved', dnf: 'Did not find' };
+
+/**
+ * What a cache card shows about its status (UI-17): nothing for "not started", a badge for
+ * in progress, solved and did not find, and a stamp for found.
+ */
+export function statusMark(status) {
+  if (status === 'found') return h('span', { class: 'stamp' }, 'Found');
+  if (!STATUS_TEXT[status]) return null;
+  return h('span', { class: `status status--${status}` }, STATUS_TEXT[status]);
+}
+
+/** A short buzz on phones that can (UI-25), never for people who asked for less motion. */
+export function buzz(ms = 30) {
+  try {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    navigator.vibrate?.(ms);
+  } catch { /* not supported */ }
+}
 
 /** Copy text and report through the given toast function. */
 export async function copyText(text, toast) {

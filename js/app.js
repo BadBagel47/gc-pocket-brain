@@ -11,6 +11,7 @@ import { initAsk, openAsk } from './ui/ask.js';
 import { initNav, showNav, stopNav } from './ui/nav.js';
 import { initFieldNotes } from './ui/fieldnotes.js';
 import { initEvents, renderEvents } from './ui/events.js';
+import { renderRecent } from './ui/recent.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
 export const APP_VERSION = '0.9.2';
@@ -81,10 +82,19 @@ function comingSoon(what) {
 
 // ---------- Routing ----------
 
+/**
+ * The main tab a page belongs to. Navigation keeps the tab you came from lit (UI-07):
+ * from a cache it is Caches, from the map it is Map.
+ */
+function tabOf(route, params) {
+  if (route === 'nav' && /^#\/(gc|caches|imported|events)\b/.test(params?.get('back') || '')) return 'caches';
+  return PARENT[route] || route;
+}
+
 /** The main tab of the page that is open now. */
 function currentTab() {
-  const { route } = parseHash();
-  return PARENT[route] || route;
+  const { route, params } = parseHash();
+  return tabOf(route, params);
 }
 
 /** Parse "#/tools/caesar?text=x" into { route, id, params }. */
@@ -126,10 +136,12 @@ async function showRoute({ focus = false } = {}) {
     toast(/newer version/.test(e?.message || '') ? e.message : 'Something went wrong opening this page.');
   }
 
-  const tab = PARENT[route] || route;
+  const tab = tabOf(route, params);
   if (toastTab && toastTab !== tab) hideToast();
   // Sub-pages have one row with a back arrow and the title instead of the logo bar (UI-02).
   document.body.dataset.page = PARENT[route] && route !== 'imported' ? 'sub' : 'main';
+  document.body.dataset.route = route; // the map fills the screen (UI-08)
+  renderRecent();
   for (const view of $$('.view')) view.hidden = view.dataset.view !== route;
   for (const link of $$('.navlink')) {
     if (link.dataset.route === tab) link.setAttribute('aria-current', 'page');

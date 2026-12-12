@@ -128,7 +128,8 @@ const coordTag = (result) => (result.coordinate
 function answerArea(result, { guard, best, toast }) {
   const body = h('div', { class: 'result__body' });
   const showAnswer = (focus) => {
-    const out = h('p', { class: 'result__output', tabindex: '-1' }, raw(result.output));
+    // A tapped answer sharpens up instead of jumping in (UI-25).
+    const out = h('p', { class: `result__output${focus ? ' reveal-in' : ''}`, tabindex: '-1' }, raw(result.output));
     body.replaceChildren(out, resultActions(result, toast));
     if (focus) out.focus();
   };
@@ -141,7 +142,7 @@ function answerArea(result, { guard, best, toast }) {
     const hintBtn = h('button', {
       type: 'button', class: 'button button--small button--dashed',
       onclick: () => {
-        const hint = h('p', { class: 'hint-box', tabindex: '-1' }, result.hint);
+        const hint = h('p', { class: 'hint-box reveal-in', tabindex: '-1' }, result.hint);
         hintBtn.replaceWith(hint);
         hint.focus();
       },

@@ -46,6 +46,7 @@ SCREENS = [
     ("12-navigate", "#/nav?to=59.8600,17.6400&name=Gamla%20kvarnen&back=%23%2Fgc%2FGCTEST2", "nav"),
     ("13-ask-claude", "#/gc/GCTEST1", "ask"),
     ("14-settings", "#/more", None),
+    ("16-imported-filter", "#/imported", "filter"),
 ]
 
 
@@ -98,6 +99,13 @@ def shoot(page, url, folder, name, target, action, out_dir):
         page.wait_for_timeout(1200)
     elif action == "nav":
         page.wait_for_timeout(1500)
+    elif action == "filter":
+        page.click("#imp-filter-btn")
+        page.locator("dialog.sheet[open]").wait_for()
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(out_dir / f"{name}.png"))
+        page.keyboard.press("Escape")
+        return
     elif action == "ask":
         page.locator("#gc-page .gc-actions button").nth(1).click()
         sheet = page.locator("dialog.sheet[open]")
@@ -109,6 +117,7 @@ def shoot(page, url, folder, name, target, action, out_dir):
         sheet.locator(".button--reveal").click()
         page.wait_for_timeout(300)
         page.screenshot(path=str(out_dir / f"{name}.png"))
+        page.keyboard.press("Escape")  # close the sheet, so it does not cover the next screens
         return
     page.wait_for_timeout(300)
     # Grow the window to the whole page, so the menu bar stays at the bottom (or the side) as on a phone.
@@ -135,6 +144,11 @@ def run(p, url, lang, viewport, out_dir, theme="auto"):
         route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(CLAUDE_ANSWER))
     ctx.route("https://api.anthropic.com/**", answer)
     page = ctx.new_page()
+    # An empty state first (UI-15), before any made-up data is added.
+    page.goto(url + "#/imported")
+    page.wait_for_selector("#imp-card.import-card--empty")
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(out_dir / "15-empty-imported.png"))
     folder = setup(page, url)
     for name, target, action in SCREENS:
         shoot(page, url, folder, name, target, action, out_dir)

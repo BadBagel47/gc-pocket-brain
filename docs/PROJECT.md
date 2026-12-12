@@ -198,6 +198,9 @@ Chosen 2026-11-28 from three sketched directions. Sketches: [design canvas](http
 - **Buttons** (F-035, UI-12): **green** = the most important thing on the screen, at most one per screen; **orange with shadow** = make or bring in something new (New cache, Import); **outlined** = everything else; **dashed** = optional or hidden (Paste, Just a hint, Show the hint); **link text with ↗** = opens another website (geocaching.com).
 - **Type and spacing** (F-035, UI-14): six text sizes as tokens in `css/app.css` – 28 main page titles (34 on desktop), 20 sub-page titles and big coordinates, 17 section headings and card titles, 16 body text and inputs, 14 help texts and small buttons, 12 labels in capitals, tab names and chips. Only the navigation distance and the map's own controls are outside the scale. Spacing uses the scale 4, 8, 12, 16, 24, 32 (`--sp-1` … `--sp-6`).
 - **Dark mode** (F-035, UI-11, UI-21): large surfaces stay dark – main buttons and selected options are dark green with light text, the final card is dark with a green edge and green text – and the hard offset shadow is a muted grey-green (`#46524A`) so it still shows on the dark paper.
+- **Empty states** (F-035, UI-15): a small drawing of contour rings and a pin, one sentence about what the page is for, and the way on (a button) inside the box – the same pattern wherever a list can be empty.
+- **Status on cards** (F-035, UI-17): no label for "not started"; in progress (orange), solved (green) and did not find (neutral) as badges; found as a slightly tilted stamp.
+- **Motion** (F-035, UI-25): small and short – a stamp on a finished final, answers and hints that sharpen up when shown, a short buzz when a cache is marked found. All of it is off with "reduce motion".
 
 ## 9. Data, privacy and law (to confirm)
 

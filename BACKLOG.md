@@ -9,7 +9,7 @@ Prioritised for: the owner's choice from the interface review (2026-12-12: "Kör
 
 - **A** – strong model, high level – Interface lift, part 1: the whole app (Done 2026-12-12, not released; see HANDOFF)
   - F-035 – UI-01 (no stray "null"), UI-02 (calmer top bar), UI-03 (one clear best guess on Solve), UI-09 (finding tools), UI-10 (tool pages start with the input), UI-11 (dark mode that does not dazzle), UI-12 (one green main button per screen), UI-13 (help when nothing fits), UI-14 (fewer text sizes, fixed spacing), UI-18 (messages that stay on their tab), UI-19 (the More tab named for what it is), UI-20 (wording), UI-21 (hard shadow in dark mode), UI-22 (larger small text), UI-16 (Caesar: mark the readable row)
-- **B** – strong model, high level – Interface lift, part 2: caches, map and navigation (In progress 2026-12-12, session_019KYzrDb1sTnzVZgqFwhcsg, main) – builds on A
+- **B** – strong model, high level – Interface lift, part 2: caches, map and navigation (Done 2026-12-12, not released; see HANDOFF) – builds on A
   - F-035 – UI-04 (cache page: what you need to solve first), UI-05 (imported list shows at once), UI-06 (folder: formula and final first), UI-07 (navigation: distance inside the compass, without the line of turn words – owner 2026-12-12), UI-08 (map fills the screen), UI-15 (empty states), UI-17 (cache cards), UI-23 (no field notes button with nothing to send), UI-24 (desktop uses the width), UI-25 (small delights)
 
 Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
@@ -18,7 +18,7 @@ Parked: F-020 (Pocket Queries emailed in automatically), F-023 (offline maps), D
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
-| F-035 | In progress 2026-12-12 (session_019KYzrDb1sTnzVZgqFwhcsg). Interface lift: build all 25 proposals of the interface review (D-004, docs/design/review/index.html), except the line of turn words ("Turn slightly right") under the compass in UI-07 – the owner finds it unnecessary | High | v2 |
+| F-035 | Built 2026-12-12 (parts 1 and 2), not released yet – next step is the release (version bump). Interface lift: build all 25 proposals of the interface review (D-004, docs/design/review/index.html), except the line of turn words ("Turn slightly right") under the compass in UI-07 – the owner finds it unnecessary | High | v2 |
 | F-020 | Parked: Pocket Queries emailed in automatically (e.g. Cloudflare Email Worker on an own address unpacks the GPX for the app). Large PQs are not emailed and still need manual download | Low | Parked |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |

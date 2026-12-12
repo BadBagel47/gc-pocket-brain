@@ -53,6 +53,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
         <span>Settings</span>
       </a>
+      <div class="nav-recent" id="nav-recent" hidden></div>
       <p class="nav-note">
         <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
         Saved on this device · works offline
@@ -94,8 +95,9 @@
               <span class="muted small" id="spoiler-state">Spoiler guard on</span>
             </div>
             <div id="solve-results" aria-live="polite">
-              <div class="empty">
-                <p>Your best guesses will show up here.</p>
+              <div class="empty empty-state">
+                <svg class="empty-art" aria-hidden="true" viewBox="0 0 70 56" width="70" height="56"><circle cx="35" cy="30" r="24"/><circle cx="35" cy="30" r="16"/><circle cx="35" cy="30" r="8"/><path class="empty-art__pin" d="M35 30c0 0-8-7-8-13a8 8 0 0 1 16 0c0 6-8 13-8 13z"/><circle class="empty-art__dot" cx="35" cy="17" r="2.5"/></svg>
+                <p class="empty-state__title">Your best guesses will show up here.</p>
                 <p class="muted small">Answers stay hidden until you tap them.</p>
               </div>
             </div>
@@ -156,42 +158,49 @@
       </section>
 
       <!-- MAP -->
-      <section class="view" id="view-map" data-view="map" aria-labelledby="h-map" hidden>
-        <div class="view__head">
-          <h1 id="h-map">Map</h1>
-          <p class="lead">Your caches and points. Tap the map to read a coordinate.</p>
-        </div>
-        <div class="map-layers" id="map-layers" hidden>
-          <label class="check" for="map-show-imported"><input type="checkbox" id="map-show-imported" checked> Imported caches</label>
-          <label class="check" for="map-hide-found"><input type="checkbox" id="map-hide-found"> Hide found</label>
-        </div>
-        <div class="map-wrap card card--raised">
+      <section class="view view--map" id="view-map" data-view="map" aria-labelledby="h-map" hidden>
+        <!-- UI-08: the map fills the screen; layers and the legend behind a button. -->
+        <div class="map-wrap" id="map-wrap">
+          <h1 id="h-map" class="map-title">Map</h1>
           <div id="map" class="map" role="region" aria-label="Map"></div>
           <p class="map-offline" id="map-offline" hidden>The map needs a connection. Your caches and tools still work offline.</p>
-          <button type="button" class="button map-locate" id="map-locate">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></svg>
-            My position
+          <button type="button" class="map-fab map-fab--layers" id="map-layers-btn" aria-expanded="false" aria-controls="map-panel">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+            Layers
           </button>
+          <div class="map-panel card" id="map-panel" hidden>
+            <div class="map-layers" id="map-layers" hidden>
+              <label class="check" for="map-show-imported"><input type="checkbox" id="map-show-imported" checked> Imported caches</label>
+              <label class="check" for="map-hide-found"><input type="checkbox" id="map-hide-found"> Hide found</label>
+            </div>
+            <div class="map-legend" id="map-legend" hidden>
+              <span><i class="dot dot--mystery"></i>Mystery</span>
+              <span><i class="dot dot--multi"></i>Multi</span>
+              <span><i class="dot dot--trad"></i>Traditional</span>
+              <span><i class="dot dot--event"></i>Event</span>
+              <span><i class="dot dot--other"></i>Other</span>
+              <span><i class="dot dot--found"></i>Found</span>
+              <span><i class="dot dot--solved"></i>Solved (your final)</span>
+              <span><i class="dot dot--dnf"></i>Did not find</span>
+            </div>
+            <h2 class="label map-panel__title">Field tools</h2>
+            <div class="chip-row">
+              <a class="chip chip--link" href="#/tools/projection">Projection</a>
+              <a class="chip chip--link" href="#/tools/distance">Distance and bearing</a>
+              <a class="chip chip--link" href="#/tools/midpoint">Midpoint</a>
+              <a class="chip chip--link" href="#/tools/convert">Convert</a>
+            </div>
+            <p class="muted small map-credit">Map data © OpenStreetMap contributors. The map is loaded only when you open this tab.</p>
+          </div>
+          <div class="map-bottom">
+            <button type="button" class="map-fab map-locate" id="map-locate">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2"/></svg>
+              My position
+            </button>
+            <p class="map-tip" id="map-tip">Tap the map to read a coordinate.</p>
+            <div class="card map-readout" id="map-readout" hidden></div>
+          </div>
         </div>
-        <div class="card map-readout" id="map-readout" hidden></div>
-        <div class="map-legend" id="map-legend" hidden>
-          <span><i class="dot dot--mystery"></i>Mystery</span>
-          <span><i class="dot dot--multi"></i>Multi</span>
-          <span><i class="dot dot--trad"></i>Traditional</span>
-          <span><i class="dot dot--event"></i>Event</span>
-          <span><i class="dot dot--other"></i>Other</span>
-          <span><i class="dot dot--found"></i>Found</span>
-          <span><i class="dot dot--solved"></i>Solved (your final)</span>
-          <span><i class="dot dot--dnf"></i>Did not find</span>
-        </div>
-        <h2 class="section-title">Field tools</h2>
-        <div class="chip-row">
-          <a class="chip chip--link" href="#/tools/projection">Projection</a>
-          <a class="chip chip--link" href="#/tools/distance">Distance and bearing</a>
-          <a class="chip chip--link" href="#/tools/midpoint">Midpoint</a>
-          <a class="chip chip--link" href="#/tools/convert">Convert</a>
-        </div>
-        <p class="muted small map-credit">Map data © OpenStreetMap contributors. The map is loaded only when you open this tab.</p>
       </section>
 
       <!-- CACHES -->
@@ -208,7 +217,7 @@
         </nav>
         <div class="chip-row" id="cache-filters" role="group" aria-label="Show"></div>
         <div id="cache-list" class="cache-list"></div>
-        <div class="caches-actions">
+        <div class="caches-actions" id="caches-actions">
           <button type="button" class="button button--accent" id="new-cache">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             New cache
@@ -239,6 +248,9 @@
             <p class="muted small mono" id="cache-sub"></p>
             <h1 id="h-cache">Cache</h1>
           </div>
+          <button type="button" class="icon-button page-head__edit" id="cache-edit" aria-label="Edit cache details">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+          </button>
         </div>
         <div id="cache-page"></div>
       </section>
@@ -247,21 +259,26 @@
       <section class="view" id="view-imported" data-view="imported" aria-labelledby="h-imported" hidden>
         <div class="view__head">
           <h1 id="h-imported">Imported caches</h1>
-          <p class="lead">From your Pocket Queries and lists on geocaching.com. Saved on this device.</p>
+          <p class="lead" id="imp-lead">From your Pocket Queries and lists on geocaching.com. Saved on this device.</p>
         </div>
         <nav class="tabswitch segmented" aria-label="Caches">
           <a href="#/caches" data-switch="caches">My folders</a>
           <a href="#/imported" data-switch="imported">Imported</a>
         </nav>
-        <div class="card import-card">
+        <div class="card import-card" id="imp-card">
+          <div class="import-card__intro" id="imp-intro">
+            <svg class="empty-art" aria-hidden="true" viewBox="0 0 70 56" width="70" height="56"><circle cx="35" cy="30" r="24"/><circle cx="35" cy="30" r="16"/><circle cx="35" cy="30" r="8"/><path class="empty-art__pin" d="M35 30c0 0-8-7-8-13a8 8 0 0 1 16 0c0 6-8 13-8 13z"/><circle class="empty-art__dot" cx="35" cy="17" r="2.5"/></svg>
+            <h2 class="empty-state__title">No imported caches yet</h2>
+            <p class="muted small">Run a Pocket Query on geocaching.com, download the zip and import it here.</p>
+          </div>
           <div class="import-card__row">
+            <p class="import-card__summary" id="imp-summary" role="status"></p>
             <label class="button button--accent" for="gpx-input">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-              Import GPX or zip
+              <span id="imp-btn-text">Import GPX or zip</span>
             </label>
             <input type="file" id="gpx-input" class="visually-hidden" multiple accept=".gpx,.zip,application/gpx+xml,application/zip,application/x-zip-compressed,application/octet-stream,text/xml,application/xml">
-            <a class="extlink" href="https://www.geocaching.com/pocket/" target="_blank" rel="noopener">Pocket Queries on geocaching.com</a>
-            <p class="muted small" id="imp-summary" role="status"></p>
+            <a class="extlink" id="imp-pq" href="https://www.geocaching.com/pocket/" target="_blank" rel="noopener">Pocket Queries on geocaching.com</a>
           </div>
           <details class="howto">
             <summary>How do I get a file?</summary>
@@ -273,38 +290,51 @@
             <p class="muted small">On Android you can also share the file to Pocket Brain from your downloads, once the app is installed.</p>
           </details>
         </div>
-        <p class="imp-events"><a class="button button--small" href="#/events" id="imp-events-link">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5"/></svg>
-          Events</a>
-          <button type="button" class="button button--small" id="imp-fieldnotes">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6"/></svg>
-            Log drafts</button></p>
         <div id="imp-tools" hidden>
           <div class="search card card--raised">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
             <label class="visually-hidden" for="imp-search">Search imported caches</label>
-            <input id="imp-search" type="search" placeholder="Search name, GC code or owner" autocomplete="off">
+            <input id="imp-search" type="search" placeholder="Name, code or owner" autocomplete="off">
+            <button type="button" class="search__filter" id="imp-filter-btn" aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              <span>Filter</span><span id="imp-filter-count"></span>
+            </button>
           </div>
-          <div class="chip-row imp-types" id="imp-types" role="group" aria-label="Type"></div>
-          <div class="grid-2 imp-selects">
-            <div class="field"><label class="label" for="imp-status">Show</label>
-              <select id="imp-status" class="select">
-                <option value="all">All</option>
-                <option value="not-found">Not found yet</option>
-                <option value="none">Not started</option>
-                <option value="in-progress">In progress</option>
-                <option value="solved">Solved, not found</option>
-                <option value="found">Found</option>
-                <option value="dnf">Did not find</option>
-              </select>
-            </div>
-            <div class="field"><label class="label" for="imp-sort">Sort by</label>
-              <select id="imp-sort" class="select">
-                <option value="name">Name</option>
-                <option value="near">Nearest to me</option>
-              </select>
+          <div class="chip-row imp-active" id="imp-active" hidden></div>
+          <div id="imp-filter-home" hidden>
+            <div class="imp-filter" id="imp-filter-panel">
+              <div class="field">
+                <span class="label" id="imp-types-label">Type</span>
+                <div class="chip-row" id="imp-types" role="group" aria-labelledby="imp-types-label"></div>
+              </div>
+              <div class="field"><label class="label" for="imp-status">Show</label>
+                <select id="imp-status" class="select">
+                  <option value="all">All</option>
+                  <option value="not-found">Not found yet</option>
+                  <option value="none">Not started</option>
+                  <option value="in-progress">In progress</option>
+                  <option value="solved">Solved, not found</option>
+                  <option value="found">Found</option>
+                  <option value="dnf">Did not find</option>
+                </select>
+              </div>
+              <div class="field"><label class="label" for="imp-sort">Sort by</label>
+                <select id="imp-sort" class="select">
+                  <option value="name">Name</option>
+                  <option value="near">Nearest to me</option>
+                </select>
+              </div>
             </div>
           </div>
+        </div>
+        <div class="imp-links" id="imp-links" hidden>
+          <a class="imp-link" href="#/events" id="imp-events-link">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5"/></svg>
+            <span>Events</span></a>
+          <button type="button" class="imp-link" id="imp-fieldnotes" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6"/></svg>
+            <span>Log drafts</span></button>
+          <a class="extlink imp-link" id="imp-pq-small" href="https://www.geocaching.com/pocket/" target="_blank" rel="noopener">Pocket Queries</a>
         </div>
         <div id="imp-list" class="cache-list"></div>
         <div class="caches-actions"><button type="button" class="button" id="imp-more" hidden>Show more</button></div>
@@ -362,14 +392,32 @@
         </div>
         <div class="nav-body" id="nav-body">
           <div class="card nav-card">
-            <div class="nav-dial" aria-hidden="true">
-              <span class="nav-dial__n">N</span>
-              <svg class="nav-cone" id="nav-cone" viewBox="0 0 100 100" hidden><path d=""/></svg>
-              <svg class="nav-arrow is-waiting" id="nav-arrow" viewBox="0 0 100 100"><path d="M50 6 L78 88 L50 72 L22 88 Z"/></svg>
+            <p class="nav-meta small" id="nav-info"></p>
+            <!-- UI-07: a compass ring with ticks, a small arrow on the ring with the accuracy
+                 cone as a soft field, the distance in the middle and N where north really is. -->
+            <div class="nav-dial-wrap">
+              <div class="nav-dial" aria-hidden="true">
+                <div class="nav-dial__ticks"></div>
+                <div class="nav-dial__inner"></div>
+                <svg class="nav-cone" id="nav-cone" viewBox="0 0 100 100" hidden>
+                  <defs>
+                    <radialGradient id="nav-cone-fill" gradientUnits="userSpaceOnUse" cx="50" cy="50" r="49">
+                      <stop offset="0.5" stop-color="currentColor" stop-opacity="0"/>
+                      <stop offset="0.86" stop-color="currentColor" stop-opacity="0.22"/>
+                      <stop offset="1" stop-color="currentColor" stop-opacity="0.34"/>
+                    </radialGradient>
+                  </defs>
+                  <path d="" fill="url(#nav-cone-fill)"/>
+                </svg>
+                <div class="nav-dial__north" id="nav-north"><span>N</span></div>
+                <div class="nav-dial__pointer" id="nav-pointer">
+                  <svg class="nav-arrow is-waiting" id="nav-arrow" viewBox="0 0 26 34"><path d="M13 1.5 L24.5 32.5 L13 25.5 L1.5 32.5 Z"/></svg>
+                </div>
+              </div>
+              <p class="nav-distance" id="nav-distance">–</p>
             </div>
-            <p class="nav-distance" id="nav-distance">–</p>
             <p class="nav-status" id="nav-status" role="status"></p>
-            <p class="muted small nav-info" id="nav-info"></p>
+            <p class="muted small nav-bearing" id="nav-bearing"></p>
             <div class="button-row nav-actions">
               <button type="button" class="button" id="nav-compass" hidden>Turn on the compass</button>
               <button type="button" class="button button--small" id="nav-calibrate" hidden>Calibrate the compass</button>

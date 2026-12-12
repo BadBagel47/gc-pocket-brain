@@ -79,6 +79,7 @@ const APP_FILES = [
   './js/ui/symbols.js',
   './js/ui/tools.js',
   './js/ui/visuals.js',
+  './js/ui/recent.js',
   './js/ui/audiotools.js',
   './js/ui/imagetools.js',
   './js/ui/media.js',

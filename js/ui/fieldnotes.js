@@ -14,15 +14,29 @@ export function initFieldNotes(opts) {
   document.getElementById('imp-fieldnotes').addEventListener('click', () => openFieldNotes().catch(() => toast('Could not read your logs on this device.')));
 }
 
-async function openFieldNotes() {
-  const [marks, caches] = await Promise.all([listMarks(), listImported()]);
+/** The marks as export items, split into new, changed and earlier logs. */
+async function collect(cachesIn = null) {
+  const [marks, caches] = await Promise.all([listMarks(), cachesIn || listImported()]);
   const byCode = new Map(caches.map((c) => [c.code, c]));
   const items = marks.map((mark) => {
     const cache = byCode.get(mark.code);
     // Found on geocaching.com since (a newer file says so) and never exported: no Found it draft.
     return { mark, cacheType: cache?.type || '', name: cache?.name || '', foundOnline: Boolean(cache?.foundInFile && !mark.exportedSig) };
   });
-  const { fresh, changed, unchanged } = pickForExport(items);
+  return pickForExport(items);
+}
+
+/**
+ * How many logs there are (UI-23): `total` with any log at all (the button shows then,
+ * also without imported caches) and `fresh` new or changed since the last file.
+ */
+export async function draftCounts(caches = null) {
+  const { fresh, changed, unchanged } = await collect(caches);
+  return { total: fresh.length + changed.length + unchanged.length, fresh: fresh.length + changed.length };
+}
+
+async function openFieldNotes() {
+  const { fresh, changed, unchanged } = await collect();
 
   const steps = h('ol', { class: 'steps' },
     h('li', {}, 'On geocaching.com, open ', h('a', { class: 'textlink', href: DRAFTS_URL, target: '_blank', rel: 'noopener' }, 'Drafts'), ', choose Upload drafts and pick the file.'),
@@ -75,6 +89,7 @@ async function openFieldNotes() {
       }
       toast(tn('Saved a file with logs for {n} cache.', 'Saved a file with logs for {n} caches.', list.length));
       sheet.close();
+      document.dispatchEvent(new CustomEvent('pb-drafts-changed')); // the link's count changes
     } }, 'Yes, it is saved');
     const no = h('button', { type: 'button', class: 'button', onclick: () => { confirmBox.remove(); saveBtn.hidden = false; saveBtn.focus(); } }, 'No, try again');
     const confirmBox = h('div', { class: 'note-box fn-confirm' }, h('p', {}, 'Did the file save? Only then are these logs left out of the next file.'), h('div', { class: 'button-row' }, yes, no));

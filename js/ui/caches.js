@@ -3,7 +3,8 @@
 import { listCaches, getCache, saveCache, deleteCache, newCache, exportBackup, importBackup, isMemoryOnly, isPersisted, isEmptyCache, hasImported } from '../lib/store.js';
 import { computeFormula, readNotes, variablesIn, splitFormula } from '../lib/formula.js';
 import { parseCoordinate, inverse, formatDistance } from '../lib/coords.js';
-import { h, icon, ICONS, copyText, field, raw } from './dom.js';
+import { h, icon, ICONS, copyText, field, raw, emptyState, statusMark } from './dom.js';
+import { rememberCache, forgetCaches } from './recent.js';
 import { t as tr, tn } from '../i18n.js';
 
 const TYPES = ['Traditional', 'Multi', 'Mystery', 'Letterbox', 'Wherigo', 'Earthcache', 'Virtual', 'Other'];
@@ -18,6 +19,14 @@ export function initCaches(opts) {
   document.getElementById('new-cache').addEventListener('click', async () => {
     const cache = await saveCache(newCache());
     location.hash = `#/caches/${cache.id}`;
+  });
+  // The pencil next to a folder's title opens its details (UI-06).
+  document.getElementById('cache-edit').addEventListener('click', () => {
+    const box = document.getElementById('folder-details');
+    if (!box) return;
+    box.open = true;
+    detailsOpen = true;
+    box.querySelector('input')?.focus();
   });
   document.getElementById('backup-export').addEventListener('click', async () => {
     try {
@@ -58,25 +67,41 @@ export async function renderList() {
   const caches = await listCaches();
   const counts = { all: caches.length };
   for (const c of caches) counts[c.status] = (counts[c.status] || 0) + 1;
-  document.getElementById('cache-filters').replaceChildren(...[['all', 'All'], ...STATUSES].map(([id, label]) => h('button', {
+  const filters = document.getElementById('cache-filters');
+  filters.hidden = !caches.length;
+  filters.replaceChildren(...[['all', 'All'], ...STATUSES].map(([id, label]) => h('button', {
     type: 'button', class: 'chip', 'aria-pressed': String(filter === id),
     onclick: () => { filter = id; renderList(); },
   }, id === 'all' ? `${tr('All')} ${counts.all}` : `${tr(label)}${counts[id] ? ` ${counts[id]}` : ''}`)));
 
   const shown = caches.filter((c) => filter === 'all' || c.status === filter);
   const list = document.getElementById('cache-list');
-  if (!shown.length) {
-    list.replaceChildren(h('div', { class: 'empty card' },
-      h('p', {}, h('strong', {}, caches.length ? 'No caches with this status.' : 'No caches yet.')),
-      h('p', { class: 'muted small' }, 'Make a folder for a multi or mystery to keep its values, notes and final in one place.')));
+  // Empty states with the way on inside the box (UI-15): "New cache" moves into it.
+  const newBtn = document.getElementById('new-cache');
+  const actions = document.getElementById('caches-actions');
+  if (!caches.length) {
+    list.replaceChildren(emptyState({
+      title: 'No folders yet',
+      text: 'A folder keeps the values, notes and final of one multi or mystery.',
+      actions: newBtn,
+    }));
+  } else if (!shown.length) {
+    actions.append(newBtn);
+    list.replaceChildren(emptyState({
+      title: 'No caches with this status.',
+      art: false,
+      actions: h('button', { type: 'button', class: 'button', onclick: () => { filter = 'all'; renderList().then(() => document.querySelector('#cache-filters .chip')?.focus()); } }, 'Show all folders'),
+    }));
   } else {
-    list.replaceChildren(...shown.map((c) => h('a', { class: 'cache-card', href: `#/caches/${encodeURIComponent(c.id)}` },
+    actions.append(newBtn);
+    list.replaceChildren(...shown.map((c) => h('a', { class: `cache-card cache-card--${c.status}`, href: `#/caches/${encodeURIComponent(c.id)}` },
       h('div', { class: 'cache-card__top' },
         h('span', { class: 'cache-card__code' }, raw([c.code || tr('No GC code'), c.type].filter(Boolean).join(' · '))),
-        h('span', { class: `status status--${c.status}` }, STATUS_LABEL[c.status] || c.status)),
+        statusMark(c.status)),
       h('div', { class: 'cache-card__name' }, c.name ? raw(c.name) : 'Unnamed cache'),
       c.final ? h('div', { class: 'cache-card__final' }, raw(c.final)) : null)));
   }
+  actions.hidden = !caches.length;
   const note = document.getElementById('storage-note');
   if (await isMemoryOnly()) {
     note.textContent = tr('This browser does not allow saving here – your caches are kept only until the app is closed. Save a backup file.');
@@ -94,6 +119,10 @@ let saving = Promise.resolve();
 let photoUrls = [];
 let mode = 'fill';
 let importedCode = ''; // set when this folder's cache is also imported
+let detailsOpen = false; // the folded "Cache details" (UI-06)
+let finalDone = null; // UI-25: whether the final was complete when last drawn (null: not drawn yet)
+
+const remember = (cache) => rememberCache({ kind: 'folder', id: cache.id, name: cache.name, code: cache.code, status: cache.status });
 
 // The folder object stays the same while saving: IndexedDB stores a copy of it
 // as it is when the save starts, so typing during a save is never lost.
@@ -126,8 +155,10 @@ async function leaveCurrent() {
     dirty = false;
     await saving;
     try { await deleteCache(cache.id); } catch { /* keep it */ }
+    forgetCaches((e) => e.kind === 'folder' && e.id === cache.id);
   } else {
     await flushCache();
+    remember(cache);
   }
   current = null;
 }
@@ -145,7 +176,11 @@ export async function showCache(id) {
   // A folder made from an imported listing opens with the listing text ready to read.
   mode = !(cache.formula || '').trim() && (cache.pasteText || '').trim() ? 'paste' : 'fill';
   importedCode = /^GC[0-9A-Z]+$/.test(cache.code) && (await hasImported(cache.code)) ? cache.code : '';
+  // The cache details are folded away (UI-06), open from the start only in a new, empty folder.
+  detailsOpen = isEmptyCache(cache);
+  finalDone = null;
   renderCache();
+  if (!isEmptyCache(cache)) remember(cache);
   return true;
 }
 
@@ -161,7 +196,8 @@ function rerender() {
 
 function updateTitle() {
   document.getElementById('h-cache').textContent = current.name || current.code || tr('New cache');
-  document.getElementById('cache-sub').textContent = [current.code, current.type].filter(Boolean).join(' · ');
+  // One short line under the title (UI-06): code, type and status; the pencil opens the details.
+  document.getElementById('cache-sub').textContent = [current.code, current.type, STATUS_LABEL[current.status] ? tr(STATUS_LABEL[current.status]) : ''].filter(Boolean).join(' · ');
 }
 
 function input(value, attrs, onInput) {
@@ -186,23 +222,27 @@ function renderCache() {
     onclick: (e) => {
       current.status = id;
       for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+      updateTitle();
       scheduleSave();
     },
   }, label)));
 
-  page.replaceChildren(
-    h('div', { class: 'card' },
+  // The folder's own details: filled in once, so folded away below the work (UI-06).
+  const details = h('details', { class: 'folder-details', id: 'folder-details' },
+    h('summary', {}, h('span', {}, 'Cache details'), h('span', { class: 'folder-details__chev', 'aria-hidden': 'true' })),
+    h('div', { class: 'folder-details__body' },
       h('div', { class: 'grid-2' },
         field('GC code', input(current.code, { class: 'input input--mono', placeholder: 'GC…', autocapitalize: 'characters', spellcheck: 'false' }, (v) => { current.code = v.trim().toUpperCase(); updateTitle(); scheduleSave(); })),
         field('Type', typeSelect)),
       field('Name', input(current.name, { placeholder: 'e.g. The Old Mill' }, (v) => { current.name = v; updateTitle(); scheduleSave(); })),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Status'), statusBar),
       field('Listed coordinates', input(current.listed, { class: 'input input--mono', placeholder: 'N 59° 51.000 E 017° 38.000', spellcheck: 'false', autocapitalize: 'off' }, (v) => { current.listed = v; scheduleSave(); refreshResult(); }),
-        'The coordinates on the cache page. Used to check that the final looks plausible.'),
-      /^GC[0-9A-Z]+$/.test(current.code) ? h('p', { class: 'small folder-links' },
-        importedCode === current.code ? h('a', { class: 'textlink', href: `#/gc/${encodeURIComponent(current.code)}` }, 'Open the imported listing') : null,
-        h('a', { class: 'textlink', href: `https://coord.info/${current.code}`, target: '_blank', rel: 'noopener' }, 'Open the cache page on geocaching.com')) : null),
-    h('section', { class: 'cache-section', 'aria-labelledby': 'h-formula' },
+        'The coordinates on the cache page. Used to check that the final looks plausible.')));
+  details.open = detailsOpen;
+  details.addEventListener('toggle', () => { detailsOpen = details.open; });
+
+  page.replaceChildren(
+    h('section', { class: 'cache-section cache-section--first', 'aria-labelledby': 'h-formula' },
       h('h2', { id: 'h-formula' }, 'Final formula'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Input mode' },
         h('button', { type: 'button', 'aria-pressed': String(mode === 'fill'), dataset: { key: 'mode-fill' }, onclick: () => { mode = 'fill'; rerender(); } }, 'Fill in'),
@@ -239,6 +279,10 @@ function renderCache() {
           });
           return fileInput;
         })())),
+    /^GC[0-9A-Z]+$/.test(current.code) ? h('p', { class: 'small folder-links' },
+      importedCode === current.code ? h('a', { class: 'textlink', href: `#/gc/${encodeURIComponent(current.code)}` }, 'Open the imported listing') : null,
+      h('a', { class: 'extlink', href: `https://coord.info/${current.code}`, target: '_blank', rel: 'noopener' }, 'Open the cache page on geocaching.com')) : null,
+    details,
     h('div', { class: 'danger-zone' }, deleteButton()),
   );
   renderFormulaArea();
@@ -265,6 +309,8 @@ function deleteButton() {
         toast('Could not delete the folder.');
         return;
       }
+      const gone = current.id;
+      forgetCaches((e) => e.kind === 'folder' && e.id === gone);
       current = null;
       toast('Folder deleted');
       location.hash = '#/caches';
@@ -458,13 +504,15 @@ function refreshResult() {
   try {
     drawResult(area);
   } catch {
+    finalDone = false;
     area.replaceChildren(h('div', { class: 'final-card final-card--pending' }, h('p', { class: 'warning' }, 'The formula could not be worked out. Check the brackets and signs.')));
   }
 }
 
 function drawResult(area) {
-  if (!(current.formula || '').trim()) { area.replaceChildren(); return; }
+  if (!(current.formula || '').trim()) { area.replaceChildren(); finalDone = false; return; }
   const r = computeFormula(current.formula, currentValues());
+  if (!r.ok || r.invalid) finalDone = false;
   const listed = parseCoordinate(current.listed);
 
   if (r.error && !r.missing?.length) {
@@ -500,7 +548,11 @@ function drawResult(area) {
   }
   for (const w of r.warnings) notes.push(h('div', { class: 'final-card__note' }, icon(ICONS.info, { size: 16, strokeWidth: 2.2 }), h('span', { class: 'warning' }, w)));
   const saved = current.final === r.text;
-  area.replaceChildren(h('div', { class: 'final-card' },
+  // A stamp once every letter has a value (UI-25); pressed in when it has just been completed.
+  const fresh = finalDone === false;
+  finalDone = true;
+  area.replaceChildren(h('div', { class: 'final-card final-card--done' },
+    h('span', { class: `final-stamp${fresh ? ' final-stamp--new' : ''}`, 'aria-hidden': 'true' }, 'Final ✓'),
     h('span', { class: 'label' }, 'Final coordinate'),
     h('p', { class: 'final-card__coord' }, r.text.replace(/ ([EW] )/, '\n$1')),
     notes,

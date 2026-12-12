@@ -6,7 +6,9 @@ import { listImported, getImported, saveImported, setImportedMark, clearImported
 import { formatDMM, inverse, formatDistance, parseCoordinate } from '../lib/coords.js';
 import { orderedWaypoints, moveWaypoint } from '../lib/route.js';
 import { getSettings, getClaudeKey } from '../settings.js';
-import { h, icon, ICONS, copyText, openSheet, raw, vilseLink } from './dom.js';
+import { h, icon, ICONS, copyText, openSheet, raw, vilseLink, emptyState, statusMark, buzz } from './dom.js';
+import { draftCounts } from './fieldnotes.js';
+import { rememberCache, forgetCaches } from './recent.js';
 import { vilseUrl, eventArrival } from '../lib/vilse.js';
 import { t as tr, tn, locale } from '../i18n.js';
 import { renderListing, plainText } from './listing.js';
@@ -93,6 +95,10 @@ export function initImported(opts) {
     if (state.sort === 'near' && !state.position) locate(); else renderImported();
   });
   document.getElementById('imp-more').addEventListener('click', () => { state.shown += PAGE; renderImported(); });
+  document.getElementById('imp-filter-btn').addEventListener('click', openFilters);
+  document.addEventListener('pb-drafts-changed', () => { if (location.hash.split('?')[0] === '#/imported') renderImported(); });
+  // The cache page uses two columns on a wide screen (UI-24): move its parts when the width changes.
+  WIDE.addEventListener('change', () => { if (lastParts && document.getElementById('gc-page').isConnected) assemble(lastParts); });
 
   const clearBtn = document.getElementById('imp-clear');
   clearBtn.addEventListener('click', async () => {
@@ -107,6 +113,7 @@ export function initImported(opts) {
     clearBtn.textContent = tr('Remove imported caches');
     try {
       await clearImported();
+      forgetCaches((e) => e.kind === 'gc');
       toast('Imported caches removed. Your solved and found marks are kept.');
     } catch {
       toast('Could not remove the imported caches.');
@@ -215,11 +222,11 @@ function showList() {
   first?.focus();
 }
 
-function matchesType(c) {
-  if (state.type === 'all') return true;
-  if (state.type === 'event') return isEventType(c.type);
-  if (state.type === 'other') return !['Mystery', 'Multi', 'Traditional'].includes(c.type) && !isEventType(c.type);
-  return c.type === state.type;
+function matchesType(c, type = state.type) {
+  if (type === 'all') return true;
+  if (type === 'event') return isEventType(c.type);
+  if (type === 'other') return !['Mystery', 'Multi', 'Traditional'].includes(c.type) && !isEventType(c.type);
+  return c.type === type;
 }
 
 function matchesStatus(s) {
@@ -230,11 +237,75 @@ function matchesStatus(s) {
 
 const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+// The filters sit in a sheet behind the Filter button (UI-05); the active ones show as chips.
+let filterSheet = null;
+let lastCount = 0;
+
+function activeFilters() {
+  const out = [];
+  if (state.type !== 'all') {
+    const label = TYPE_FILTERS.find(([id]) => id === state.type)?.[1] || state.type;
+    out.push({ id: 'type', label: tr(label), clear: () => { state.type = 'all'; } });
+  }
+  if (state.status !== 'all') {
+    const sel = document.getElementById('imp-status');
+    out.push({ id: 'status', label: sel.selectedOptions[0]?.textContent || state.status, clear: () => { state.status = 'all'; sel.value = 'all'; } });
+  }
+  if (state.sort === 'near') {
+    const sel = document.getElementById('imp-sort');
+    out.push({ id: 'sort', label: sel.selectedOptions[0]?.textContent || '', clear: () => { state.sort = 'name'; sel.value = 'name'; } });
+  }
+  return out;
+}
+
+function clearFilters() {
+  for (const f of activeFilters()) f.clear();
+  state.shown = PAGE;
+}
+
+function openFilters() {
+  const panel = document.getElementById('imp-filter-panel');
+  const home = document.getElementById('imp-filter-home');
+  const done = h('button', { type: 'button', class: 'button button--primary', id: 'imp-filter-done' });
+  const clear = h('button', { type: 'button', class: 'link-button', id: 'imp-filter-clear', onclick: () => { clearFilters(); renderImported(); } }, 'Clear filters');
+  filterSheet = openSheet({
+    title: 'Filter',
+    content: [panel, h('div', { class: 'button-row imp-filter__actions' }, done, clear)],
+    onClose: () => { home.append(panel); filterSheet = null; },
+  });
+  done.addEventListener('click', () => filterSheet?.close());
+  updateFilterSheet();
+}
+
+function updateFilterSheet() {
+  if (!filterSheet) return;
+  const done = document.getElementById('imp-filter-done');
+  if (done) done.textContent = tn('Show {n} cache', 'Show {n} caches', lastCount);
+  const clear = document.getElementById('imp-filter-clear');
+  if (clear) clear.hidden = !activeFilters().length;
+}
+
+function renderActiveFilters() {
+  const active = activeFilters();
+  const box = document.getElementById('imp-active');
+  box.hidden = !active.length;
+  box.replaceChildren(...active.map((f) => h('button', {
+    type: 'button', class: 'chip chip--active', 'aria-label': tr('Remove filter: {name}', { name: f.label }),
+    onclick: () => {
+      f.clear();
+      state.shown = PAGE;
+      renderImported().then(() => (document.querySelector('#imp-active .chip') || document.getElementById('imp-filter-btn'))?.focus());
+    },
+  }, raw(f.label), icon(ICONS.close, { size: 14, strokeWidth: 2.2 }))));
+  document.getElementById('imp-filter-count').textContent = active.length ? ` (${active.length})` : '';
+}
+
 let renderSeq = 0;
 
 export async function renderImported() {
   const seq = ++renderSeq;
   const [caches, folders] = await Promise.all([listImported(), foldersByCode()]);
+  const drafts = await draftCounts(caches).catch(() => ({ total: 0, fresh: 0 }));
   if (seq !== renderSeq) return; // a newer render has started (e.g. fast typing)
   const meta = readMeta();
   const summary = document.getElementById('imp-summary');
@@ -242,64 +313,87 @@ export async function renderImported() {
   const list = document.getElementById('imp-list');
   const more = document.getElementById('imp-more');
   const danger = document.getElementById('imp-danger');
+  const card = document.getElementById('imp-card');
 
+  // With caches, the import card shrinks to one row (UI-05); without, it is the empty state (UI-15).
+  const has = caches.length > 0;
+  card.classList.toggle('import-card--compact', has);
+  card.classList.toggle('import-card--empty', !has);
+  document.getElementById('imp-intro').hidden = has;
+  document.getElementById('imp-lead').hidden = has;
+  document.getElementById('imp-pq').hidden = has;
+  document.getElementById('imp-btn-text').textContent = tr(has ? 'Import more' : 'Import GPX or zip');
+
+  // Events, log drafts (UI-23: only when there are logs, also without imports) and Pocket Queries.
   const evLink = document.getElementById('imp-events-link');
   const events = splitEvents(caches);
-  evLink.hidden = !(events.upcoming.length + events.past.length); // the field notes button next to it always shows
-  evLink.lastChild.textContent = ` ${tn('Events ({n} upcoming)', 'Events ({n} upcoming)', events.upcoming.length)}`;
-  if (!caches.length) {
+  evLink.hidden = !(events.upcoming.length + events.past.length);
+  evLink.querySelector('span').textContent = events.upcoming.length ? tr('Events ({n} upcoming)', { n: events.upcoming.length }) : tr('Events');
+  const fn = document.getElementById('imp-fieldnotes');
+  fn.hidden = !drafts.total;
+  fn.querySelector('span').textContent = drafts.fresh ? tr('Log drafts ({n} new)', { n: drafts.fresh }) : tr('Log drafts');
+  document.getElementById('imp-pq-small').hidden = !has;
+  document.getElementById('imp-links').hidden = evLink.hidden && fn.hidden && !has;
+
+  if (!has) {
     summary.textContent = '';
     tools.hidden = true;
     danger.hidden = true;
     more.hidden = true;
-    list.replaceChildren(h('div', { class: 'empty card' },
-      h('p', {}, h('strong', {}, 'No imported caches yet.')),
-      h('p', { class: 'muted small' }, 'On geocaching.com, run a Pocket Query or open a list and download it as GPX. Then import the zip or GPX file here.')));
+    list.replaceChildren();
     return;
   }
   tools.hidden = false;
   danger.hidden = false;
-  summary.textContent = tn('{n} cache', '{n} caches', caches.length) + (meta.lastImport ? ` · ${tr('last import {date}', { date: new Date(meta.lastImport).toLocaleDateString(locale()) })}` : '');
+  summary.textContent = tn('{n} cache', '{n} caches', caches.length) + (meta.lastImport ? ` · ${new Date(meta.lastImport).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}` : '');
 
   const counts = {};
-  for (const c of caches) {
-    for (const [id] of TYPE_FILTERS) {
-      const save = state.type;
-      state.type = id;
-      if (matchesType(c)) counts[id] = (counts[id] || 0) + 1;
-      state.type = save;
-    }
-  }
+  for (const c of caches) for (const [id] of TYPE_FILTERS) if (matchesType(c, id)) counts[id] = (counts[id] || 0) + 1;
   document.getElementById('imp-types').replaceChildren(...TYPE_FILTERS.filter(([id]) => id === 'all' || counts[id]).map(([id, label]) => h('button', {
-    type: 'button', class: 'chip', 'aria-pressed': String(state.type === id),
-    onclick: () => { state.type = id; state.shown = PAGE; renderImported(); },
+    type: 'button', class: 'chip', 'aria-pressed': String(state.type === id), dataset: { type: id },
+    onclick: () => {
+      state.type = id; state.shown = PAGE;
+      renderImported().then(() => document.querySelector(`#imp-types [data-type="${id}"]`)?.focus());
+    },
   }, `${tr(label)} ${counts[id] || 0}`)));
+  renderActiveFilters();
 
   const q = fold(state.query);
-  let shown = caches.map((c) => ({ c, s: statusOf(c, folders.get(c.code)) }))
+  const shown = caches.map((c) => ({ c, s: statusOf(c, folders.get(c.code)) }))
     .filter(({ c, s }) => matchesType(c) && matchesStatus(s) && (!q || fold(`${c.code} ${c.name} ${c.owner}`).includes(q)));
 
-  const pos = state.sort === 'near' ? state.position : null;
-  const dist = (c) => (pos && c.lat != null ? inverse(pos, { lat: c.lat, lon: c.lon }).distance : Infinity);
-  if (pos) {
-    for (const x of shown) x.d = dist(x.c);
-    shown.sort((a, b) => a.d - b.d);
-  } else {
-    shown.sort((a, b) => a.c.name.localeCompare(b.c.name, 'sv'));
-  }
+  const pos = state.position;
+  for (const x of shown) x.d = pos && x.c.lat != null ? inverse(pos, { lat: x.c.lat, lon: x.c.lon }).distance : Infinity;
+  if (pos && state.sort === 'near') shown.sort((a, b) => a.d - b.d);
+  else shown.sort((a, b) => a.c.name.localeCompare(b.c.name, 'sv'));
+  lastCount = shown.length;
+  updateFilterSheet();
 
   if (!shown.length) {
-    list.replaceChildren(h('div', { class: 'empty card' }, h('p', {}, 'No caches match.')));
+    list.replaceChildren(emptyState({
+      title: 'No caches match.',
+      text: 'Try another search, or show every cache again.',
+      actions: h('button', {
+        type: 'button', class: 'button',
+        onclick: () => {
+          clearFilters();
+          state.query = '';
+          document.getElementById('imp-search').value = '';
+          renderImported().then(() => document.getElementById('imp-search').focus());
+        },
+      }, 'Show all caches'),
+    }));
     more.hidden = true;
     return;
   }
-  list.replaceChildren(...shown.slice(0, state.shown).map(({ c, s, d }) => h('a', { class: 'cache-card', href: `#/gc/${encodeURIComponent(c.code)}` },
+  list.replaceChildren(...shown.slice(0, state.shown).map(({ c, s, d }) => h('a', { class: `cache-card cache-card--${s}`, href: `#/gc/${encodeURIComponent(c.code)}` },
     h('div', { class: 'cache-card__top' },
       h('span', { class: 'cache-card__code' }, raw([c.code, c.type, c.difficulty ? `D${c.difficulty}/T${c.terrain ?? '?'}` : ''].filter(Boolean).join(' · '))),
-      h('span', { class: `status status--${s}` }, STATUS_LABEL[s])),
-    h('div', { class: 'cache-card__name' }, raw(c.name)),
+      statusMark(s)),
+    h('div', { class: 'cache-card__row' },
+      h('span', { class: 'cache-card__name' }, raw(c.name)),
+      Number.isFinite(d) ? h('span', { class: 'cache-card__dist' }, formatDistance(d)) : null),
     h('div', { class: 'cache-card__meta' },
-      d != null && Number.isFinite(d) ? h('span', {}, formatDistance(d)) : null,
       isEventType(c.type) && c.placed ? h('span', {}, eventDate(c.placed)) : null,
       c.archived ? h('span', { class: 'warning' }, 'Archived') : !c.available ? h('span', { class: 'warning' }, 'Disabled') : null,
       c.user?.corrected ? h('span', {}, 'Corrected coordinates') : null))));
@@ -334,15 +428,40 @@ export async function showImported(code) {
   selectedText = '';
   pageUi.code = null; // a new visit starts closed (the hint stays behind the spoiler guard)
   renderPage(cache, folder);
+  rememberCache({ kind: 'gc', id: cache.code, name: cache.name, code: cache.code, status: statusOf(cache, folder) });
   return true;
 }
 
 // What the user opened on a cache page (B-003): a change redraws the page, which must
-// not close a shown hint, a whole log or an opened section again.
-const pageUi = { code: null, hint: false, logs: new Set(), details: new Set() };
+// not close a shown hint, a whole log, an opened section or the log choice again.
+const pageUi = { code: null, hint: false, logs: new Set(), details: new Set(), logOpen: false };
+
+// A wide screen shows the cache page in two columns (UI-24): what you read on the left,
+// the coordinate, tools and your log on the right. On a phone it is one column in the
+// order you need it (UI-04). The DOM order always follows the order on screen.
+const WIDE = matchMedia('(min-width: 1100px)');
+let lastParts = null;
+
+function assemble(parts) {
+  const page = document.getElementById('gc-page');
+  const focused = document.activeElement;
+  const { top, coord, hint, desc, wpts, tools, log, attrs, logs } = parts;
+  page.classList.toggle('gc-page--wide', WIDE.matches);
+  if (WIDE.matches) {
+    page.replaceChildren(top,
+      h('div', { class: 'gc-cols' },
+        h('div', { class: 'gc-col gc-col--main' }, [hint, desc, wpts, attrs, logs].filter(Boolean)),
+        h('div', { class: 'gc-col gc-col--side' }, [coord, tools, log].filter(Boolean))));
+  } else {
+    page.replaceChildren(...[top, coord, hint, desc, wpts, tools, log, attrs, logs].filter(Boolean));
+  }
+  if (focused && focused !== document.activeElement && page.contains(focused)) focused.focus({ preventScroll: true });
+}
+
+const STATUS_CHIPS = [['none', 'Not started'], ['solved', 'Solved'], ['found', 'Found'], ['dnf', 'Did not find']];
 
 function renderPage(cache, folder) {
-  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set() });
+  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set(), logOpen: false });
   const guard = getSettings().spoilerGuard;
   const d = cache.detail || {};
   const meta = readMeta();
@@ -352,6 +471,7 @@ function renderPage(cache, folder) {
   const status = statusOf(cache, folder);
   const coord = cache.lat != null ? { lat: cache.lat, lon: cache.lon } : null;
   const coordText = coord ? formatDMM(coord) : '';
+  const event = isEventType(cache.type);
 
   const shortL = renderListing(d.shortDesc, d.shortHtml, { guard });
   const longL = renderListing(d.longDesc, d.longHtml, { guard });
@@ -375,6 +495,7 @@ function renderPage(cache, folder) {
     if (before?.exportedSig && takenBack) {
       toast('This cache was in earlier log drafts: delete its draft on geocaching.com if you no longer want to log it.');
     }
+    if ('status' in changes) rememberCache({ kind: 'gc', id: cache.code, name: cache.name, code: cache.code, status: statusOf(cache, folder) });
     // The answer can come late (e.g. GPS): only redraw if this cache is still shown.
     if (location.hash.split('?')[0] !== back) return;
     renderPage(cache, folder);
@@ -382,18 +503,22 @@ function renderPage(cache, folder) {
     target?.focus();
   };
 
-  const statusBar = h('div', { class: 'segmented segmented--wrap', role: 'group', 'aria-label': 'Status' },
-    [['none', 'Not started'], ['solved', 'Solved'], ['found', 'Found'], ['dnf', 'Did not find']].map(([id, label]) => h('button', {
-      type: 'button',
-      'aria-pressed': String(status === id || (id === 'none' && status === 'in-progress')),
-      // "Not started" on a cache the file says is found is kept as a choice; otherwise it clears the mark.
-      onclick: () => save({ status: id === 'none' && !cache.foundInFile ? '' : id }, `#gc-page [data-status="${id}"]`),
-      dataset: { status: id },
-    }, label)));
+  // ---- Top: a short line of facts (UI-04) ----
+  const year = /^\d{4}/.test(cache.placed || '') ? cache.placed.slice(0, 4) : '';
+  const facts = [
+    cache.difficulty != null ? h('span', {}, h('span', { 'aria-hidden': 'true' }, raw(`D${cache.difficulty}`)), h('span', { class: 'visually-hidden' }, tr('Difficulty {n}', { n: cache.difficulty }))) : null,
+    cache.terrain != null ? h('span', {}, h('span', { 'aria-hidden': 'true' }, raw(`T${cache.terrain}`)), h('span', { class: 'visually-hidden' }, tr('Terrain {n}', { n: cache.terrain }))) : null,
+    cache.container ? h('span', {}, cache.container) : null,
+    cache.owner ? h('span', {}, raw(tr('by {name}', { name: cache.owner }))) : null,
+    event && cache.placed ? h('span', {}, raw(eventDate(cache.placed))) : year ? h('span', {}, raw(tr('since {year}', { year }))) : null,
+  ].filter(Boolean);
+  const top = h('div', { class: 'gc-top' },
+    facts.length ? h('p', { class: 'gc-facts' }, facts.flatMap((f, i) => (i ? [h('span', { class: 'gc-facts__dot', 'aria-hidden': 'true' }, '·'), f] : [f]))) : null,
+    cache.archived ? h('p', { class: 'warning small' }, 'Archived on geocaching.com.') : !cache.available ? h('p', { class: 'warning small' }, 'Temporarily disabled on geocaching.com.') : null);
 
+  // ---- The coordinate with Navigate, the one green button (UI-04, UI-12) ----
   const corrected = h('input', { type: 'checkbox', id: 'gc-corrected', checked: Boolean(cache.user?.corrected) });
   corrected.addEventListener('change', () => save({ corrected: corrected.checked }, '#gc-corrected'));
-
   // For a corrected cache the file only has the final: the listed coordinate can be typed in.
   const listedInput = h('input', { class: 'input input--mono', type: 'text', id: 'gc-listed', placeholder: 'N 59° 51.000 E 017° 38.000', spellcheck: 'false', autocapitalize: 'off' });
   listedInput.value = cache.user?.listed || '';
@@ -402,8 +527,125 @@ function renderPage(cache, folder) {
     if (v && !parseCoordinate(v)) { toast('Could not read that coordinate.'); return; }
     save({ listed: v }, '#gc-listed');
   });
+  const coordCard = h('div', { class: 'card card--raised gc-coord' },
+    h('span', { class: 'label' }, cache.user?.corrected ? 'Your corrected coordinates' : 'Coordinates'),
+    h('p', { class: 'gc-coord__text' }, coordText ? raw(coordText) : 'No coordinates'),
+    coord ? h('div', { class: 'button-row' },
+      h('a', { class: 'button button--small button--primary', href: navHref(coord, cache.name, back) }, icon(ICONS.arrow, { size: 16 }), 'Navigate'),
+      h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
+      h('a', { class: 'button button--small', href: `#/map?gc=${encodeURIComponent(cache.code)}`, 'aria-label': 'Show on map' }, icon(ICONS.pin, { size: 16 }), 'Map'),
+      vilseLink(() => vilseUrl(coord, cache.name, event ? eventArrival(cache.placed) : ''))) : null,
+    h('label', { class: 'check check--top check--small', for: 'gc-corrected' }, corrected,
+      h('span', {}, 'I have corrected coordinates',
+        h('span', { class: 'muted block' }, 'Corrected coordinates set on geocaching.com replace the listed ones in the file.'))),
+    cache.user?.corrected ? h('div', { class: 'field' },
+      h('label', { class: 'label', for: 'gc-listed' }, 'Listed coordinates (optional)'),
+      listedInput,
+      h('p', { class: 'muted small field__hint' }, 'From the cache page on geocaching.com. Draws a dashed line from there to your final on the map.')) : null);
 
-  // The user's own field note, kept for logging later.
+  // ---- Hint, with a soft reveal (UI-25) ----
+  const hintBox = h('div', { class: 'hint-area' });
+  const showHint = (soft) => {
+    pageUi.hint = true;
+    hintBox.replaceChildren(h('p', { class: `hint-box hint-box--hint${soft ? ' reveal-in' : ''}` }, raw(d.hint)));
+  };
+  if (d.hint) {
+    if (guard && !pageUi.hint) {
+      hintBox.append(h('button', {
+        type: 'button', class: 'button button--dashed',
+        onclick: () => { showHint(true); const box = hintBox.querySelector('.hint-box'); box?.setAttribute('tabindex', '-1'); box?.focus(); },
+      }, icon(ICONS.eye, { size: 18 }), 'Show the hint'));
+    } else showHint(false);
+  }
+  const hintSec = d.hint ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-hint' }, h('h2', { id: 'h-gc-hint' }, 'Hint'), hintBox) : null;
+
+  // ---- Description ----
+  const descSec = h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-desc' },
+    h('h2', { id: 'h-gc-desc' }, 'Description'),
+    hiddenCount ? h('p', { class: 'note-box small' }, tn('The owner hid some text in this listing.', 'The owner hid text in {n} places in this listing.', hiddenCount), ' ', guard ? 'It is marked with a dashed line – tap to show it.' : 'It is marked with a dashed line.') : null,
+    descNode.textContent.trim() ? descNode : h('p', { class: 'muted' }, 'No description in the file.'),
+    longL.images.length || shortL.images.length ? h('p', { class: 'muted small' }, 'Pictures are not loaded here. Tap one to open it (needs a connection).') : null,
+    comments.length ? h('details', { class: 'gc-details', dataset: { ui: 'comments' } }, h('summary', {}, tr('Comments hidden in the page source ({n})', { n: comments.length })),
+      h('ul', { class: 'plain-list' }, comments.map((t) => h('li', { class: 'mono small' }, raw(t))))) : null,
+    h('div', { class: 'button-row' },
+      h('button', {
+        type: 'button', class: 'button button--small',
+        onclick: () => {
+          if (!selectedText) { toast('Select some text in the description first, then tap here.'); return; }
+          solveText(selectedText.slice(0, 4000), toast);
+          location.hash = '#/solve';
+        },
+      }, 'Solve selected text')));
+
+  // ---- Waypoints ----
+  const wpts = orderedWaypoints(cache);
+  const wptCoord = (w) => (w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : null);
+  const addName = h('input', { class: 'input', type: 'text', id: 'gc-add-name', maxlength: '100', placeholder: 'e.g. Stage 3' });
+  const addCoord = h('input', { class: 'input input--mono', type: 'text', id: 'gc-add-coord', placeholder: 'N 59° 51.000 E 017° 38.000', spellcheck: 'false', autocapitalize: 'off' });
+  const addWaypoint = (point) => {
+    const id = `x${Date.now().toString(36)}`;
+    const extra = [...(cache.user?.extra || []), { id, name: addName.value.trim() || tr('My waypoint'), lat: point.lat, lon: point.lon }];
+    save({ extra }, '#gc-add-name').then(() => toast('Waypoint added'));
+  };
+  const wptSec = h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-wpts' },
+    h('h2', { id: 'h-gc-wpts' }, tr('Waypoints ({n})', { n: wpts.length })),
+    wpts.length ? h('p', { class: 'muted small' }, 'In route order. Change the order with the arrows; numbered waypoints are joined by a line on the map.') : null,
+    h('ol', { class: 'wpt-list' }, wpts.map((w, i) => {
+      const c = wptCoord(w);
+      const text = c ? formatDMM(c) : '';
+      return h('li', { class: `wpt${w.source === 'extra' ? ' wpt--mine' : ''}` },
+        h('div', { class: 'wpt__top' },
+          h('span', { class: 'wpt__prefix mono' }, raw(w.prefix || '+')),
+          h('span', { class: 'wpt__name' }, raw(w.name)),
+          h('span', { class: 'muted small' }, w.source === 'extra' ? 'Added by you' : w.type),
+          h('span', { class: 'wpt__move' },
+            h('button', { type: 'button', class: 'icon-button', 'aria-label': tr('Move {name} up', { name: w.name }), disabled: i === 0, dataset: { key: `up-${w.id}` }, onclick: () => save({ order: moveWaypoint(cache, w.id, -1) }, keySel(`up-${w.id}`), keySel(`down-${w.id}`)) }, icon(ICONS.up, { size: 18 })),
+            h('button', { type: 'button', class: 'icon-button', 'aria-label': tr('Move {name} down', { name: w.name }), disabled: i === wpts.length - 1, dataset: { key: `down-${w.id}` }, onclick: () => save({ order: moveWaypoint(cache, w.id, 1) }, keySel(`down-${w.id}`), keySel(`up-${w.id}`)) }, icon(ICONS.down, { size: 18 })))),
+        c
+          ? h('div', { class: 'wpt__coord' },
+            h('span', { class: 'mono' }, raw(text)),
+            h('a', { class: 'button button--small', 'aria-label': tr('Navigate to {name}', { name: w.name }), href: navHref(c, w.name, back) }, icon(ICONS.arrow, { size: 16 })),
+            h('button', { type: 'button', class: 'button button--small', 'aria-label': tr('Copy coordinates of {name}', { name: w.name }), onclick: () => copyText(text, toast) }, icon(ICONS.copy, { size: 16 })),
+            h('a', { class: 'button button--small', 'aria-label': tr('Show {name} on the map', { name: w.name }), href: `#/map?gc=${encodeURIComponent(cache.code)}&p=${c.lat.toFixed(6)},${c.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 })))
+          : h('p', { class: 'muted small' }, 'No coordinates – the owner hid them'),
+        w.note ? h('p', { class: 'wpt__note' }, raw(w.note)) : null,
+        w.source === 'extra' ? h('button', {
+          type: 'button', class: 'link-button',
+          onclick: () => save({ extra: (cache.user?.extra || []).filter((x) => x.id !== w.id) }, '#gc-add-name'),
+        }, 'Remove this waypoint') : null);
+    })),
+    h('details', { class: 'gc-details gc-add', dataset: { ui: 'add' } },
+      h('summary', {}, 'Add a waypoint'),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-add-name' }, 'Name'), addName),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-add-coord' }, 'Coordinate'), addCoord),
+      h('div', { class: 'button-row' },
+        h('button', {
+          type: 'button', class: 'button button--small',
+          onclick: () => {
+            const point = parseCoordinate(addCoord.value);
+            if (!point) { toast('Could not read that coordinate.'); addCoord.focus(); return; }
+            addWaypoint(point);
+          },
+        }, icon(ICONS.plus, { size: 16 }), 'Add'),
+        h('button', {
+          type: 'button', class: 'button button--small',
+          onclick: () => {
+            if (!navigator.geolocation) { toast('Your position is not available here.'); return; }
+            toast('Finding your position…');
+            navigator.geolocation.getCurrentPosition((pos) => addWaypoint({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+              () => toast('Could not find your position.'), { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+          },
+        }, icon(ICONS.pin, { size: 16 }), 'Add my position'))));
+
+  // ---- Tools: a folder, Ask Claude, geocaching.com ----
+  const tools = h('div', { class: 'button-row gc-actions' },
+    h('button', { type: 'button', class: 'button', onclick: () => openFolder(cache, folder, fullText) },
+      folder ? 'Open my folder' : 'Solve in a folder'),
+    askClaude && getClaudeKey() ? h('button', { type: 'button', class: 'button', onclick: () => askClaude({ text: fullText(), cache: { code: cache.code, name: cache.name } }) }, 'Ask Claude') : null,
+    // Links that leave the app are text links with an arrow (UI-12).
+    h('a', { class: 'extlink', href: `https://coord.info/${encodeURIComponent(cache.code)}`, target: '_blank', rel: 'noopener' }, 'Open on geocaching.com'));
+
+  // ---- My log (UI-04): status, the field note, the log type and Needs maintenance together ----
   const noteBox = h('textarea', { class: 'textarea', id: 'gc-note', rows: 3, maxlength: '5000', placeholder: 'e.g. Found it after a long search, log signed' });
   noteBox.value = cache.user?.note || '';
   let noteTimer;
@@ -413,9 +655,22 @@ function renderPage(cache, folder) {
   });
   noteBox.addEventListener('blur', () => { clearTimeout(noteTimer); setImportedMark(cache.code, { note: noteBox.value }).then((u) => { cache.user = u; }).catch(() => {}); });
 
-  // Field notes (F-019): the log this cache gets in the next field notes file.
-  const event = isEventType(cache.type);
+  const statusRow = h('div', { class: 'chip-row gc-status', role: 'group', 'aria-labelledby': 'gc-status-label' },
+    STATUS_CHIPS.map(([id, label]) => h('button', {
+      type: 'button', class: 'chip',
+      'aria-pressed': String(status === id || (id === 'none' && status === 'in-progress')),
+      // "Not started" on a cache the file says is found is kept as a choice; otherwise it clears the mark.
+      onclick: () => {
+        if (id === 'found' && status !== 'found') buzz();
+        save({ status: id === 'none' && !cache.foundInFile ? '' : id }, `#gc-page [data-status="${id}"]`);
+      },
+      dataset: { status: id },
+    }, label)));
+
+  // Field notes (F-019): the log this cache gets in the next file. It shows once there is
+  // something to log (found or not found, or a log chosen before), or on request.
   const logType = cache.user?.logType || '';
+  const showLog = status === 'found' || status === 'dnf' || Boolean(logType) || Boolean(cache.user?.nm) || pageUi.logOpen;
   const logBar = h('div', { class: 'segmented segmented--wrap', role: 'group', 'aria-label': 'Log as' },
     [['', 'No log yet'], ['found', event ? 'Attended' : 'Found it'], ['dnf', "Didn't find it"], ['note', 'Write note']].map(([id, label]) => h('button', {
       type: 'button',
@@ -429,147 +684,40 @@ function renderPage(cache, folder) {
   nmText.value = cache.user?.nmText || '';
   nmText.addEventListener('change', () => setImportedMark(cache.code, { nmText: nmText.value }).then((u) => { cache.user = u; }).catch(() => toast('Could not save on this device.')));
 
-  const wpts = orderedWaypoints(cache);
-  const wptCoord = (w) => (w.lat != null && w.lon != null ? { lat: w.lat, lon: w.lon } : null);
-  const addName = h('input', { class: 'input', type: 'text', id: 'gc-add-name', maxlength: '100', placeholder: 'e.g. Stage 3' });
-  const addCoord = h('input', { class: 'input input--mono', type: 'text', id: 'gc-add-coord', placeholder: 'N 59° 51.000 E 017° 38.000', spellcheck: 'false', autocapitalize: 'off' });
-  const addWaypoint = (point) => {
-    const id = `x${Date.now().toString(36)}`;
-    const extra = [...(cache.user?.extra || []), { id, name: addName.value.trim() || tr('My waypoint'), lat: point.lat, lon: point.lon }];
-    save({ extra }, '#gc-add-name').then(() => toast('Waypoint added'));
-  };
-
-  const myLog = (l) => meta.finderIds.includes(l.finderId);
-  const hintBox = h('div', { class: 'hint-area' });
-  const showHint = () => { pageUi.hint = true; hintBox.replaceChildren(h('p', { class: 'hint-box hint-box--hint' }, raw(d.hint))); };
-  if (d.hint) {
-    if (guard && !pageUi.hint) hintBox.append(h('button', { type: 'button', class: 'button button--dashed', onclick: () => { showHint(); hintBox.querySelector('.hint-box')?.setAttribute('tabindex', '-1'); hintBox.querySelector('.hint-box')?.focus(); } }, icon(ICONS.eye, { size: 18 }), 'Show the hint'));
-    else showHint();
-  }
-
-  document.getElementById('gc-page').replaceChildren(...[
-    h('div', { class: 'card' },
-      h('dl', { class: 'facts' },
-        fact('Placed by', raw(cache.owner || '–')),
-        fact('Difficulty / terrain', raw(`${cache.difficulty ?? '?'} / ${cache.terrain ?? '?'}`)),
-        cache.container ? fact('Size', cache.container) : null,
-        isEventType(cache.type) && cache.placed ? fact('Event', eventDate(cache.placed)) : cache.placed ? fact('Hidden', cache.placed.slice(0, 10)) : null),
-      cache.archived ? h('p', { class: 'warning small' }, 'Archived on geocaching.com.') : !cache.available ? h('p', { class: 'warning small' }, 'Temporarily disabled on geocaching.com.') : null,
-      h('div', { class: 'gc-coord' },
-        h('span', { class: 'label' }, cache.user?.corrected ? 'Your corrected coordinates' : 'Coordinates'),
-        h('p', { class: 'gc-coord__text' }, coordText || 'No coordinates')),
-      coord ? h('div', { class: 'button-row' },
-        h('a', { class: 'button button--small button--primary', href: navHref(coord, cache.name, back) }, icon(ICONS.arrow, { size: 16 }), 'Navigate'),
-        h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
-        h('a', { class: 'button button--small', href: `#/map?gc=${encodeURIComponent(cache.code)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
-        vilseLink(() => vilseUrl(coord, cache.name, isEventType(cache.type) ? eventArrival(cache.placed) : ''))) : null,
-      h('label', { class: 'check check--top', for: 'gc-corrected' }, corrected,
-        h('span', {}, 'I have corrected coordinates',
-          h('span', { class: 'muted small block' }, 'Corrected coordinates set on geocaching.com replace the listed ones in the file.'))),
-      cache.user?.corrected ? h('div', { class: 'field' },
-        h('label', { class: 'label', for: 'gc-listed' }, 'Listed coordinates (optional)'),
-        listedInput,
-        h('p', { class: 'muted small field__hint' }, 'From the cache page on geocaching.com. Draws a dashed line from there to your final on the map.')) : null,
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Status'), statusBar),
-      h('div', { class: 'field' },
-        h('label', { class: 'label', for: 'gc-note' }, 'My note'),
-        noteBox,
-        h('p', { class: 'muted small field__hint' }, 'Saved on this device. Handy when you log the cache later.')),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Log as'), logBar,
+  const logCard = h('section', { class: 'card gc-log', 'aria-labelledby': 'h-gc-log' },
+    h('h2', { id: 'h-gc-log' }, 'My log'),
+    h('div', { class: 'field' }, h('span', { class: 'label', id: 'gc-status-label' }, 'Status'), statusRow),
+    h('div', { class: 'field' },
+      h('label', { class: 'label', for: 'gc-note' }, 'My note'),
+      noteBox,
+      h('p', { class: 'muted small field__hint' }, 'Saved on this device. Handy when you log the cache later.')),
+    showLog ? [
+      h('div', { class: 'field gc-logas' }, h('span', { class: 'label' }, 'Log as'), logBar,
         h('p', { class: 'muted small field__hint' }, 'Goes into your next log drafts (Imported caches), with your note as the log text.')),
       h('label', { class: 'check check--top', for: 'gc-nm' }, nm,
         h('span', {}, 'Needs maintenance', h('span', { class: 'muted small block' }, 'Adds a Needs maintenance log for the owner to the file.'))),
-      cache.user?.nm ? h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-nm-text' }, 'What needs fixing'), nmText) : null),
+      cache.user?.nm ? h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-nm-text' }, 'What needs fixing'), nmText) : null,
+    ] : h('button', {
+      type: 'button', class: 'link-button gc-log__more', id: 'gc-log-more',
+      onclick: () => { pageUi.logOpen = true; renderPage(cache, folder); document.querySelector('#gc-page [data-log="none"]')?.focus(); },
+    }, 'Write a note or report a problem'));
 
-    h('div', { class: 'button-row gc-actions' },
-      h('button', { type: 'button', class: 'button', onclick: () => openFolder(cache, folder, fullText) },
-        folder ? 'Open my folder' : 'Solve in a folder'),
-      askClaude && getClaudeKey() ? h('button', { type: 'button', class: 'button', onclick: () => askClaude({ text: fullText(), cache: { code: cache.code, name: cache.name } }) }, 'Ask Claude') : null,
-      // Links that leave the app are text links with an arrow (UI-12).
-      h('a', { class: 'extlink', href: `https://coord.info/${encodeURIComponent(cache.code)}`, target: '_blank', rel: 'noopener' }, 'Open on geocaching.com')),
+  // ---- Attributes and logs ----
+  const myLog = (l) => meta.finderIds.includes(l.finderId);
+  const attrSec = d.attributes?.length ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-attr' },
+    h('h2', { id: 'h-gc-attr' }, 'Attributes'),
+    h('div', { class: 'chip-row' }, d.attributes.map((a) => h('span', { class: `info-chip${a.yes ? '' : ' info-chip--no'}` }, raw(a.yes ? a.name : `${tr('No:')} ${a.name}`))))) : null;
+  const logsSec = d.logs?.length ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-logs' },
+    h('h2', { id: 'h-gc-logs' }, 'Logs'),
+    h('ul', { class: 'log-list' }, [...d.logs].sort((a, b) => b.date.localeCompare(a.date)).map((l) => h('li', { class: `log${myLog(l) ? ' log--mine' : ''}` },
+      h('div', { class: 'log__top' },
+        h('span', { class: `log__type log__type--${logKind(l.type)}` }, l.type),
+        h('span', { class: 'log__who' }, myLog(l) ? 'You' : raw(l.finder)),
+        h('span', { class: 'muted small' }, l.date.slice(0, 10))),
+      logText(l.text, `${l.date}|${l.finder}`))))) : null;
 
-    d.hint ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-hint' }, h('h2', { id: 'h-gc-hint' }, 'Hint'), hintBox) : null,
-
-    h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-desc' },
-      h('h2', { id: 'h-gc-desc' }, 'Description'),
-      hiddenCount ? h('p', { class: 'note-box small' }, tn('The owner hid some text in this listing.', 'The owner hid text in {n} places in this listing.', hiddenCount), ' ', guard ? 'It is marked with a dashed line – tap to show it.' : 'It is marked with a dashed line.') : null,
-      descNode.textContent.trim() ? descNode : h('p', { class: 'muted' }, 'No description in the file.'),
-      longL.images.length || shortL.images.length ? h('p', { class: 'muted small' }, 'Pictures are not loaded here. Tap one to open it (needs a connection).') : null,
-      comments.length ? h('details', { class: 'gc-details', dataset: { ui: 'comments' } }, h('summary', {}, tr('Comments hidden in the page source ({n})', { n: comments.length })),
-        h('ul', { class: 'plain-list' }, comments.map((t) => h('li', { class: 'mono small' }, raw(t))))) : null,
-      h('div', { class: 'button-row' },
-        h('button', {
-          type: 'button', class: 'button button--small',
-          onclick: () => {
-            if (!selectedText) { toast('Select some text in the description first, then tap here.'); return; }
-            solveText(selectedText.slice(0, 4000), toast);
-            location.hash = '#/solve';
-          },
-        }, 'Solve selected text'))),
-
-    h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-wpts' },
-      h('h2', { id: 'h-gc-wpts' }, tr('Waypoints ({n})', { n: wpts.length })),
-      wpts.length ? h('p', { class: 'muted small' }, 'In route order. Change the order with the arrows; numbered waypoints are joined by a line on the map.') : null,
-      h('ol', { class: 'wpt-list' }, wpts.map((w, i) => {
-        const c = wptCoord(w);
-        const text = c ? formatDMM(c) : '';
-        return h('li', { class: `wpt${w.source === 'extra' ? ' wpt--mine' : ''}` },
-          h('div', { class: 'wpt__top' },
-            h('span', { class: 'wpt__prefix mono' }, raw(w.prefix || '+')),
-            h('span', { class: 'wpt__name' }, raw(w.name)),
-            h('span', { class: 'muted small' }, w.source === 'extra' ? 'Added by you' : w.type),
-            h('span', { class: 'wpt__move' },
-              h('button', { type: 'button', class: 'icon-button', 'aria-label': tr('Move {name} up', { name: w.name }), disabled: i === 0, dataset: { key: `up-${w.id}` }, onclick: () => save({ order: moveWaypoint(cache, w.id, -1) }, keySel(`up-${w.id}`), keySel(`down-${w.id}`)) }, icon(ICONS.up, { size: 18 })),
-              h('button', { type: 'button', class: 'icon-button', 'aria-label': tr('Move {name} down', { name: w.name }), disabled: i === wpts.length - 1, dataset: { key: `down-${w.id}` }, onclick: () => save({ order: moveWaypoint(cache, w.id, 1) }, keySel(`down-${w.id}`), keySel(`up-${w.id}`)) }, icon(ICONS.down, { size: 18 })))),
-          c
-            ? h('div', { class: 'wpt__coord' },
-              h('span', { class: 'mono' }, raw(text)),
-              h('a', { class: 'button button--small', 'aria-label': tr('Navigate to {name}', { name: w.name }), href: navHref(c, w.name, back) }, icon(ICONS.arrow, { size: 16 })),
-              h('button', { type: 'button', class: 'button button--small', 'aria-label': tr('Copy coordinates of {name}', { name: w.name }), onclick: () => copyText(text, toast) }, icon(ICONS.copy, { size: 16 })),
-              h('a', { class: 'button button--small', 'aria-label': tr('Show {name} on the map', { name: w.name }), href: `#/map?gc=${encodeURIComponent(cache.code)}&p=${c.lat.toFixed(6)},${c.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 })))
-            : h('p', { class: 'muted small' }, 'No coordinates – the owner hid them'),
-          w.note ? h('p', { class: 'wpt__note' }, raw(w.note)) : null,
-          w.source === 'extra' ? h('button', {
-            type: 'button', class: 'link-button',
-            onclick: () => save({ extra: (cache.user?.extra || []).filter((x) => x.id !== w.id) }, '#gc-add-name'),
-          }, 'Remove this waypoint') : null);
-      })),
-      h('details', { class: 'gc-details gc-add', dataset: { ui: 'add' } },
-        h('summary', {}, 'Add a waypoint'),
-        h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-add-name' }, 'Name'), addName),
-        h('div', { class: 'field' }, h('label', { class: 'label', for: 'gc-add-coord' }, 'Coordinate'), addCoord),
-        h('div', { class: 'button-row' },
-          h('button', {
-            type: 'button', class: 'button button--small',
-            onclick: () => {
-              const point = parseCoordinate(addCoord.value);
-              if (!point) { toast('Could not read that coordinate.'); addCoord.focus(); return; }
-              addWaypoint(point);
-            },
-          }, icon(ICONS.plus, { size: 16 }), 'Add'),
-          h('button', {
-            type: 'button', class: 'button button--small',
-            onclick: () => {
-              if (!navigator.geolocation) { toast('Your position is not available here.'); return; }
-              toast('Finding your position…');
-              navigator.geolocation.getCurrentPosition((pos) => addWaypoint({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-                () => toast('Could not find your position.'), { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
-            },
-          }, icon(ICONS.pin, { size: 16 }), 'Add my position')))),
-
-    d.attributes?.length ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-attr' },
-      h('h2', { id: 'h-gc-attr' }, 'Attributes'),
-      h('div', { class: 'chip-row' }, d.attributes.map((a) => h('span', { class: `info-chip${a.yes ? '' : ' info-chip--no'}` }, raw(a.yes ? a.name : `${tr('No:')} ${a.name}`))))) : null,
-
-    d.logs?.length ? h('section', { class: 'cache-section', 'aria-labelledby': 'h-gc-logs' },
-      h('h2', { id: 'h-gc-logs' }, 'Logs'),
-      h('ul', { class: 'log-list' }, [...d.logs].sort((a, b) => b.date.localeCompare(a.date)).map((l) => h('li', { class: `log${myLog(l) ? ' log--mine' : ''}` },
-        h('div', { class: 'log__top' },
-          h('span', { class: `log__type log__type--${logKind(l.type)}` }, l.type),
-          h('span', { class: 'log__who' }, myLog(l) ? 'You' : raw(l.finder)),
-          h('span', { class: 'muted small' }, l.date.slice(0, 10))),
-        logText(l.text, `${l.date}|${l.finder}`))))) : null,
-  ].filter(Boolean));
+  lastParts = { top, coord: coordCard, hint: hintSec, desc: descSec, wpts: wptSec, tools, log: logCard, attrs: attrSec, logs: logsSec };
+  assemble(lastParts);
   // Opened sections stay open after a redraw.
   for (const el of document.querySelectorAll('#gc-page details[data-ui]')) {
     if (pageUi.details.has(el.dataset.ui)) el.open = true;
@@ -579,10 +727,6 @@ function renderPage(cache, folder) {
 
 /** A selector for a data-key that is safe for any waypoint name. */
 const keySel = (key) => `#gc-page [data-key="${CSS.escape(key)}"]`;
-
-function fact(label, value) {
-  return h('div', { class: 'facts__row' }, h('dt', {}, label), h('dd', {}, value));
-}
 
 function logKind(type) {
   if (/found it|attended|webcam photo/i.test(type)) return 'found';

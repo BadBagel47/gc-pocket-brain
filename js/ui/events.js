@@ -5,7 +5,7 @@
 import { listImported } from '../lib/store.js';
 import { isEventType } from '../lib/gpx.js';
 import { inverse, formatDistance } from '../lib/coords.js';
-import { h, raw, vilseLink } from './dom.js';
+import { h, raw, vilseLink, emptyState } from './dom.js';
 import { vilseUrl, eventArrival } from '../lib/vilse.js';
 import { t, tn, locale } from '../i18n.js';
 
@@ -51,9 +51,15 @@ export async function renderEvents() {
   document.getElementById('ev-summary').textContent = `${tn('{n} upcoming event', '{n} upcoming events', upcoming.length)} · ${tn('{n} past', '{n} past', past.length)}`;
   const shown = showPast ? past : upcoming;
   if (!shown.length) {
-    list.replaceChildren(h('div', { class: 'empty card' },
-      h('p', {}, h('strong', {}, showPast ? 'No past events in your imported files.' : 'No upcoming events in your imported files.')),
-      h('p', { class: 'muted small' }, 'Events show up here when they are in a Pocket Query or list you import. Make a Pocket Query that includes event caches to see the events near you.')));
+    // UI-15: the way on sits inside the box – past events when there are some, else importing.
+    const box = document.getElementById('ev-past');
+    list.replaceChildren(emptyState({
+      title: showPast ? 'No past events in your imported files.' : 'No upcoming events in your imported files.',
+      text: 'Events show up here when they are in a Pocket Query or list you import. Make a Pocket Query that includes event caches to see the events near you.',
+      actions: !showPast && past.length
+        ? h('button', { type: 'button', class: 'button', onclick: () => { box.checked = true; box.dispatchEvent(new Event('change')); box.focus(); } }, 'Show past events')
+        : h('a', { class: 'button', href: '#/imported' }, 'Import a Pocket Query'),
+    }));
     return;
   }
   list.replaceChildren(...shown.map(({ c, start }) => {

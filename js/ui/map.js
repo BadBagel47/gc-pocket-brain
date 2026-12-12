@@ -40,6 +40,19 @@ export function initMap(opts) {
   };
   showImported.addEventListener('change', () => { view.showImported = showImported.checked; redraw(); });
   hideFound.addEventListener('change', () => { view.hideFound = hideFound.checked; redraw(); });
+
+  // Layers (UI-08): the layer choices, the legend and the field tools in a panel over the map.
+  const btn = document.getElementById('map-layers-btn');
+  btn.addEventListener('click', () => setPanel(document.getElementById('map-panel').hidden));
+  document.getElementById('map-panel').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { setPanel(false); btn.focus(); }
+  });
+  btn.addEventListener('keydown', (e) => { if (e.key === 'Escape') setPanel(false); });
+}
+
+function setPanel(open) {
+  document.getElementById('map-panel').hidden = !open;
+  document.getElementById('map-layers-btn').setAttribute('aria-expanded', String(open));
 }
 
 function loadLeaflet() {
@@ -68,6 +81,7 @@ function loadLeaflet() {
 
 /** Show the map; params may hold p=lat,lon (a point) and gc=CODE (one imported cache and its route). */
 export async function showMap(params) {
+  setPanel(false);
   const offline = !navigator.onLine;
   document.getElementById('map-offline').hidden = !offline;
   let L;
@@ -80,7 +94,7 @@ export async function showMap(params) {
   if (!map) {
     // Canvas markers keep a map with a thousand caches smooth on a phone.
     map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(UPPSALA, 12);
-    L.control.zoom({ zoomInTitle: t('Zoom in'), zoomOutTitle: t('Zoom out') }).addTo(map);
+    L.control.zoom({ zoomInTitle: t('Zoom in'), zoomOutTitle: t('Zoom out'), position: 'topleft' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: t('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
@@ -88,7 +102,10 @@ export async function showMap(params) {
     importedLayer = L.layerGroup().addTo(map);
     layer = L.layerGroup().addTo(map);
     routeLayer = L.layerGroup().addTo(map);
-    map.on('click', (e) => showReadout({ lat: e.latlng.lat, lon: e.latlng.lng }));
+    map.on('click', (e) => {
+      if (!document.getElementById('map-panel').hidden) { setPanel(false); return; } // a tap beside the panel closes it
+      showReadout({ lat: e.latlng.lat, lon: e.latlng.lng });
+    });
   }
   // The tab was hidden while the map was created: let it measure itself again.
   setTimeout(() => map.invalidateSize(), 50);
@@ -232,15 +249,33 @@ async function drawCaches(L, importedCodes = new Set()) {
   }
 }
 
-function showReadout(point) {
+/** The small card at the bottom (UI-08): the coordinate, copy, project, navigate there and the field tools. */
+function showReadout(point, title = '') {
   const box = document.getElementById('map-readout');
   const text = formatDMM(point);
+  const at = `${point.lat.toFixed(6)},${point.lon.toFixed(6)}`;
+  document.getElementById('map-tip').hidden = true;
   box.hidden = false;
+  document.getElementById('map-wrap').classList.add('has-readout');
+  const close = h('button', {
+    type: 'button', class: 'icon-button map-readout__close', 'aria-label': 'Close',
+    onclick: () => { box.hidden = true; document.getElementById('map-wrap').classList.remove('has-readout'); document.getElementById('map-locate').focus(); },
+  }, icon(ICONS.close, { size: 20 }));
   box.replaceChildren(
-    h('span', { class: 'map-readout__coord' }, raw(text)),
-    h('span', { class: 'button-row', style: 'margin:0' },
+    h('div', { class: 'map-readout__head' },
+      h('div', { class: 'map-readout__main' },
+        title ? h('span', { class: 'label' }, raw(title)) : null,
+        h('span', { class: 'map-readout__coord' }, raw(text))),
+      close),
+    h('div', { class: 'button-row map-readout__actions' },
       h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(text, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
-      h('a', { class: 'button button--small', href: `#/tools/projection?from=${encodeURIComponent(text)}` }, 'Project from here')),
+      h('a', { class: 'button button--small', href: `#/tools/projection?from=${encodeURIComponent(text)}` }, 'Project'),
+      h('a', { class: 'button button--small button--primary', href: navHref(point, '', `#/map?p=${at}`) }, icon(ICONS.arrow, { size: 16 }), 'Navigate there')),
+    h('p', { class: 'map-readout__tools small' },
+      h('span', { class: 'muted' }, 'More field tools:'), ' ',
+      h('a', { class: 'textlink', href: `#/tools/distance?a=${encodeURIComponent(text)}` }, 'Distance'), ' · ',
+      h('a', { class: 'textlink', href: `#/tools/midpoint?a=${encodeURIComponent(text)}` }, 'Midpoint'), ' · ',
+      h('a', { class: 'textlink', href: `#/tools/convert?text=${encodeURIComponent(text)}` }, 'Convert')),
   );
 }
 
@@ -254,7 +289,7 @@ function locate() {
     meMarker = window.L.circleMarker([lat, lon], { radius: 8, color: '#FFFFFF', weight: 3, fillColor: '#2563EB', fillOpacity: 1 })
       .bindPopup(t('You are here (±{m} m)', { m: Math.round(accuracy) })).addTo(layer);
     map.setView([lat, lon], Math.max(map.getZoom(), 16));
-    showReadout({ lat, lon });
+    showReadout({ lat, lon }, t('You are here (±{m} m)', { m: Math.round(accuracy) }));
   }, (err) => {
     toast(err.code === 1 ? 'Position not allowed. You can allow it in the browser settings.' : 'Could not find your position.');
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });

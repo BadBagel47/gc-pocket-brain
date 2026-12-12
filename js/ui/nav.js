@@ -21,6 +21,7 @@ let target = null;
 let wakeLock = null;
 let active = false;
 let shownAngle = 0; // the arrow's angle so far, turned the short way round
+let northAngle = 0; // the N mark's angle so far (UI-07: it shows where north really is)
 let frame = 0;
 
 const DIRS = { en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], sv: ['N', 'NO', 'Ö', 'SO', 'S', 'SV', 'V', 'NV'] };
@@ -71,7 +72,14 @@ export function showNav(params) {
     h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(coordText, toast) }, icon(ICONS.copy, { size: 16 }), 'Copy'),
     h('a', { class: 'button button--small', href: `#/map?p=${target.lat.toFixed(6)},${target.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map'),
     vilseLink(() => vilseUrl(target, target.name))].filter(Boolean));
-  if (!active) startKit(); // a new destination while open keeps GPS and compass running
+  if (!active) {
+    // A new visit starts with north up and the arrow pointing up, without turning from the last visit.
+    shownAngle = 0;
+    northAngle = 0;
+    for (const id of ['nav-pointer', 'nav-north', 'nav-cone']) document.getElementById(id).style.transform = '';
+    document.querySelector('#nav-north span').style.transform = '';
+    startKit(); // a new destination while open keeps GPS and compass running
+  }
   active = true;
   render();
   keepScreenOn();
@@ -143,13 +151,24 @@ async function keepScreenOn() {
   }
 }
 
-/** A wedge from the dial's centre, pointing up, ±half degrees wide (viewBox 0 0 100 100). */
-function wedgePath(half) {
-  const r = 48;
-  const a = (half * Math.PI) / 180;
-  const x = (s) => (50 + s * r * Math.sin(a)).toFixed(2);
-  const y = (50 - r * Math.cos(a)).toFixed(2);
-  return `M50 50 L${x(-1)} ${y} A${r} ${r} 0 ${half > 90 ? 1 : 0} 1 ${x(1)} ${y} Z`;
+/**
+ * The accuracy cone as a soft field along the ring (UI-07): a band between two radii,
+ * pointing up, ±half degrees wide (viewBox 0 0 100 100). It fades towards the middle.
+ */
+function conePath(half) {
+  const a = (Math.min(half, 179) * Math.PI) / 180;
+  const big = half > 90 ? 1 : 0;
+  const pt = (r, s) => `${(50 + s * r * Math.sin(a)).toFixed(2)} ${(50 - r * Math.cos(a)).toFixed(2)}`;
+  const R = 49;
+  const r = 24;
+  return `M${pt(r, -1)} L${pt(R, -1)} A${R} ${R} 0 ${big} 1 ${pt(R, 1)} L${pt(r, 1)} A${r} ${r} 0 ${big} 0 ${pt(r, -1)} Z`;
+}
+
+/** "320 m" as a big number and a small unit. */
+function showDistance(el, text) {
+  const m = /^(.*\d)\s+(\S+)$/.exec(text);
+  if (!m) { el.textContent = text; return; }
+  el.replaceChildren(h('span', { class: 'nav-distance__num' }, raw(m[1])), h('span', { class: 'nav-distance__unit' }, raw(` ${m[2]}`)));
 }
 
 /** The status line: our own messages first, then geo-kit's notices. */
@@ -190,9 +209,12 @@ function render() {
   const fix = state.location?.fix || null;
   const { direction } = state;
   const arrow = document.getElementById('nav-arrow');
+  const pointer = document.getElementById('nav-pointer');
+  const north = document.getElementById('nav-north');
   const cone = document.getElementById('nav-cone');
   const dist = document.getElementById('nav-distance');
   const info = document.getElementById('nav-info');
+  const bearingLine = document.getElementById('nav-bearing');
   const compass = state.compass;
   // While a geo-kit screen is open, the page under it cannot be used (Tab skips it), but
   // the back button and screen readers still reach the rest: the screen is not modal.
@@ -202,40 +224,47 @@ function render() {
   document.getElementById('nav-compass').hidden = !(state.started && compass?.needsGesture && compass.status === 'off');
   document.getElementById('nav-calibrate').hidden = direction.source !== 'compass' && guidance?.barAction !== 'calibrate';
 
+  // N sits where north really is: turned against the way the phone faces (UI-07).
+  const heading = direction.heading;
+  northAngle = continuousAngle(northAngle, heading == null ? 0 : -heading);
+  north.style.transform = `rotate(${Math.round(northAngle)}deg)`;
+  north.firstElementChild.style.transform = `rotate(${-Math.round(northAngle)}deg)`;
+
   if (!fix) {
     dist.textContent = '–';
     arrow.classList.add('is-waiting');
     cone.toggleAttribute('hidden', true);
-    info.textContent = '';
+    info.replaceChildren();
+    bearingLine.textContent = '';
     document.getElementById('nav-status').textContent = statusText(state, guidance, null, false);
     return;
   }
   const r = inverse(fix, target);
   const bearing = r.initialBearing;
-  const heading = direction.heading;
   const turn = heading == null ? bearing : bearing - heading;
   // Turn the short way: crossing north must not spin the arrow a full circle.
   shownAngle = continuousAngle(shownAngle, turn);
   const rotate = `rotate(${Math.round(shownAngle)}deg)`;
   arrow.classList.remove('is-waiting');
-  arrow.style.transform = rotate;
+  pointer.style.transform = rotate;
 
   // The accuracy cone: how far off the arrow may be because of the compass (like map apps).
   const c = direction.source === 'compass' ? accuracyCone(direction) : null;
   cone.toggleAttribute('hidden', !c); // an SVG element has no .hidden property
   if (c) {
-    cone.querySelector('path').setAttribute('d', wedgePath(c.halfAngle));
+    cone.querySelector('path').setAttribute('d', conePath(c.halfAngle));
     cone.classList.toggle('is-estimated', direction.accuracySource === 'estimated');
     cone.style.transform = rotate;
   }
 
-  dist.textContent = formatDistance(r.distance);
+  showDistance(dist, formatDistance(r.distance));
   // Close: within the GPS accuracy, but never trust more than 30 m from a fix.
   const close = state.location?.status === 'ok' && r.distance <= Math.max(8, Math.min(fix.accuracy || 0, 30));
   document.getElementById('nav-status').textContent = statusText(state, guidance, fix, close);
-  info.textContent = [
-    t('Bearing {deg}° ({dir})', { deg: Math.round(bearing), dir: compassWord(bearing) }),
-    t('GPS accuracy ±{m} m', { m: Math.round(fix.accuracy || 0) }),
-    compassText(state),
-  ].join(' · ');
+  // GPS on the left with a dot (green when it is good), the compass on the right.
+  const acc = Math.round(fix.accuracy || 0);
+  info.replaceChildren(
+    h('span', { class: 'nav-meta__gps' }, h('i', { class: `nav-meta__dot${acc > 20 ? ' is-weak' : ''}`, 'aria-hidden': 'true' }), raw(t('GPS ±{m} m', { m: acc }))),
+    h('span', { class: 'nav-meta__compass' }, raw(compassText(state))));
+  bearingLine.textContent = t('Bearing {deg}° ({dir})', { deg: Math.round(bearing), dir: compassWord(bearing) });
 }

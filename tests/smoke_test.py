@@ -351,6 +351,18 @@ def run():
             check(page.locator(f'.navlink[data-route="{route}"]').get_attribute("aria-current") == "page", f"{route} is marked as current")
             page.screenshot(path=str(OUT / f"phone-{route}.png"))
             check_no_stray_text(page, f"the {route} tab")
+            if route == "map":
+                # UI-08: the map fills the screen down to the menu, with Layers and My position on it
+                wrap = page.locator("#map-wrap").bounding_box()
+                nav_top = page.locator(".mainnav").bounding_box()["y"]
+                check(wrap["y"] <= 1 and abs(wrap["y"] + wrap["height"] - nav_top) <= 4 and wrap["width"] >= 389,
+                      "the map fills the screen from the top to the menu (UI-08)")
+                check(page.locator("#map-layers-btn").is_visible() and page.locator("#map-locate").is_visible() and not page.locator("#map-panel").is_visible(),
+                      "the map's layers sit behind a button (UI-08)")
+            if route == "caches":
+                # UI-15: an empty list explains itself and has the way on inside the box
+                check(page.locator("#cache-list .empty-state").is_visible() and page.locator("#cache-list .empty-state #new-cache").is_visible(),
+                      "an empty folder list has New cache inside its box (UI-15)")
 
         # Solve: the auto-solver with the spoiler guard
         page.click('.navlink[data-route="solve"]')
@@ -561,12 +573,22 @@ def run():
         page.get_by_label("Value of F").fill("6")
         final_text = page.locator("#final-area").inner_text()
         check("N 59° 51.787" in final_text and "E 017° 38.164" in final_text, "the final is calculated")
+        check(page.locator("#final-area .final-stamp--new").count() == 1, "a finished final gets a stamp, pressed in once (UI-25)")
         page.locator("#final-area button", has_text="Save as final").click()
         page.screenshot(path=str(OUT / "phone-cache.png"), full_page=True)
         page.wait_for_timeout(500)
         page.reload(); page.wait_for_load_state("networkidle")
         page.wait_for_selector("#view-cache", state="visible")
         check(page.get_by_label("Value of F").input_value() == "6", "the folder is kept after reload")
+        # UI-06: formula and final first; the cache details are folded away once filled in
+        order = page.evaluate("['#h-formula', '#final-area', '#folder-details'].map((s) => document.querySelector(s).getBoundingClientRect().top)")
+        check(order == sorted(order) and not page.locator("#folder-details").evaluate("d => d.open"),
+              "a folder starts with the formula and final, its details folded (UI-06)")
+        check("Solved" in page.locator("#cache-sub").inner_text() and page.locator(".final-stamp").count() == 1
+              and page.locator(".final-stamp--new").count() == 0, "the line under the title shows the status; the stamp is not pressed again")
+        page.locator("#cache-edit").click()
+        check(page.locator("#folder-details").evaluate("d => d.open") and page.evaluate("document.activeElement === document.querySelector('#folder-details input')"),
+              "the pencil opens the cache details")
         page.locator('[data-key="mode-paste"]').click()
         page.get_by_label("Your notes").fill("Final is at N 59° 5A.BCD E 017° 3E.(A+C)(D-1)0\nA = 4\nB: 1, C is 3, D=7 and E är 3")
         check(page.locator(".found-chip").count() == 5, "paste mode finds the values")
@@ -585,6 +607,10 @@ def run():
         # Imported caches (F-018): a Pocket Query zip, the cache page, a folder from it, a solved list
         page.goto(url + "#/imported")
         page.wait_for_selector("#view-imported", state="visible")
+        page.wait_for_selector("#imp-card.import-card--empty")
+        check(page.locator("#imp-intro").is_visible() and page.locator("#imp-card label[for='gpx-input']").is_visible(),
+              "with nothing imported, the import card is the empty state with the button inside (UI-15)")
+        check(not page.locator("#imp-fieldnotes").is_visible(), "no log drafts button when there are no logs (UI-23)")
         page.set_input_files("#gpx-input", files=[{"name": "99_Smoke_PQ.zip", "mimeType": "application/zip", "buffer": pq_zip()}])
         sheet = page.locator("dialog.sheet[open]")
         sheet.wait_for(timeout=5000)
@@ -595,6 +621,30 @@ def run():
         check(page.locator("#toast-text").inner_text() == "3 caches imported" and page.locator("#toast-action").inner_text() == "Show", "the import message is in plain words (UI-18)")
         page.screenshot(path=str(OUT / "phone-imported.png"))
         check_no_stray_text(page, "the imported list")
+        # UI-05: the import card shrinks to one row and the list starts high up; filters sit behind a button
+        check(page.locator("#imp-card.import-card--compact").count() == 1 and not page.locator("#imp-intro").is_visible()
+              and page.locator("#imp-summary").inner_text().startswith("3 caches"), "after an import the import card is one row (UI-05)")
+        check(page.locator("#imp-list .cache-card").first.bounding_box()["y"] < 500, "the first imported cache shows in the upper part of the screen (UI-05)")
+        check(not page.locator("#imp-types").is_visible() and not page.locator("#imp-status").is_visible(), "type, status and sort are not on the page itself (UI-05)")
+        # UI-17: no "Not started" label on the cards
+        check(page.locator("#imp-list .status--none").count() == 0 and "Not started" not in page.locator("#imp-list").inner_text(),
+              "cache cards show no 'Not started' label (UI-17)")
+        page.click("#imp-filter-btn")
+        sheet = page.locator("dialog.sheet[open]")
+        sheet.wait_for(timeout=3000)
+        check(sheet.locator("#imp-types").is_visible() and sheet.locator("#imp-status").is_visible() and sheet.locator("#imp-sort").is_visible(),
+              "the Filter button opens type, status and sort (UI-05)")
+        sheet.locator('#imp-types [data-type="Multi"]').click()
+        wait_until(lambda: page.locator("#imp-list .cache-card").count() == 1)
+        check(page.locator("#imp-list .cache-card").count() == 1 and sheet.locator("#imp-filter-done").inner_text() == "Show 1 cache",
+              "a type filter works from the sheet and counts what it shows")
+        sheet.locator("#imp-filter-done").click()
+        page.wait_for_selector("dialog.sheet", state="detached", timeout=3000)
+        check(page.locator("#imp-active .chip").inner_text().strip() == "Multi" and "(1)" in page.locator("#imp-filter-btn").inner_text(),
+              "an active filter shows as a chip and on the Filter button")
+        page.locator("#imp-active .chip").click()
+        wait_until(lambda: page.locator("#imp-list .cache-card").count() == 3)
+        check(page.locator("#imp-list .cache-card").count() == 3 and not page.locator("#imp-active").is_visible(), "tapping the chip removes the filter")
         page.click('.navlink[data-route="solve"]')
         page.wait_for_selector("#view-solve", state="visible")
         check(not page.locator("#toast").evaluate("e => e.classList.contains('is-visible')"), "the message does not follow to another tab (UI-18)")
@@ -615,6 +665,13 @@ def run():
         check("count the steps" in page.locator(".gc-details").first.text_content(), "comments in the page source are listed")
         check(page.locator(".hint-box").count() == 0, "the hint is hidden behind the spoiler guard")
         check(page.locator("#gc-page .button--primary").count() == 1, "the cache page has one green main button (UI-12)")
+        # UI-04: what you need to solve first; status, note and logging in "My log" further down
+        order = page.evaluate("['.gc-coord', '#h-gc-hint', '#h-gc-desc', '#h-gc-wpts', '.gc-actions', '#h-gc-log', '#h-gc-logs'].map((s) => document.querySelector(s).getBoundingClientRect().top)")
+        check(order == sorted(order), "the cache page shows coordinate, hint, description, waypoints, tools, then My log (UI-04)")
+        check(page.locator(".gc-coord .button--primary", has_text="Navigate").count() == 1, "Navigate sits with the coordinate")
+        check(page.locator(".gc-log [data-status]").count() == 4 and page.locator(".gc-log #gc-note").count() == 1, "status and note are in My log")
+        check(page.locator("#gc-page [data-log]").count() == 0 and page.locator("#gc-nm").count() == 0 and page.locator("#gc-log-more").is_visible(),
+              "Log as waits until there is something to log (UI-04)")
         page.get_by_role("button", name="Show the hint").click()
         check(page.locator(".hint-box").inner_text() == "Look under the bench", "the hint shows after a tap")
         page.screenshot(path=str(OUT / "phone-gc.png"), full_page=True)
@@ -701,7 +758,9 @@ def run():
         page.click("#imp-events-link")
         page.wait_for_selector("#view-events", state="visible")
         check("No upcoming events" in page.locator("#ev-list").inner_text(), "an old event is not shown as upcoming")
-        page.check("#ev-past")
+        page.screenshot(path=str(OUT / "phone-events-empty.png"))
+        page.locator("#ev-list .empty-state button", has_text="Show past events").click()
+        check(page.locator("#ev-past").is_checked(), "the empty events list offers the past events (UI-15)")
         page.wait_for_selector("#ev-list .event-card", timeout=3000)
         check("Smoke event" in page.locator("#ev-list").inner_text(), "past events show on request")
         page.goto(url + "#/gc/GCTEST2")
@@ -724,6 +783,7 @@ def run():
         check(page.locator("#gc-note").input_value() == "Looked under every bench", "the field note is kept")
         # Field notes (F-019): "Did not find" picked the log type; a Needs maintenance tick adds a line
         check(page.locator('#gc-page [data-log="dnf"]').get_attribute("aria-pressed") == "true", "marking not found picks the log type")
+        check(page.locator("#gc-nm").is_visible(), "Log as and Needs maintenance show once the cache is marked not found")
         page.locator("#gc-nm").check()
         page.wait_for_selector("#gc-nm-text", timeout=3000)
         page.fill("#gc-nm-text", 'The "lid" is broken')
@@ -732,6 +792,8 @@ def run():
         page.screenshot(path=str(OUT / "phone-gc-log.png"))
         page.goto(url + "#/imported")
         page.wait_for_selector("#imp-fieldnotes")
+        wait_until(lambda: "(1 new)" in page.locator("#imp-fieldnotes").inner_text())
+        check(page.locator("#imp-fieldnotes").inner_text().strip() == "Log drafts (1 new)", "the log drafts link shows how many logs are new (UI-23)")
         page.locator("#imp-fieldnotes").click()
         page.wait_for_selector("dialog.sheet")
         page.screenshot(path=str(OUT / "phone-fieldnotes.png"))
@@ -743,6 +805,8 @@ def run():
               and ",Needs Maintenance,\"The 'lid' is broken\"" in text, "the field notes file holds the logs in Garmin's format")
         page.get_by_role("button", name="Yes, it is saved").click()
         page.wait_for_selector("dialog.sheet", state="detached", timeout=3000)
+        wait_until(lambda: page.locator("#imp-fieldnotes").inner_text().strip() == "Log drafts")
+        check(page.locator("#imp-fieldnotes").inner_text().strip() == "Log drafts", "after a saved file the link stays, without new logs")
         page.locator("#imp-fieldnotes").click()
         page.wait_for_selector("dialog.sheet")
         check(page.get_by_role("button", name="Save the file").is_disabled(), "a second file has nothing new")
@@ -763,7 +827,11 @@ def run():
         page.wait_for_selector("#map.leaflet-container", timeout=10000)
         page.wait_for_timeout(500)
         check(page.locator(".route-pin").count() == 3, "the route shows the stages and your own waypoint")
-        check(page.locator("#map-legend").is_visible(), "the map explains its colours")
+        check(not page.locator("#map-legend").is_visible(), "the legend waits behind the Layers button (UI-08)")
+        page.click("#map-layers-btn")
+        check(page.locator("#map-legend").is_visible() and page.locator("#map-show-imported").is_visible(), "the map explains its colours under Layers")
+        page.keyboard.press("Escape")
+        check(not page.locator("#map-panel").is_visible() and page.locator("#map-layers-btn").get_attribute("aria-expanded") == "false", "Escape closes the layers")
         page.screenshot(path=str(OUT / "phone-map-route.png"))
         page.goto(url + "#/nav?to=59.8600,17.6400&name=Smoke%20multi&back=%23%2Fgc%2FGCTEST2")
         page.wait_for_selector("#view-nav", state="visible")
@@ -785,6 +853,14 @@ def run():
         wait_until(lambda: page.locator("#nav-cone").get_attribute("hidden") is None, seconds=3)
         check(page.locator("#nav-body .gk-card").count() == 0, "the compass starts after one tap")
         check("(estimated)" in page.locator("#nav-info").inner_text(), "an estimated compass accuracy is marked as such")
+        # UI-07: the distance in the middle of the ring, N turned to real north, no line of turn words (owner 2026-12-12)
+        dial = page.locator(".nav-dial-wrap").bounding_box()
+        d = page.locator("#nav-distance").bounding_box()
+        check(dial["y"] < d["y"] and d["y"] + d["height"] < dial["y"] + dial["height"], "the distance sits inside the compass ring (UI-07)")
+        check(page.locator("#nav-north").evaluate("e => e.style.transform") not in ("", "rotate(0deg)"), "N turns to show real north (UI-07)")
+        check(not re.search(r"\b(Turn|Straight ahead|Sväng|Rakt fram)\b", page.locator("#view-nav").inner_text()) and page.locator("#nav-turn").count() == 0,
+              "no line of turn words under the compass (owner's decision)")
+        check(page.locator('.navlink[data-route="caches"]').get_attribute("aria-current") == "page", "the tab you came from stays lit (UI-07)")
         page.screenshot(path=str(OUT / "phone-nav.png"))
         page.locator("#nav-calibrate").click()
         check(page.locator("#nav-body .gk-title").first.inner_text() == "Calibrate the compass", "the calibration screen opens")
@@ -804,6 +880,7 @@ def run():
         page.goto(url + "#/gc/GCTEST1")
         page.wait_for_selector("#view-gc", state="visible")
         check("Beskrivning" in page.locator("#gc-page").inner_text() and "TSFVH HPJZC BKNG" in page.locator("#gc-page").inner_text(), "pages are translated, cache text is not")
+        check(page.locator("#h-gc-log").inner_text() == "Min logg" and "Kart" in page.locator(".gc-coord").inner_text(), "the new cache page parts are in Swedish")
         page.screenshot(path=str(OUT / "phone-gc-swedish.png"))
         check_no_stray_text(page, "a cache page in Swedish")
         page.goto(url + "#/more")
@@ -812,11 +889,20 @@ def run():
         page.wait_for_selector("#view-more", state="visible")
         check(page.evaluate("document.documentElement.lang") == "en", "back to the phone's language (English here)")
 
+        # UI-23: with logs but no imported caches, the log drafts stay reachable
+        page.goto(url + "#/imported")
+        page.wait_for_selector("#imp-clear")
+        page.click("#imp-clear"); page.click("#imp-clear")
+        page.wait_for_selector("#imp-card.import-card--empty", timeout=3000)
+        check(page.locator("#imp-fieldnotes").is_visible(), "log drafts stay reachable after the imported caches are removed (UI-23)")
+
         # Map: loads the map library and shows a point
         page.goto(url + "#/map?p=59.863117,17.636067")
         page.wait_for_selector("#map.leaflet-container", timeout=10000)
         wait_until(lambda: "N 59° 51.787" in page.locator("#map-readout").inner_text(), seconds=5)
         check("N 59° 51.787" in page.locator("#map-readout").inner_text(), "the map shows a requested point")
+        nav_link = page.locator("#map-readout a", has_text="Navigate there")
+        check(nav_link.count() == 1 and nav_link.get_attribute("href").startswith("#/nav?to=59.863117%2C17.636067"), "the point card offers Navigate there (UI-08)")
         page.wait_for_timeout(800)
         page.screenshot(path=str(OUT / "phone-map.png"))
 
@@ -880,6 +966,24 @@ def run():
         page.screenshot(path=str(OUT / "desktop-tools.png"))
         page.goto(url + "#/solve"); page.wait_for_load_state("networkidle")
         page.screenshot(path=str(OUT / "desktop-solve.png"))
+        # UI-24: the cache page in two columns, recent caches in the side menu
+        page.goto(url + "#/imported")
+        page.wait_for_selector("#view-imported", state="visible")
+        page.set_input_files("#gpx-input", files=[{"name": "99_Smoke_PQ.zip", "mimeType": "application/zip", "buffer": pq_zip()}])
+        page.locator("dialog.sheet[open]").get_by_role("button", name="Import", exact=True).click()
+        page.locator("#imp-list .cache-card").first.wait_for(timeout=5000)
+        page.goto(url + "#/gc/GCTEST1")
+        page.wait_for_selector(".gc-col--side .gc-coord", timeout=3000)
+        main_box = page.locator(".gc-col--main").bounding_box()
+        side_box = page.locator(".gc-col--side").bounding_box()
+        check(side_box["x"] > main_box["x"] + main_box["width"] - 1 and page.locator(".gc-col--main #h-gc-desc").count() == 1
+              and page.locator(".gc-col--side #h-gc-log").count() == 1, "on a computer the cache page has two columns (UI-24)")
+        check(page.locator(".gc-col--side").evaluate("e => getComputedStyle(e).position") == "sticky", "the right column stays while you scroll")
+        check(page.locator("#nav-recent").is_visible() and "Smoke mystery" in page.locator("#nav-recent").inner_text(), "the side menu lists recent caches (UI-24)")
+        page.screenshot(path=str(OUT / "desktop-cache-page.png"))
+        page.set_viewport_size({"width": 800, "height": 800})
+        page.wait_for_selector(".gc-cols", state="detached", timeout=3000)
+        check(page.locator("#gc-page > .gc-coord").count() == 1, "a narrower window puts the cache page back in one column")
         ctx.close()
         browser.close()
 
