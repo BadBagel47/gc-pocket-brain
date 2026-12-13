@@ -10,10 +10,10 @@ preview_urls = false
 # Pocket Query notices (name, date and download link, 7 days, at most 20) and the counter
 # for forwarded mail. No files are stored. The owner creates the namespace once
 # (Cloudflare dashboard → Storage & Databases → KV → Create, name "pocketbrain-pq") and puts
-# its id here in place of the placeholder; see worker/README.md. The id is not a secret.
+# its id here; see worker/README.md. The id is not a secret. Done 2026-12-13.
 [[kv_namespaces]]
 binding = "PQ"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "c798f18759dc4085ad36914e60872d99" # namespace pocketbrain-pq, jurisdiction EU (set at creation; the binding needs only the id)
 
 [vars]
 # The receiving server's name in the Authentication-Results header that is trusted
