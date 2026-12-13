@@ -208,7 +208,6 @@
         <div class="view__head view__head--row">
           <div>
             <h1 id="h-caches">My caches</h1>
-            <p class="lead">One folder per cache: notes, values, photos and the final.</p>
           </div>
         </div>
         <nav class="tabswitch segmented" aria-label="Caches">
@@ -259,7 +258,6 @@
       <section class="view" id="view-imported" data-view="imported" aria-labelledby="h-imported" hidden>
         <div class="view__head">
           <h1 id="h-imported">Imported caches</h1>
-          <p class="lead" id="imp-lead">From your Pocket Queries and lists on geocaching.com. Saved on this device.</p>
         </div>
         <nav class="tabswitch segmented" aria-label="Caches">
           <a href="#/caches" data-switch="caches">My folders</a>
@@ -496,7 +494,7 @@
           <div class="setting setting--stack">
             <label class="setting__label" for="set-claude-key">Your Claude API key</label>
             <p class="muted small">Optional. With a key saved, an Ask Claude button shows on the Solve tab and on cache pages, for hints when you are stuck. You pay Anthropic per question. Make a key on <a class="textlink" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>, preferably one with a low spending limit.</p>
-            <input type="password" id="set-claude-key" class="input input--mono" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…">
+            <input type="password" id="set-claude-key" class="input input--mono setting__control" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…">
             <p class="small key-state"><span id="claude-key-state"></span> <button type="button" class="link-button" id="claude-remove" hidden>Remove key</button></p>
             <p class="muted small">Saved only on this device, never in backups. Nothing is sent until you tap Send.</p>
           </div>
@@ -512,7 +510,7 @@
           <div class="setting setting--stack">
             <label class="setting__label" for="set-pq-key">Your Pocket Query key</label>
             <p class="muted small" id="set-pq-desc">For the owner's own service: Pocket Query notices and listing pictures. With the key, the app shows a new Pocket Query with a Download link, and "Search for hidden clues" also checks the listing's pictures. The service only answers in Sweden.</p>
-            <input type="password" id="set-pq-key" class="input input--mono" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="set-pq-desc">
+            <input type="password" id="set-pq-key" class="input input--mono setting__control" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="set-pq-desc">
             <p class="small key-state"><span id="pq-key-state"></span> <button type="button" class="link-button" id="pq-remove" hidden>Remove key</button></p>
             <p class="muted small">Saved only on this device, never in backups.</p>
             <p class="small" id="pq-status" role="status" aria-live="polite"></p>

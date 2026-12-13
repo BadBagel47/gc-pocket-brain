@@ -334,7 +334,6 @@ export async function renderImported() {
   card.classList.toggle('import-card--compact', has);
   card.classList.toggle('import-card--empty', !has);
   document.getElementById('imp-intro').hidden = has;
-  document.getElementById('imp-lead').hidden = has;
   document.getElementById('imp-pq').hidden = has;
   document.getElementById('imp-btn-text').textContent = tr(has ? 'Import more' : 'Import GPX or zip');
 

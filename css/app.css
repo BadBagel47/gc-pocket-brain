@@ -494,6 +494,8 @@ select:not([multiple]):not([size]) {
 }
 .textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
 .input--mono, .textarea--mono { font-family: var(--font-mono); }
+/* Placeholders in plain text: hints in the wide mono font get cut off on narrow phones. */
+.input--mono::placeholder, .textarea--mono::placeholder { font-family: var(--font-body); }
 .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 1; }
 .field .select { width: 100%; }
 
@@ -888,8 +890,9 @@ mark.mark-value { background: #CFE2C9; color: #1E2A22; border-radius: 2px; paddi
 .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--green); border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
-.key-state { margin: var(--sp-2) 0 var(--sp-1); }
-#set-claude-key { margin-top: var(--sp-2); width: 100%; }
+.key-state { margin: var(--sp-2) 0 var(--sp-1); display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-3); }
+.key-state .link-button { padding: 0; }
+#pq-status:not(:empty) { margin-top: var(--sp-2); }
 .ladder { display: grid; gap: var(--sp-3); border-top: 1px dashed var(--line); padding-top: var(--sp-3); }
 .ladder__steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); counter-reset: step; }
 .ladder__step { background: var(--card); border: 1.5px solid var(--green); border-radius: var(--radius); padding: var(--sp-3) var(--sp-3); counter-increment: step; }
