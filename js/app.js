@@ -15,7 +15,7 @@ import { initEvents, renderEvents } from './ui/events.js';
 import { renderRecent } from './ui/recent.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.12.0';
+export const APP_VERSION = '0.12.1';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.
@@ -130,7 +130,11 @@ async function showRoute({ focus = false } = {}) {
     if (route === 'gc' && !(await showImported(id))) { toast('That cache is not imported'); route = 'imported'; }
     if (route === 'caches') await renderList();
     if (route === 'imported') {
-      if (params.get('shared') === '1') await receiveShared();
+      if (params.get('shared') === '1') {
+        await receiveShared();
+        // A shared picture moved on to the image tools: that route draws itself, so stop here.
+        if (!location.hash.startsWith('#/imported')) return;
+      }
       await renderImported();
     }
   } catch (e) {
