@@ -21,10 +21,11 @@ Prioritised for: getting pictures from a listing into the image tools.
 - **D** – strong model, normal level – motion in the interface (F-039, owner 2026-12-13: "use animations wherever possible so it feels fresh")
   - F-039 – the twelve places listed in F-039 (M1–M12); all short (150–300 ms), all off with the phone's "reduce motion" setting
 
-- **E** – medium model, normal level – the map: gestures like Google Maps, markers that stand out, buttons together (F-043, F-044, F-045)
+- **E** – strong model, normal level – the map: gestures like Google Maps, markers that stand out, buttons together, projection on the map (F-043–F-046)
   - F-043 – double tap to zoom in, double tap-hold-swipe for one-handed zoom, two-finger tap to zoom out; a single tap waits until a double tap is ruled out
   - F-044 – brighter marker colours with a white edge, so they stand out from the map and each other
   - F-045 – Layers, My position and zoom in one column at the bottom right
+  - F-046 – projection in a panel on the map, with the target drawn live, tap-to-set and several legs
 
 Parked: F-023 (offline maps), F-042 (geo-kit's map part).
 
@@ -32,6 +33,7 @@ Parked: F-023 (offline maps), F-042 (geo-kit's map part).
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
+| F-046 | Projection on the map (owner 2026-12-13: it works better if you can see the map at the same time). Proposal: "Project" on the map's point card opens a low panel on the map instead of a new page: Bearing (degrees) and Distance with a unit chip (m/km/ft/mi, remembered), the start point stays on the map and the target is drawn live as you type (dashed line, orange target pin, distance label), and the map keeps both points in view above the panel and the keyboard. Tapping the map while the panel is open sets the target there and fills in bearing and distance (the reverse question). The result row has Copy, Navigate there, Save to a folder (as a stage) and "Project again from here" for puzzles with several legs (each leg stays drawn, numbered). The Projection tool under Tools gets "Show on map", which opens the same panel | Medium | v1 |
 | F-044 | Map markers that stand out (owner 2026-12-13: all markers are dark with poor contrast). Today: dark fills (Traditional #2F5D3A, Mystery #2F6FB5, Multi #C4621D …) with a dark ink edge, so they sink into the map's green and grey and into each other. Proposal: brighter fills per type (green, blue, orange, purple; found a light grey, did-not-find yellow), a white edge so each dot stands free of the map and its neighbours, and a slightly larger dot for solved finals; the legend in the Layers panel follows. Contrast checked against the map's forest, field and town colours in both themes | Medium | v1 |
 | F-045 | Map buttons together at the bottom right (owner 2026-12-13): today the zoom buttons sit at the top left, Layers at the top right and My position at the bottom right. Proposal: one column at the bottom right, within reach of the thumb: Layers, My position, then zoom in/out as one pair; the "Map" title stays at the top left, the tap hint moves so nothing overlaps; on desktop the same column | Medium | v1 |
 | F-043 | Map gestures like Google Maps, our own (owner 2026-12-13, without geo-kit's map part, F-042 parked): double tap zooms in where you tap; double tap, hold and swipe up or down zooms smoothly with one hand; a two-finger tap zooms out; pinch and drag as today. A single tap (point card, closing the Layers panel) waits until a double tap is ruled out, and is never taken from markers, the point card or the map buttons. Leaflet only has double tap and pinch, so the one-handed zoom and the two-finger tap are written for our map (`js/ui/map.js`); tested with touch events in the smoke test | Medium | v1 |
