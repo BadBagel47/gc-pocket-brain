@@ -188,7 +188,7 @@ function noHit(query) {
   }, 'Try it in Solve');
   return [
     h('p', {}, h('strong', {}, t('No tool called “{q}”.', { q: query }))),
-    h('p', { class: 'muted small' }, close.length ? 'Close matches:' : 'If it is a clue, the Solve tab tries every method at once.'),
+    h('p', { class: 'muted small' }, close.length ? 'Close matches:' : 'If it is a clue, the Brain tab tries every method at once.'),
     h('div', { class: 'chip-row' }, close.map((tool) => h('a', { class: 'chip chip--link', href: toolHref(tool.id) }, tool.title)), tryInSolve),
   ];
 }

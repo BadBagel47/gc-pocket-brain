@@ -41,6 +41,7 @@ Parked: F-023 (offline maps).
 
 | ID | Title | Done |
 |---|---|---|
+| F-041 | Bottom menu (v0.13.2, owner 2026-12-13): Tools is the first tab; the solver tab is renamed Brain (also in Swedish) with a brain icon; texts that pointed to "the Solve tab" now say Brain. The app still opens on Brain | 2026-12-13 |
 | B-008 | Small layout fixes (v0.13.1, owner 2026-12-13): the line under "My caches" and "Imported caches" is gone, so the My folders/Imported switch stays put when you switch; the key fields in Settings get the same space above them as other fields; key hints are written in the plain font so they are not cut off on narrow phones; "Remove key" lines up with the text; the Pocket Query status line gets space above it | 2026-12-13 |
 | F-037 | Share a picture to the app (v0.12.0): on Android a picture shared from another app opens in Picture information; the other image tools offer "Use <name>" for the last shared picture (`setPendingPicture`/`takePendingPicture`/`lastPicture` in js/ui/mediabase.js, also for F-038). iPhone has no share target for web apps | 2026-12-13 |
 | F-036 | Search for hidden clues (v0.11.0): a button on the cache page that, only when tapped, checks the description, hidden text, hint, page-source comments and waypoint notes on the device and lists the parts that look coded (what they look like and which method fits, no answers; hint and hidden text behind the spoiler guard), each with Solve this and Send to a tool; selected text can also be sent to a tool, and the tool's back button returns to the cache | 2026-12-12 |

@@ -342,6 +342,7 @@ def run():
         check(page.locator(".mainnav").bounding_box()["y"] > 700, "navigation sits at the bottom")
         check(page.locator(".topbar .brand").is_visible() and page.locator("#lang-chip").count() == 0, "a main tab shows the logo, without the language chip (UI-02)")
         check(page.locator('.navlink[data-route="more"]').inner_text().strip() == "Settings", "the last tab is named Settings (UI-19)")
+        check(page.locator('.navlink').first.get_attribute("data-route") == "tools" and page.locator('.navlink[data-route="solve"]').inner_text().strip() == "Brain", "Tools is the first tab and the solver tab is named Brain")
         page.screenshot(path=str(OUT / "phone-solve.png"))
         check_no_stray_text(page, "the Solve tab")
 
@@ -903,7 +904,7 @@ def run():
             page.select_option("#set-ui-lang", "sv")
         page.wait_for_selector("#view-more", state="visible")
         check(page.evaluate("document.documentElement.lang") == "sv", "the app switches to Swedish")
-        check(page.locator('.navlink[data-route="solve"]').inner_text().strip() == "Lös", "the menu is in Swedish")
+        check(page.locator('.navlink[data-route="caches"]').inner_text().strip() == "Cacher", "the menu is in Swedish")
         check(page.locator("#h-more").inner_text() == "Inställningar", "headings are in Swedish")
         page.goto(url + "#/gc/GCTEST1")
         page.wait_for_selector("#view-gc", state="visible")
