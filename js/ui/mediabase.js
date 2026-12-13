@@ -3,7 +3,7 @@
 // reader. Files, camera and microphone are used only on this device, only after the
 // user taps, and every stream stops when the page is left or the app is hidden.
 
-import { h, icon, ICONS } from './dom.js';
+import { h, icon, ICONS, raw } from './dom.js';
 import { t } from '../i18n.js';
 import { soundFileSeconds } from '../lib/spectrum.js';
 
@@ -355,4 +355,34 @@ export function level(samples) {
 /** Read a CSS custom property of the page (theme colours for canvases). */
 export function cssVar(name, fallback = '#000') {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+// ---------- A picture handed to the image tools (F-037 shared pictures, F-038 listing pictures) ----------
+
+let pending = null; // { file, fresh }
+
+/** Keep a picture for the next image tool page and open that tool ('exif', 'imagelayers' or 'qrscan'). */
+export function setPendingPicture(file, tool = 'exif') {
+  pending = { file, fresh: true };
+  location.hash = `#/tools/${tool}`;
+}
+
+/** The handed-over picture, once (a page that loads it calls this); null when there is none. */
+export function takePendingPicture() {
+  if (!pending?.fresh) return null;
+  pending.fresh = false;
+  return pending.file;
+}
+
+/** The last handed-over picture, also after it was taken, so the other image tools can use it too. */
+export function lastPicture() {
+  return pending?.file || null;
+}
+
+/** "Use the shared picture" for the image tools: loads the last handed-over picture again. */
+export function lastPictureButton(onFile) {
+  const file = lastPicture();
+  if (!file) return null;
+  return h('button', { type: 'button', class: 'button button--small', onclick: () => onFile(file) },
+    raw(t('Use {name}', { name: file.name || t('the shared picture') })));
 }

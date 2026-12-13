@@ -479,6 +479,7 @@ def run():
         check(page.locator("#tool-output th").first.inner_text().strip().upper() == "SHIFT", "the Caesar column is called Shift (UI-20)")
         page.goto(url + "#/tools/exif")
         page.wait_for_selector("#view-tool .media-file")
+        wait_until(lambda: page.locator("#tool-more").is_visible(), seconds=3)  # measured on the next frame
         check(page.locator("#tool-more").is_visible() and page.locator("#tool-desc").evaluate("e => e.scrollHeight > e.clientHeight"), "a long description is cut to two lines (UI-10)")
         page.locator("#tool-more").click()
         check(page.locator("#tool-more").get_attribute("aria-expanded") == "true" and page.locator("#tool-desc").evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "More about this tool shows the rest")
@@ -961,6 +962,24 @@ def run():
         extra.write_text("<!DOCTYPE html><title>x</title><link rel=icon href=data:,><p id=v>second</p>")
         page.goto(url + "extra-page.html"); page.wait_for_load_state("domcontentloaded")
         check(page.locator("#v").inner_text() == "second", "a page beside the app is not kept stale by the offline cache")
+        # F-037: a picture shared to the app (as the service worker keeps it) opens in the image tools
+        import base64
+        qr_b64 = base64.b64encode((REPO / "tests" / "fixtures" / "qr-coordinate.png").read_bytes()).decode()
+        page.goto(url + "#/solve"); page.wait_for_selector("#view-solve", state="visible")
+        page.evaluate("""async (b64) => {
+            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+            const cache = await caches.open('pocket-brain-shared');
+            await cache.put(new Request('./shared/1'), new Response(new Blob([bytes], { type: 'image/png' }), { headers: { 'x-file-name': 'kyrkan.png' } }));
+        }""", qr_b64)
+        page.goto(url + "#/imported?shared=1")
+        wait_until(lambda: page.locator("#h-tool").inner_text() == "Picture information (EXIF)", seconds=5)
+        check(page.locator("#h-tool").inner_text() == "Picture information (EXIF)", "a shared picture opens in the image tools (F-037)")
+        # Same page, another tool (the shared picture lives in the running app, as on the phone)
+        page.evaluate("location.hash = '#/tools/qrscan'")
+        wait_until(lambda: page.locator("#h-tool").inner_text() == "QR and barcode reader", seconds=3)
+        page.get_by_role("button", name="Use kyrkan.png").click(timeout=5000)
+        wait_until(lambda: "51.787" in page.locator("#tool-output").inner_text(), seconds=8)
+        check("N 59° 51.787 E 017° 38.164" in page.locator("#tool-output").inner_text(), "the shared picture can be used in another image tool")
         ctx.set_offline(True); state["offline"] = True
         page.goto(url + "extra-page.html"); page.wait_for_load_state("domcontentloaded")
         check(page.locator("#v").inner_text() == "second", "a page beside the app still opens offline")

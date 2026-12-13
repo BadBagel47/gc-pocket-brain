@@ -1664,4 +1664,7 @@ export const SV = Object.freeze({
   "Search again": "Sök igen",
   "Search for hidden clues": "Sök efter dolda ledtrådar",
   "Looks through the description, hidden text, hint, page source and waypoint notes on this device for parts that look coded.": "Går igenom beskrivningen, dold text, ledtråden, sidans källkod och anteckningar vid waypoints här i telefonen och letar efter delar som ser kodade ut.",
+  "The shared picture is open. Choose another image tool to look at it in other ways.": "Den delade bilden är öppen. Välj ett annat bildverktyg för att undersöka den på andra sätt.",
+  "Use {name}": "Använd {name}",
+  "the shared picture": "den delade bilden",
 });

@@ -9,12 +9,13 @@ import { initMap, showMap } from './ui/map.js';
 import { initImported, renderImported, showImported, importFiles } from './ui/imported.js';
 import { initAsk, openAsk } from './ui/ask.js';
 import { initNav, showNav, stopNav } from './ui/nav.js';
+import { setPendingPicture } from './ui/mediabase.js';
 import { initFieldNotes } from './ui/fieldnotes.js';
 import { initEvents, renderEvents } from './ui/events.js';
 import { renderRecent } from './ui/recent.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.11.0';
+export const APP_VERSION = '0.12.0';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.
@@ -175,8 +176,16 @@ async function receiveShared() {
       const res = await cache.match(key);
       if (!res) continue;
       const name = decodeURIComponent(res.headers.get('x-file-name') || 'shared.gpx');
-      files.push(new File([await res.blob()], name));
+      const blob = await res.blob();
+      files.push(new File([blob], name, { type: blob.type }));
       await cache.delete(key);
+    }
+    // A shared picture opens in the image tools (F-037); GPX and zip files are imported.
+    const picture = files.find((f) => /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp)$/i.test(f.name));
+    if (picture) {
+      setPendingPicture(picture, 'exif');
+      toast('The shared picture is open. Choose another image tool to look at it in other ways.');
+      return;
     }
     if (files.length) await importFiles(files);
     else toast('Nothing was shared. Pick the file with "Import GPX or zip".');

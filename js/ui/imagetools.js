@@ -10,6 +10,7 @@ import { formatDMM, parseCoordinate } from '../lib/coords.js';
 import {
   fileButton, privacyNote, statusLine, sectionTitle, formatBytes, readPicture, paint,
   loadJsQR, barcodeDetector, stopStream, mediaError, canUseCamera, openStream, startStopButton,
+  takePendingPicture, lastPictureButton,
 } from './mediabase.js';
 
 const PICTURE_TYPES = 'image/*,.jpg,.jpeg,.png,.gif,.webp,.heic';
@@ -106,11 +107,14 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
   form.replaceChildren(
     sectionTitle('Picture'),
     fileButton('Choose a picture', { onFile: (f) => { file = f; run(); } }),
+    lastPictureButton((f) => { file = f; run(); }),
     privacyNote('Read on this device, never sent anywhere.'),
     h('p', { class: 'muted small media-hint' }, 'Any file can be read. On an iPhone, pick photos from Files: the photo library may remove the position.'),
     field('Shortest text to list', minSel),
     status,
   );
+  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) ((f) => { file = f; run(); })(handed); }
   empty();
 }
 
@@ -193,6 +197,7 @@ export function layersPage(form, output, { session }) {
   form.replaceChildren(
     sectionTitle('Picture'),
     fileButton('Choose a picture', { accept: PICTURE_TYPES, onFile: load }),
+    lastPictureButton(load),
     privacyNote('Read on this device, never sent anywhere.'),
     field('View', viewSel),
     h('div', { class: 'button-row' },
@@ -206,6 +211,8 @@ export function layersPage(form, output, { session }) {
     field('Zoom', zoomSel),
     status,
   );
+  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) (load)(handed); }
   wrap.hidden = true;
   output.replaceChildren(wrap, found,
     h('p', { class: 'muted small media-hint' }, 'Tip: the lowest bit planes (0 and 1) show text hidden in tiny colour differences; "Random colours" shows shapes in areas that look like one colour.'),
@@ -364,10 +371,13 @@ export function qrPage(form, output, { session, renderOutput, chain }) {
     sectionTitle('Picture or camera'),
     h('div', { class: 'button-row media-buttons' },
       fileButton('Choose a picture', { accept: PICTURE_TYPES, onFile: fromFile }),
+      lastPictureButton(fromFile),
       canUseCamera() ? camBtn : null),
     status,
     privacyNote('Pictures and camera images are read on this device. Nothing is saved or sent, and the camera turns off when a code is found or you leave this page.'),
   );
+  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) (fromFile)(handed); }
   output.replaceChildren(camWrap, results);
   results.replaceChildren(h('div', { class: 'output' }, h('p', { class: 'muted' }, 'Pick a picture of the code, or scan it with the camera.')));
 }
