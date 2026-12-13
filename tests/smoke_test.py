@@ -338,7 +338,7 @@ def run():
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         page.wait_for_load_state("networkidle")
-        check(page.locator("#view-solve").is_visible(), "Solve view shows by default")
+        check(page.locator("#view-tools").is_visible(), "Tools view shows by default")
         check(page.locator(".mainnav").bounding_box()["y"] > 700, "navigation sits at the bottom")
         check(page.locator(".topbar .brand").is_visible() and page.locator("#lang-chip").count() == 0, "a main tab shows the logo, without the language chip (UI-02)")
         check(page.locator('.navlink[data-route="more"]').inner_text().strip() == "Settings", "the last tab is named Settings (UI-19)")
@@ -992,8 +992,8 @@ def run():
         page.goto(url + "fonts/LICENSE-Inter.txt"); page.wait_for_load_state("domcontentloaded")
         check("Open Font License" in page.content(), "licence file opens offline")
         page.goto(url + "?from=home"); page.wait_for_load_state("domcontentloaded")
-        page.wait_for_selector("#view-solve", state="visible", timeout=5000)
-        check(page.locator("#view-solve").is_visible(), "app still starts offline after opening a licence file")
+        page.wait_for_selector("#view-tools", state="visible", timeout=5000)
+        check(page.locator("#view-tools").is_visible(), "app still starts offline after opening a licence file")
         ctx.set_offline(False); state["offline"] = False
         ctx.close()
 

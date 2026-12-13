@@ -16,12 +16,12 @@ import { renderRecent } from './ui/recent.js';
 import { initPqMail, renderPqCard } from './ui/pqmail.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.13.2';
+export const APP_VERSION = '0.13.3';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.
 const PARENT = { tool: 'tools', cache: 'caches', imported: 'caches', gc: 'caches', events: 'caches', nav: 'map' };
-const DEFAULT_ROUTE = 'solve';
+const DEFAULT_ROUTE = 'tools';
 
 const TITLES = {
   solve: 'Brain',
