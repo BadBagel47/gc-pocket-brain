@@ -10,6 +10,7 @@ import { formatDMM, parseCoordinate } from '../lib/coords.js';
 import {
   fileButton, privacyNote, statusLine, sectionTitle, formatBytes, readPicture, paint,
   loadJsQR, barcodeDetector, stopStream, mediaError, canUseCamera, openStream, startStopButton,
+  takePendingPicture,
 } from './mediabase.js';
 
 const PICTURE_TYPES = 'image/*,.jpg,.jpeg,.png,.gif,.webp,.heic';
@@ -112,6 +113,8 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
     status,
   );
   empty();
+  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) ((f) => { file = f; run(); })(handed); }
 }
 
 // ---------- Colour layers ----------
@@ -232,7 +235,7 @@ function scaledCanvas(source, w, hgt, maxSide) {
 }
 
 /** All codes on a canvas: the browser's detector first, else jsQR and our barcode reader. */
-async function detectCodes(canvas, { thorough = true } = {}) {
+export async function detectCodes(canvas, { thorough = true } = {}) {
   const results = [];
   const add = (format, text) => { if (text && !results.some((r) => r.text === text && r.format === format)) results.push({ format, text }); };
   const det = await barcodeDetector();
@@ -370,4 +373,6 @@ export function qrPage(form, output, { session, renderOutput, chain }) {
   );
   output.replaceChildren(camWrap, results);
   results.replaceChildren(h('div', { class: 'output' }, h('p', { class: 'muted' }, 'Pick a picture of the code, or scan it with the camera.')));
+  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) (fromFile)(handed); }
 }

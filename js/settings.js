@@ -84,3 +84,26 @@ export function setClaudeKey(key) {
     return false;
   }
 }
+
+// ---------- Pocket Query key (F-020, F-038) ----------
+// The owner's personal key for the e-mail Worker on pocketbrain-api.trythis.one. Like the
+// Claude key: saved on this device only, in its own storage entry, never in backups.
+
+const PQ_KEY_STORAGE = 'pb.pqKey';
+let memoryPqKey = '';
+
+export function getPqKey() {
+  try { return localStorage.getItem(PQ_KEY_STORAGE) || ''; } catch { return memoryPqKey; }
+}
+
+/** Save the key (an empty string removes it). Returns true if it is kept after the app closes. */
+export function setPqKey(key) {
+  const clean = String(key || '').trim();
+  memoryPqKey = clean;
+  try {
+    if (clean) localStorage.setItem(PQ_KEY_STORAGE, clean); else localStorage.removeItem(PQ_KEY_STORAGE);
+    return true;
+  } catch {
+    return false;
+  }
+}

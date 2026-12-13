@@ -176,6 +176,7 @@ export function plainText(node) {
       if (c.nodeType === 3) { parts.push(c.data); continue; }
       if (c.nodeType !== 1) continue;
       const tag = c.localName;
+      if (tag === 'button') continue; // the app's own buttons (e.g. "Examine the picture"), not listing text
       if (tag === 'br') { parts.push('\n'); continue; }
       if (tag === 'td' || tag === 'th') { walk(c); parts.push('\t'); continue; }
       walk(c);

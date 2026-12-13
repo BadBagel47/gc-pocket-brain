@@ -5,7 +5,7 @@ import { readImport, findOwnFinderIds, isEventType } from '../lib/gpx.js';
 import { listImported, getImported, saveImported, setImportedMark, clearImported, listCaches, saveCache, newCache } from '../lib/store.js';
 import { formatDMM, inverse, formatDistance, parseCoordinate } from '../lib/coords.js';
 import { orderedWaypoints, moveWaypoint } from '../lib/route.js';
-import { getSettings, getClaudeKey } from '../settings.js';
+import { getSettings, getClaudeKey, getPqKey } from '../settings.js';
 import { h, icon, ICONS, copyText, openSheet, raw, vilseLink, emptyState, statusMark, buzz } from './dom.js';
 import { draftCounts } from './fieldnotes.js';
 import { rememberCache, forgetCaches } from './recent.js';
@@ -16,6 +16,8 @@ import { findClues } from '../lib/clues.js';
 import { sendTextToTool } from './tools.js';
 import { solveText } from './solve.js';
 import { splitEvents, eventStart } from './events.js';
+import { picturesOf, loadPicture, examinePicture, openInImageTools } from './picturescan.js';
+import { apiErrorText } from '../lib/pqapi.js';
 
 const META_KEY = 'pb.gc';
 const PAGE = 50;
@@ -144,8 +146,11 @@ async function filesToBytes(files) {
   return out;
 }
 
-/** Read the picked or shared files and ask how to import them. */
-export async function importFiles(files) {
+/**
+ * Read the picked or shared files and ask how to import them. onImported() runs once the
+ * user has tapped Import and the caches are saved (a Pocket Query by e-mail, F-020).
+ */
+export async function importFiles(files, { onImported = null } = {}) {
   let parsed;
   try {
     const total = files.reduce((n, f) => n + (f.size || 0), 0);
@@ -196,6 +201,7 @@ export async function importFiles(files) {
               const ids = findOwnFinderIds(parsed.caches);
               writeMeta({ lastImport: Date.now(), lastSource: title, ...(ids.length ? { finderIds: ids } : {}) });
               sheet.close();
+              try { onImported?.(); } catch { /* the import itself is done */ }
               // Plain words (UI-18): "10 caches imported", and the updated ones only when there are some.
               const total = r.added + r.updated;
               toast([tn('{n} cache imported', '{n} caches imported', total), r.updated && r.added ? tn('{n} of them updated', '{n} of them updated', r.updated) : '',
@@ -440,9 +446,13 @@ export async function showImported(code) {
   return true;
 }
 
+// The picture part of the hidden-clue search (F-038): findings, a note when it is done, the
+// progress line and a run number (a new run or another cache stops the one before).
+const PIC_UI = () => ({ picClues: null, picNote: '', picProgress: '', picBusy: false, picRun: 0 });
+
 // What the user opened on a cache page (B-003): a change redraws the page, which must
 // not close a shown hint, a whole log, an opened section or the log choice again.
-const pageUi = { code: null, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set() };
+const pageUi = { code: null, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set(), ...PIC_UI() };
 
 // A wide screen shows the cache page in two columns (UI-24): what you read on the left,
 // the coordinate, tools and your log on the right. On a phone it is one column in the
@@ -469,7 +479,7 @@ function assemble(parts) {
 const STATUS_CHIPS = [['none', 'Not started'], ['solved', 'Solved'], ['found', 'Found'], ['dnf', 'Did not find']];
 
 function renderPage(cache, folder) {
-  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set() });
+  if (pageUi.code !== cache.code) Object.assign(pageUi, { code: cache.code, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set(), ...PIC_UI(), picRun: pageUi.picRun + 1 });
   const guard = getSettings().spoilerGuard;
   const d = cache.detail || {};
   const meta = readMeta();
@@ -484,6 +494,7 @@ function renderPage(cache, folder) {
   const shortL = renderListing(d.shortDesc, d.shortHtml, { guard });
   const longL = renderListing(d.longDesc, d.longHtml, { guard });
   const descNode = h('div', { id: 'gc-desc', class: 'listing-wrap' }, shortL.node, longL.node);
+  const images = [...shortL.images, ...longL.images];
   const comments = [...shortL.comments, ...longL.comments];
   const hiddenCount = shortL.hiddenCount + longL.hiddenCount;
   const fullText = () => [plainText(shortL.node), plainText(longL.node)].filter(Boolean).join('\n\n');
@@ -591,7 +602,8 @@ function renderPage(cache, folder) {
           sendTextToTool(selectedText.slice(0, 4000), back);
         },
       }, 'Send selected text to a tool')),
-    clueSearch(cache, descNode, comments, guard, back));
+    clueSearch(cache, descNode, comments, guard, back, images));
+  if (getPqKey()) addExamineLinks(descNode, images, cache.code, back);
 
   // ---- Waypoints ----
   const wpts = orderedWaypoints(cache);
@@ -751,12 +763,89 @@ function logKind(type) {
   return 'note';
 }
 
-// ---------- Search for hidden clues (F-036) ----------
+// ---------- Search for hidden clues (F-036, pictures F-038) ----------
 
 const CLUE_SOURCE = { desc: 'Description', hidden: 'Hidden text', hint: 'Hint', comment: 'Page source', waypoint: 'Waypoint note' };
 
+// Draws the clue results in the page that is shown now; the picture search, which can
+// outlive a redraw of the page, calls it whenever it has something new.
+let redrawClues = null;
+
+/** "Examine the picture" next to each picture of the listing (with the key): opens it in the image tools. */
+function addExamineLinks(descNode, images, code, back) {
+  const names = new Map(picturesOf(images).map((p) => [p.url, p.name]));
+  descNode.querySelectorAll('.listing__img').forEach((a, i) => {
+    const img = images[i];
+    if (!img) return;
+    const pic = { url: img.url, name: names.get(img.url) || tr('Picture {n}', { n: i + 1 }) };
+    const btn = h('button', {
+      type: 'button', class: 'link-button listing__examine', 'aria-label': tr('Examine the picture: {name}', { name: pic.name }),
+      onclick: async () => {
+        if (btn.getAttribute('aria-busy') === 'true') return;
+        btn.setAttribute('aria-busy', 'true');
+        toast('Fetching the picture…', { duration: 0 });
+        try {
+          const { blob } = await loadPicture(code, pic);
+          toast('', { duration: 1 });
+          openInImageTools(blob, pic.name, 'exif', back);
+        } catch (e) {
+          toast(tr('Could not fetch the picture: {reason}', { reason: tr(apiErrorText(e)) }));
+        } finally {
+          btn.removeAttribute('aria-busy');
+        }
+      },
+    }, 'Examine the picture');
+    // The link and its button stay together on one row.
+    const row = h('span', { class: 'listing__picrow' });
+    a.replaceWith(row);
+    row.append(a, btn);
+  });
+}
+
+/**
+ * Fetch (or take the kept copy of) each picture and check it on the device. Findings go to
+ * pageUi.picClues as they come; stops when another search starts or another cache opens.
+ */
+async function searchPictures(code, pics, back) {
+  const run = ++pageUi.picRun;
+  const live = () => pageUi.picRun === run && pageUi.code === code;
+  Object.assign(pageUi, { picClues: [], picNote: '', picBusy: true });
+  let checked = 0;
+  let failed = 0;
+  let stop = null;
+  for (let i = 0; i < pics.length && live(); i += 1) {
+    const pic = pics[i];
+    pageUi.picProgress = tr('Fetching picture {i} of {n}', { i: i + 1, n: pics.length });
+    redrawClues?.();
+    let blob;
+    try {
+      ({ blob } = await loadPicture(code, pic));
+    } catch (e) {
+      failed += 1;
+      // No connection, a key that is not accepted or a service out of reach: the rest would fail too.
+      if (['offline', 'unreachable', 'unauthorized', 'blocked', 'not_configured', 'no_key'].includes(e?.code)) { stop = e; break; }
+      continue;
+    }
+    if (!live()) return;
+    pageUi.picProgress = tr('Checking picture {i} of {n}', { i: i + 1, n: pics.length });
+    redrawClues?.();
+    try {
+      for (const f of await examinePicture(blob)) pageUi.picClues.push({ ...f, picture: pic.name, url: pic.url });
+      checked += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  if (!live()) return;
+  const notes = [tn('{n} picture checked.', '{n} pictures checked.', checked)];
+  if (stop) notes.push(tr('Stopped: {reason}', { reason: tr(apiErrorText(stop)) }));
+  else if (failed) notes.push(tn('{n} picture could not be fetched or read.', '{n} pictures could not be fetched or read.', failed));
+  Object.assign(pageUi, { picNote: notes.join(' '), picProgress: '', picBusy: false });
+  redrawClues?.();
+}
+
 /** The button and its results. It runs only on a tap, on the device; results survive redraws. */
-function clueSearch(cache, descNode, comments, guard, back) {
+function clueSearch(cache, descNode, comments, guard, back, images = []) {
   const box = h('div', { class: 'clue-search' });
   const visible = descNode.cloneNode(true);
   for (const el of visible.querySelectorAll('.listing__hidden')) el.remove();
@@ -767,49 +856,96 @@ function clueSearch(cache, descNode, comments, guard, back) {
     ...comments.map((text) => ({ source: 'comment', text })),
     ...(cache.waypoints || []).filter((w) => w.note).map((w) => ({ source: 'waypoint', text: w.note })),
   ];
-  const draw = (clues) => {
-    if (!clues.length) {
-      box.replaceChildren(h('p', { class: 'muted small', role: 'status' }, 'Nothing here looks coded. Clues can also hide in pictures, the cache name or the waypoints.'));
-      return;
+  const pics = picturesOf(images);
+  const withPictures = Boolean(getPqKey()) && pics.length > 0;
+  const buttons = (text, extra) => h('div', { class: 'button-row' },
+    h('button', { type: 'button', class: 'button button--small', onclick: () => { solveText(text, toast); location.hash = '#/solve'; } }, 'Solve this'),
+    h('button', { type: 'button', class: 'button button--small', onclick: () => sendTextToTool(text, back) }, 'Send to a tool'),
+    extra);
+  const shown = (key, items) => h('button', { type: 'button', class: 'link-button', onclick: () => { pageUi.clueShown.add(key); draw(); } }, items);
+
+  const draw = () => {
+    const clues = pageUi.clues || [];
+    const found = pageUi.picClues || [];
+    const parts = [];
+    if (pageUi.clues) {
+      parts.push(clues.length
+        ? h('p', { class: 'label', role: 'status' }, tn('{n} piece looks coded', '{n} pieces look coded', clues.length))
+        : h('p', { class: 'muted small', role: 'status' }, pics.length ? 'Nothing in the text looks coded.' : 'Nothing here looks coded. Clues can also hide in pictures, the cache name or the waypoints.'));
     }
-    box.replaceChildren(
-      h('p', { class: 'label', role: 'status' }, tn('{n} piece looks coded', '{n} pieces look coded', clues.length)),
-      h('ul', { class: 'clue-list' }, clues.map((c, i) => {
-        // Hint and hidden text stay behind the spoiler guard until tapped.
-        const conceal = guard && (c.source === 'hint' || c.source === 'hidden') && !pageUi.clueShown.has(i);
-        const textEl = conceal
-          ? h('button', { type: 'button', class: 'link-button', onclick: () => { pageUi.clueShown.add(i); draw(clues); } }, 'Show the text')
-          : h('p', { class: 'mono gc-clue__text' }, raw(c.text.length > 200 ? `${c.text.slice(0, 200)}…` : c.text));
-        const meta = [tr(CLUE_SOURCE[c.source]), c.kind ? tr(c.kind) : '', c.method ? tr('fits: {method}', { method: c.method }) : tr('no simple method fits')].filter(Boolean).join(' · ');
-        return h('li', { class: 'gc-clue' },
-          h('p', { class: 'muted small' }, raw(meta)),
-          textEl,
-          h('div', { class: 'button-row' },
-            h('button', { type: 'button', class: 'button button--small', onclick: () => { solveText(c.text, toast); location.hash = '#/solve'; } }, 'Solve this'),
-            h('button', { type: 'button', class: 'button button--small', onclick: () => sendTextToTool(c.text, back) }, 'Send to a tool')));
-      })));
+    const items = clues.map((c, i) => {
+      // Hint and hidden text stay behind the spoiler guard until tapped.
+      const conceal = guard && (c.source === 'hint' || c.source === 'hidden') && !pageUi.clueShown.has(i);
+      const meta = [tr(CLUE_SOURCE[c.source]), c.kind ? tr(c.kind) : '', c.method ? tr('fits: {method}', { method: c.method }) : tr('no simple method fits')].filter(Boolean).join(' · ');
+      return h('li', { class: 'gc-clue' },
+        h('p', { class: 'muted small' }, raw(meta)),
+        conceal ? shown(i, 'Show the text') : h('p', { class: 'mono gc-clue__text' }, raw(c.text.length > 200 ? `${c.text.slice(0, 200)}…` : c.text)),
+        buttons(c.text));
+    });
+    // Findings in pictures (F-038) always stay behind the spoiler guard until tapped (Q18).
+    items.push(...found.map((f, i) => {
+      const key = `p${i}`;
+      const conceal = guard && !pageUi.clueShown.has(key);
+      const meta = [tr('Picture: {name}', { name: f.picture }), tr(f.what), f.detail].filter(Boolean).join(' · ');
+      const open = h('button', {
+        type: 'button', class: 'button button--small',
+        onclick: async () => {
+          try {
+            const { blob } = await loadPicture(cache.code, { url: f.url, name: f.picture });
+            openInImageTools(blob, f.picture, f.tool, back);
+          } catch (e) {
+            toast(tr('Could not fetch the picture: {reason}', { reason: tr(apiErrorText(e)) }));
+          }
+        },
+      }, 'Open in the image tools');
+      return h('li', { class: 'gc-clue gc-clue--picture' },
+        h('p', { class: 'muted small' }, raw(meta)),
+        conceal ? shown(key, 'Show the finding') : h('p', { class: 'mono gc-clue__text' }, raw(f.text.length > 200 ? `${f.text.slice(0, 200)}…` : f.text)),
+        buttons(f.text, open));
+    }));
+    if (items.length) parts.push(h('ul', { class: 'clue-list' }, items));
+    if (pageUi.picProgress) parts.push(h('p', { class: 'muted small clue-progress', role: 'status' }, raw(pageUi.picProgress)));
+    if (pageUi.picClues && !pageUi.picBusy) {
+      parts.push(h('p', { class: 'muted small clue-progress', role: 'status' },
+        raw([found.length ? tn('{n} finding in the pictures.', '{n} findings in the pictures.', found.length) : tr('Nothing found in the pictures.'), pageUi.picNote].filter(Boolean).join(' '))));
+    }
+    // Without the key the pictures are not checked: point to sharing a picture to the app (F-037).
+    if (pageUi.clues && pics.length && !withPictures) {
+      parts.push(h('p', { class: 'muted small' }, tn('This listing has {n} picture. Clues can hide in it: open it, then share it to Pocket Brain (Android) or save it and pick it in Picture information.',
+        'This listing has {n} pictures. Clues can hide in them: open one, then share it to Pocket Brain (Android) or save it and pick it in Picture information.', pics.length)));
+    }
+    box.replaceChildren(...parts);
+    run.disabled = pageUi.picBusy;
   };
   const run = h('button', {
     type: 'button', class: 'button button--small',
     onclick: () => {
+      if (pageUi.picBusy) return;
       run.disabled = true;
       run.textContent = tr('Searching…');
       // Let the button show its state before the work starts.
       setTimeout(() => {
         pageUi.clues = findClues(sources, { languages: getSettings().languages });
         pageUi.clueShown = new Set();
+        pageUi.picClues = null;
+        pageUi.picNote = '';
         run.disabled = false;
         run.textContent = tr('Search again');
-        draw(pageUi.clues);
+        draw();
         const status = box.querySelector('[role="status"]');
         status?.setAttribute('tabindex', '-1');
         status?.focus();
+        if (withPictures) searchPictures(cache.code, pics, back);
       }, 30);
     },
   }, pageUi.clues ? 'Search again' : 'Search for hidden clues');
-  if (pageUi.clues) draw(pageUi.clues);
+  redrawClues = () => { if (box.isConnected) draw(); };
+  if (pageUi.clues) draw();
   return h('div', { class: 'clue-wrap' },
-    h('p', { class: 'muted small' }, 'Looks through the description, hidden text, hint, page source and waypoint notes on this device for parts that look coded.'),
+    h('p', { class: 'muted small' }, withPictures
+      ? raw(tn('Looks through the description, hidden text, hint, page source and waypoint notes on this device for parts that look coded, and checks the listing\'s picture: it is fetched through your Pocket Query service and kept on this device.',
+        'Looks through the description, hidden text, hint, page source and waypoint notes on this device for parts that look coded, and checks the listing\'s {n} pictures: they are fetched through your Pocket Query service and kept on this device.', pics.length))
+      : 'Looks through the description, hidden text, hint, page source and waypoint notes on this device for parts that look coded.'),
     run, box);
 }
 

@@ -3,12 +3,13 @@
 // some private modes).
 
 const DB_NAME = 'pocket-brain';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = 'caches'; // the user's own folders
 const GC = 'gc'; // imported caches: list fields plus the user's status, keyed by GC code
 const GC_DETAIL = 'gcdetail'; // imported caches: description, hint, logs (big), keyed by GC code
 const GC_USER = 'gcuser'; // the user's marks on imported caches (solved, found, corrected); kept when imports are removed
-const STORES = [STORE, GC, GC_DETAIL, GC_USER];
+const GC_PICS = 'gcpics'; // listing pictures fetched for the hidden-clue search (F-038); never in backups
+const STORES = [STORE, GC, GC_DETAIL, GC_USER, GC_PICS];
 
 let dbPromise = null;
 let memory = null; // { storeName: Map } used when IndexedDB cannot be opened
@@ -33,6 +34,7 @@ function openDb() {
       if (!db.objectStoreNames.contains(GC)) db.createObjectStore(GC, { keyPath: 'code' });
       if (!db.objectStoreNames.contains(GC_DETAIL)) db.createObjectStore(GC_DETAIL, { keyPath: 'code' });
       if (!db.objectStoreNames.contains(GC_USER)) db.createObjectStore(GC_USER, { keyPath: 'code' });
+      if (!db.objectStoreNames.contains(GC_PICS)) db.createObjectStore(GC_PICS, { keyPath: 'id' }).createIndex('code', 'code');
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -431,11 +433,86 @@ export async function saveImported(caches, { markSolved = false, source = '', or
   return { added, updated: summaries.length - added - updated.size, waypoints: attached };
 }
 
-/** Remove all imported caches. The user's solved/found marks are kept for a later import. */
+/**
+ * Remove all imported caches and the pictures kept for them (F-038). The user's
+ * solved/found marks are kept for a later import.
+ */
 export async function clearImported() {
   await openDb();
-  if (memory) { memory[GC].clear(); memory[GC_DETAIL].clear(); return; }
-  await run('readwrite', (gc, gcDetail) => { gc.clear(); gcDetail.clear(); }, [GC, GC_DETAIL]);
+  if (memory) { memory[GC].clear(); memory[GC_DETAIL].clear(); memory[GC_PICS].clear(); return; }
+  await run('readwrite', (gc, gcDetail, pics) => { gc.clear(); gcDetail.clear(); pics.clear(); }, [GC, GC_DETAIL, GC_PICS]);
+}
+
+// ---------- Listing pictures (F-038) ----------
+// Pictures fetched for the hidden-clue search are kept for use without coverage: at most
+// PICTURES_MAX_BYTES in all, the oldest removed first. They are removed with the imported
+// caches and are never part of a backup.
+
+export const PICTURES_MAX_BYTES = 200 * 1024 * 1024;
+const pictureId = (code, url) => `${code} ${url}`;
+
+/** A kept picture { id, code, url, name, type, size, blob, savedAt }, or null. */
+export async function getPicture(code, url) {
+  await openDb();
+  const id = pictureId(code, url);
+  if (memory) { const p = memory[GC_PICS].get(id); return p ? { ...p } : null; }
+  return run('readonly', (store, done) => {
+    const req = store.get(id);
+    req.onsuccess = () => done(req.result ?? null);
+  }, GC_PICS);
+}
+
+/** All kept pictures of one cache. */
+export async function listPictures(code) {
+  await openDb();
+  if (memory) return [...memory[GC_PICS].values()].filter((p) => p.code === code).map((p) => ({ ...p }));
+  return (await run('readonly', (store, done) => {
+    const req = store.index('code').getAll(code);
+    req.onsuccess = () => done(req.result);
+  }, GC_PICS)) || [];
+}
+
+/**
+ * Keep a picture of an imported cache. Then the oldest pictures are removed until all
+ * of them together take at most maxBytes. Returns the kept record.
+ */
+export async function savePicture({ code, url, name = '', type = '', blob }, { maxBytes = PICTURES_MAX_BYTES } = {}) {
+  await openDb();
+  const rec = {
+    id: pictureId(code, url), code: String(code), url: String(url), name: String(name).slice(0, 200),
+    type: String(type || blob?.type || '').slice(0, 80), size: blob?.size || 0, blob, savedAt: Date.now(),
+  };
+  if (memory) {
+    memory[GC_PICS].set(rec.id, rec);
+  } else {
+    await run('readwrite', (store) => { store.put(rec); }, GC_PICS);
+    requestPersistence();
+  }
+  await prunePictures(maxBytes, rec.id);
+  return { ...rec };
+}
+
+/** Remove the oldest pictures (never `keep`) until the rest take at most maxBytes. */
+async function prunePictures(maxBytes, keep) {
+  let all;
+  if (memory) all = [...memory[GC_PICS].values()];
+  else {
+    all = (await run('readonly', (store, done) => {
+      const req = store.getAll();
+      req.onsuccess = () => done(req.result.map((p) => ({ id: p.id, size: p.size || 0, savedAt: p.savedAt || 0 })));
+    }, GC_PICS)) || [];
+  }
+  let total = all.reduce((n, p) => n + (p.size || 0), 0);
+  const gone = [];
+  for (const p of [...all].sort((a, b) => a.savedAt - b.savedAt)) {
+    if (total <= maxBytes) break;
+    if (p.id === keep) continue;
+    gone.push(p.id);
+    total -= p.size || 0;
+  }
+  if (!gone.length) return;
+  if (memory) { for (const id of gone) memory[GC_PICS].delete(id); return; }
+  await run('readwrite', (store) => { for (const id of gone) store.delete(id); }, GC_PICS);
 }
 
 // ---------- Backup ----------

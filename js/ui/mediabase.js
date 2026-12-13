@@ -356,3 +356,20 @@ export function level(samples) {
 export function cssVar(name, fallback = '#000') {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
+
+// ---------- A picture handed to the image tools (F-037 shared pictures, F-038 listing pictures) ----------
+
+let pending = null; // { file, fresh }
+
+/** Keep a picture for the next image tool page and open that tool ('exif', 'imagelayers' or 'qrscan'). */
+export function setPendingPicture(file, tool = 'exif') {
+  pending = { file, fresh: true };
+  location.hash = `#/tools/${tool}`;
+}
+
+/** The handed-over picture, once (a page that loads it calls this); null when there is none. */
+export function takePendingPicture() {
+  if (!pending?.fresh) return null;
+  pending.fresh = false;
+  return pending.file;
+}
