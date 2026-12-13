@@ -1391,6 +1391,6 @@ body[data-route="map"] #view-map { padding-top: 0; }
 .pqmail-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .pqmail-item + .pqmail-item { border-top: 1px dashed var(--line-soft); padding-top: var(--sp-3); }
 .pqmail-item__text { min-width: 0; overflow-wrap: anywhere; }
-.pqmail-item__link { flex-basis: 100%; }
-.pqmail-item__link p { margin: 0 0 var(--sp-1); }
+.pqmail-item__actions { align-items: center; margin-top: 0; }
+.pqmail-item__how { flex-basis: 100%; margin: 0; }
 .listing__picrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }

@@ -1,31 +1,69 @@
 // Unit tests for the app's side of the e-mail Worker (F-020, F-038): API calls and errors in
-// plain words, and the pictures kept on the device (store, in-memory fallback in Node).
+// plain words, only exact geocaching.com download links, and the pictures kept on the device
+// (store, in-memory fallback in Node).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  listPocketQueries, downloadPocketQuery, fetchListingPicture, apiErrorText, ApiError, API_BASE, ERROR_TEXT,
+  listPocketQueries, fetchListingPicture, apiErrorText, ApiError, API_BASE, ERROR_TEXT, pqDownloadLink, timeoutSignal,
 } from '../../js/lib/pqapi.js';
 import { savePicture, getPicture, listPictures, clearImported, saveImported, exportBackup } from '../../js/lib/store.js';
 
 const KEY = 'test-key-0123456789abcdefghijklmnopqrstuv';
 const answer = (body, status = 200, type = 'application/json') => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { status, headers: { 'Content-Type': type } });
 
-test('the list call sends the key and keeps only well-formed entries', async () => {
+const G1 = '0f5a2b3c-1d2e-4f60-8a9b-0c1d2e3f4a5b';
+const G2 = 'a1b2c3d4-0000-4000-8000-000000000000';
+const link = (g) => `https://www.geocaching.com/pocket/downloadpq.ashx?g=${g}`;
+
+test('the list call sends the key and keeps only exact geocaching.com download links', async () => {
   let seen;
   const fetchImpl = async (url, init) => {
     seen = { url, init };
     return answer({ items: [
-      { id: 'abc12345ff', kind: 'zip', name: 'Uppsala', received: '2026-12-10T08:00:00.000Z', size: 1234 },
-      { id: 'abc12346ff', kind: 'link', name: 'Big\u0000one', received: '2026-12-12T08:00:00.000Z' },
-      { id: '../evil', kind: 'zip', name: 'x' },
-      { id: 'abc12347ff', kind: 'other', name: 'x' },
+      { id: G1, name: 'Uppsala', received: '2026-12-10T08:00:00.000Z', link: link(G1) },
+      { id: G2, name: 'Big\u0000one', received: '2026-12-12T08:00:00.000Z', link: link(G2) },
+      // Forged or broken entries: never shown.
+      { id: G1.replace('0f', 'ff'), name: 'Fake sign-in', link: 'https://evil.example/signin' },
+      { id: G1.replace('0f', 'fe'), name: 'Wrong host', link: `https://www.geocaching.com.evil.example/pocket/downloadpq.ashx?g=${G1.replace('0f', 'fe')}` },
+      { id: G1.replace('0f', 'fd'), name: 'Other GUID', link: link(G2) },
+      { id: G1.replace('0f', 'fc'), name: 'Extra', link: `${link(G1.replace('0f', 'fc'))}&next=https://evil.example` },
+      { id: G1.replace('0f', 'fb'), name: 'No link' },
+      { id: 'javascript:alert(1)', name: 'x', link: 'javascript:alert(1)' },
+      { id: G1.toUpperCase(), name: 'Upper', link: link(G1.toUpperCase()) },
+      { id: '../evil', name: 'x', link: link('../evil') },
     ] });
   };
-  const items = await listPocketQueries(KEY, { fetchImpl, online: true });
+  const items = await listPocketQueries(` ${KEY} `, { fetchImpl, online: true });
   assert.equal(seen.url, `${API_BASE}/pq`);
-  assert.equal(seen.init.headers.Authorization, `Bearer ${KEY}`);
+  assert.equal(seen.init.headers.Authorization, `Bearer ${KEY}`, 'the key is trimmed');
   assert.equal(seen.init.credentials, 'omit');
-  assert.deepEqual(items.map((i) => [i.id, i.kind, i.name]), [['abc12346ff', 'link', 'Big one'], ['abc12345ff', 'zip', 'Uppsala']]);
+  assert.ok(seen.init.signal, 'every call has a time limit');
+  assert.deepEqual(items.map((i) => [i.id, i.name, i.link]), [[G2, 'Big one', link(G2)], [G1, 'Uppsala', link(G1)]]);
+  assert.equal(pqDownloadLink(G1), link(G1));
+  assert.equal(pqDownloadLink('x'), '');
+});
+
+test('the time limit works without AbortSignal.timeout (iOS before 16)', async () => {
+  const orig = AbortSignal.timeout;
+  try {
+    AbortSignal.timeout = undefined;
+    const limit = timeoutSignal(20);
+    assert.equal(limit.timedOut(), false);
+    await new Promise((r) => setTimeout(r, 40));
+    assert.ok(limit.signal.aborted && limit.timedOut());
+    // A fetch that never answers ends as "timeout".
+    const e = await listPocketQueries(KEY, {
+      online: true, timeout: 20,
+      fetchImpl: (u, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
+    }).catch((x) => x);
+    assert.equal(e.code, 'timeout');
+    const quick = timeoutSignal(10);
+    quick.clear();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(quick.signal.aborted, false, 'cleared when the answer came');
+  } finally {
+    AbortSignal.timeout = orig;
+  }
 });
 
 test('errors become plain words, never crashes', async () => {
@@ -53,15 +91,8 @@ test('errors become plain words, never crashes', async () => {
   assert.equal(apiErrorText(new Error('anything')), ERROR_TEXT.unreachable);
 });
 
-test('download a zip and fetch a picture through the Worker', async () => {
-  const zip = new Uint8Array([0x50, 0x4b, 3, 4, 1, 2]);
+test('fetch a picture through the Worker', async () => {
   let url = '';
-  const blob = await downloadPocketQuery(KEY, 'abc12345ff', { online: true, fetchImpl: async (u) => { url = u; return answer(zip, 200, 'application/zip'); } });
-  assert.equal(url, `${API_BASE}/pq/abc12345ff`);
-  assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [...zip]);
-  await assert.rejects(downloadPocketQuery(KEY, '../x', { online: true, fetchImpl: async () => answer(zip) }), { code: 'not_found' });
-  const gone = await downloadPocketQuery(KEY, 'abc12345ff', { online: true, fetchImpl: async () => answer({ error: 'link_only' }, 404) }).catch((e) => e);
-  assert.equal(gone.code, 'link_only');
 
   const pic = await fetchListingPicture(KEY, 'https://img.example.org/a b.jpg', {
     online: true,
@@ -95,4 +126,22 @@ test('pictures are kept per cache, at most 200 MB with the oldest removed first,
   await clearImported();
   assert.deepEqual(await listPictures('GCP1'), []);
   assert.deepEqual(await listPictures('GCP2'), []);
+});
+
+test('at most 30 pictures are kept per cache, the oldest of that cache removed first', async () => {
+  await clearImported();
+  const blob = new Blob([new Uint8Array(10)], { type: 'image/png' });
+  for (let i = 0; i < 33; i += 1) {
+    await savePicture({ code: 'GCP3', url: `https://x.example/${i}.png`, name: String(i), blob });
+    await new Promise((r) => setTimeout(r, 2));
+  }
+  await savePicture({ code: 'GCP4', url: 'https://x.example/other.png', name: 'other', blob });
+  const kept = (await listPictures('GCP3')).map((p) => Number(p.name)).sort((a, b) => a - b);
+  assert.equal(kept.length, 30);
+  assert.deepEqual(kept.slice(0, 2), [3, 4], 'the three oldest went');
+  assert.equal((await listPictures('GCP4')).length, 1, 'other caches are not touched');
+  await savePicture({ code: 'GCP5', url: 'https://x.example/a.png', name: 'a', blob }, { maxPerCache: 1 });
+  await savePicture({ code: 'GCP5', url: 'https://x.example/b.png', name: 'b', blob }, { maxPerCache: 1 });
+  assert.deepEqual((await listPictures('GCP5')).map((p) => p.name), ['b']);
+  await clearImported();
 });

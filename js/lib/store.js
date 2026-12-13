@@ -449,6 +449,7 @@ export async function clearImported() {
 // caches and are never part of a backup.
 
 export const PICTURES_MAX_BYTES = 200 * 1024 * 1024;
+export const PICTURES_PER_CACHE = 30;
 const pictureId = (code, url) => `${code} ${url}`;
 
 /** A kept picture { id, code, url, name, type, size, blob, savedAt }, or null. */
@@ -473,10 +474,11 @@ export async function listPictures(code) {
 }
 
 /**
- * Keep a picture of an imported cache. Then the oldest pictures are removed until all
- * of them together take at most maxBytes. Returns the kept record.
+ * Keep a picture of an imported cache. Then the oldest pictures of the same cache are
+ * removed until it has at most maxPerCache (Q19: 30), and the oldest of all until they
+ * together take at most maxBytes. Returns the kept record.
  */
-export async function savePicture({ code, url, name = '', type = '', blob }, { maxBytes = PICTURES_MAX_BYTES } = {}) {
+export async function savePicture({ code, url, name = '', type = '', blob }, { maxBytes = PICTURES_MAX_BYTES, maxPerCache = PICTURES_PER_CACHE } = {}) {
   await openDb();
   const rec = {
     id: pictureId(code, url), code: String(code), url: String(url), name: String(name).slice(0, 200),
@@ -487,6 +489,12 @@ export async function savePicture({ code, url, name = '', type = '', blob }, { m
   } else {
     await run('readwrite', (store) => { store.put(rec); }, GC_PICS);
     requestPersistence();
+  }
+  const mine = (await listPictures(rec.code)).sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0));
+  const extra = mine.filter((p) => p.id !== rec.id).slice(0, Math.max(0, mine.length - maxPerCache)).map((p) => p.id);
+  if (extra.length) {
+    if (memory) for (const id of extra) memory[GC_PICS].delete(id);
+    else await run('readwrite', (store) => { for (const id of extra) store.delete(id); }, GC_PICS);
   }
   await prunePictures(maxBytes, rec.id);
   return { ...rec };

@@ -7,7 +7,8 @@ compatibility_date = "2025-06-01"
 workers_dev = false
 preview_urls = false
 
-# Pocket Query zips (7 days) and link-only records. The owner creates the namespace once
+# Pocket Query notices (name, date and download link, 7 days, at most 20) and the counter
+# for forwarded mail. No files are stored. The owner creates the namespace once
 # (Cloudflare dashboard → Storage & Databases → KV → Create, name "pocketbrain-pq") and puts
 # its id here in place of the placeholder; see worker/README.md. The id is not a secret.
 [[kv_namespaces]]
@@ -16,17 +17,20 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 [vars]
 # The receiving server's name in the Authentication-Results header that is trusted
-# (Cloudflare Email Routing). Empty = accept the top header whatever server wrote it.
+# (Cloudflare Email Routing). Only the top header counts; an empty value drops all mail.
 AUTHSERV_ID = "mx.cloudflare.net"
 
 # Secrets, set by the owner (never in this file): API_KEY (the app's key, 32+ random
-# bytes) and FORWARD_TO (the owner's address for other geocaching.com mail).
+# bytes) and FORWARD_TO (the owner's address for other geocaching.com mail, at most 5 a day).
 
 # Logs are on only for the Worker's own line per mail ("kept", "forwarded" or "dropped" and
-# a short reason; never sender, subject or content). Cloudflare's automatic request logs
-# are off, so no API request (with its key or picture address) is stored.
+# a short reason; never sender, subject, link or content). Cloudflare's automatic request
+# logs and traces are off, so no API request (with its key or picture address) is stored.
 [observability]
 enabled = true
 
 [observability.logs]
 invocation_logs = false
+
+[observability.traces]
+enabled = false

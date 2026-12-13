@@ -31,14 +31,16 @@ export function picturesOf(images) {
 }
 
 /**
- * The kept copy of a picture, or a fresh one from the Worker (then kept). Returns
- * { blob, type, stored } – stored is true when no network was needed. Throws ApiError.
+ * The kept copy of a picture, or a fresh one from the Worker. A fresh one is kept only when
+ * keep is true – only for the listing's first MAX_PICTURES pictures (Q19); the store also
+ * keeps at most MAX_PICTURES per cache. Returns { blob, type, stored } – stored is true when
+ * no network was needed. Throws ApiError.
  */
-export async function loadPicture(code, pic) {
+export async function loadPicture(code, pic, { keep = true } = {}) {
   const kept = await getPicture(code, pic.url).catch(() => null);
   if (kept?.blob) return { blob: kept.blob, type: kept.type, stored: true };
   const blob = await fetchListingPicture(getPqKey(), pic.url);
-  await savePicture({ code, url: pic.url, name: pic.name, type: blob.type, blob }).catch(() => {});
+  if (keep) await savePicture({ code, url: pic.url, name: pic.name, type: blob.type, blob }, { maxPerCache: MAX_PICTURES }).catch(() => {});
   return { blob, type: blob.type, stored: false };
 }
 

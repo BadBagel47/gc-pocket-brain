@@ -1,44 +1,64 @@
-// Pocket Queries by e-mail (F-020): the key in Settings, a look for new Pocket Queries when
-// the app opens (with a key) or on "Check now", and the import, which waits for a tap
-// (decision Q17). A Pocket Query that only came as a link gets a notice to download it
-// by hand. The ids of Pocket Queries already imported are remembered on this device.
+// Pocket Queries by e-mail (F-020, decision Q20): the key in Settings, a look for new
+// Pocket Query notices when the app opens (with a key) or on "Check now", and a card on
+// the import page. geocaching.com e-mails only a download link that needs the owner's
+// login, so the app never downloads anything itself: "Download" opens the link in the
+// browser, where the owner is logged in, and the import sits right beside it (share the
+// file to Pocket Brain on Android, or "Import GPX or zip"). Only links that are exactly
+// geocaching.com's download address with a GUID are shown (checked in js/lib/pqapi.js).
+// Notices marked Done are remembered on this device.
 
 import { getPqKey, setPqKey } from '../settings.js';
-import { listPocketQueries, downloadPocketQuery, apiErrorText } from '../lib/pqapi.js';
-import { importFiles } from './imported.js';
+import { listPocketQueries, pqDownloadLink, apiErrorText } from '../lib/pqapi.js';
 import { h, raw } from './dom.js';
-import { formatBytes } from './mediabase.js';
 import { t, tn, locale } from '../i18n.js';
 
-const SEEN_KEY = 'pb.pqSeen'; // ids imported or acknowledged (device only, not in backups)
-const PQ_PAGE = 'https://www.geocaching.com/pocket/';
+const DONE_KEY = 'pb.pqDone'; // notices marked Done (device only, not in backups)
 const KEY_FORMAT = /^[A-Za-z0-9_\-+/=.~]{32,256}$/;
 
 let toast = () => {};
-const state = { items: null, checkedAt: 0, error: null, busy: false, importing: '' };
+const state = { items: null, checkedAt: 0, error: null, busy: false };
 
-function readSeen() {
+// A notice is one run of a Pocket Query: the same link may come again for a later run.
+const doneId = (item) => `${item.id}@${item.received}`;
+
+function readDone() {
   try {
-    const list = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
-    return new Set(Array.isArray(list) ? list.map(String).slice(-200) : []);
+    const list = JSON.parse(localStorage.getItem(DONE_KEY) || '[]');
+    return new Set(Array.isArray(list) ? list.map(String).slice(-100) : []);
   } catch {
     return new Set();
   }
 }
 
-function markSeen(id) {
-  const seen = readSeen();
-  seen.add(id);
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-200))); } catch { /* storage blocked */ }
+function markDone(item) {
+  const done = readDone();
+  done.add(doneId(item));
+  try { localStorage.setItem(DONE_KEY, JSON.stringify([...done].slice(-100))); } catch { /* storage blocked */ }
 }
 
-/** Stored Pocket Queries not imported (or acknowledged) on this device yet. */
-const fresh = () => (state.items || []).filter((i) => !readSeen().has(i.id));
+/** Notices not marked Done on this device, each with a link checked once more. */
+const fresh = () => {
+  const done = readDone();
+  return (state.items || []).filter((i) => !done.has(doneId(i)) && i.link && i.link === pqDownloadLink(i.id));
+};
 
 const when = (iso) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
+
+/** True on Android with the app installed: then a downloaded file can be shared to it. */
+function canShareToApp() {
+  const android = /Android/i.test(globalThis.navigator?.userAgent || '');
+  const installed = Boolean(globalThis.matchMedia?.('(display-mode: standalone)').matches);
+  return android && installed;
+}
+
+/** Open a download link in the browser (a new tab, no opener). */
+function openLink(item) {
+  const link = pqDownloadLink(item.id);
+  if (link && link === item.link) window.open(link, '_blank', 'noopener');
+}
 
 // ---------- Settings ----------
 
@@ -69,7 +89,9 @@ export function initPqMail(opts) {
     toast('Key removed from this device');
   });
   document.getElementById('pq-check').addEventListener('click', () => checkPocketQueries({ manual: true }));
-  window.addEventListener('storage', (e) => { if (e.key === null || e.key === 'pb.pqKey') { renderKeyState(); renderPqCard(); } });
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === 'pb.pqKey' || e.key === DONE_KEY) { renderKeyState(); renderPqCard(); }
+  });
   renderKeyState();
   // With a key, look for new Pocket Queries when the app opens (after the first page is drawn).
   if (getPqKey()) setTimeout(() => checkPocketQueries({ manual: false }), 800);
@@ -101,9 +123,8 @@ function renderStatus() {
 // ---------- Looking for new Pocket Queries ----------
 
 /**
- * Ask the Worker for its stored Pocket Queries. On app start (manual false) a new one
- * shows a message with Import; errors then only show in Settings and on the import page,
- * except a key that is not accepted.
+ * Ask the Worker for its stored notices. A new one shows "New Pocket Query: <name>" with
+ * Download; errors on app start only show in Settings, except a key that is not accepted.
  */
 export async function checkPocketQueries({ manual = false } = {}) {
   const key = getPqKey();
@@ -124,13 +145,16 @@ export async function checkPocketQueries({ manual = false } = {}) {
   renderPqCard();
   if (state.error) return;
   const list = fresh();
-  const zips = list.filter((i) => i.kind === 'zip');
-  if (zips.length === 1) {
-    toast(t('New Pocket Query: {name}', { name: zips[0].name }), { actionLabel: 'Import', onAction: () => importPocketQuery(zips[0]), duration: 15000 });
-  } else if (zips.length > 1) {
-    toast(tn('{n} new Pocket Query', '{n} new Pocket Queries', zips.length), { actionLabel: 'Show', onAction: showCard, duration: 15000 });
-  } else if (list.length) {
-    toast('A Pocket Query was too large to e-mail. Download it on geocaching.com.', { actionLabel: 'Show', onAction: showCard, duration: 15000 });
+  if (list.length === 1) {
+    const item = list[0];
+    toast(t('New Pocket Query: {name}', { name: item.name }), {
+      actionLabel: 'Download',
+      // The link opens in the browser; the app goes to the card, where the import waits.
+      onAction: () => { openLink(item); showCard(); },
+      duration: 15000,
+    });
+  } else if (list.length > 1) {
+    toast(tn('{n} new Pocket Query', '{n} new Pocket Queries', list.length), { actionLabel: 'Show', onAction: showCard, duration: 15000 });
   } else if (manual) {
     toast('No new Pocket Queries.');
   }
@@ -145,59 +169,39 @@ function showCard() {
   }
   const card = document.getElementById('imp-pqmail');
   card?.scrollIntoView({ block: 'center' });
-  card?.querySelector('button')?.focus();
-}
-
-/** Fetch one Pocket Query zip and hand it to the importer (which asks before saving). */
-async function importPocketQuery(item) {
-  if (state.importing) return;
-  state.importing = item.id;
-  renderPqCard();
-  document.querySelector('#toast')?.classList.remove('is-visible');
-  toast('Fetching the Pocket Query…', { duration: 0 });
-  let blob;
-  try {
-    blob = await downloadPocketQuery(getPqKey(), item.id);
-  } catch (e) {
-    state.importing = '';
-    // Gone from the service (kept 7 days): stop offering it.
-    if (e?.code === 'not_found' || e?.code === 'link_only') markSeen(item.id);
-    renderPqCard();
-    toast(apiErrorText(e));
-    return;
-  }
-  state.importing = '';
-  renderPqCard();
-  const name = `${item.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Pocket Query'}.zip`;
-  await importFiles([new File([blob], name, { type: 'application/zip' })], {
-    onImported: () => { markSeen(item.id); renderStatus(); renderPqCard(); },
-  });
+  card?.querySelector('a, button, label')?.focus();
 }
 
 // ---------- The card on the import page ----------
 
-/** New Pocket Queries (and link-only notices) at the top of Imported caches. */
+/** New Pocket Query notices at the top of Imported caches: Download, the import beside it, Done. */
 export function renderPqCard() {
   const card = document.getElementById('imp-pqmail');
   if (!card) return;
   const list = getPqKey() ? fresh() : [];
   card.hidden = !list.length;
   if (!list.length) { card.replaceChildren(); return; }
+  const share = canShareToApp();
   card.replaceChildren(
     h('h2', { class: 'label', id: 'h-pqmail' }, 'Pocket Queries by e-mail'),
     h('ul', { class: 'plain-list pqmail-list' }, list.map((item) => h('li', { class: 'pqmail-item' },
       h('div', { class: 'pqmail-item__text' },
-        h('strong', {}, raw(item.name)),
-        h('span', { class: 'muted small block' }, raw([item.received ? t('Came {when}', { when: when(item.received) }) : '', item.kind === 'zip' && item.size ? formatBytes(item.size) : ''].filter(Boolean).join(' · ')))),
-      item.kind === 'zip'
-        ? h('button', {
-          type: 'button', class: 'button button--small button--accent', disabled: Boolean(state.importing),
-          'aria-label': t('Import {name}', { name: item.name }), onclick: () => importPocketQuery(item),
-        }, state.importing === item.id ? 'Fetching…' : 'Import')
-        : h('div', { class: 'pqmail-item__link' },
-          h('p', { class: 'small' }, 'Too large to e-mail. Download it by hand on geocaching.com and import the zip here.'),
-          h('div', { class: 'button-row' },
-            h('a', { class: 'extlink', href: PQ_PAGE, target: '_blank', rel: 'noopener' }, 'Pocket Queries on geocaching.com'),
-            h('button', { type: 'button', class: 'link-button', 'aria-label': t('Got it: {name}', { name: item.name }), onclick: () => { markSeen(item.id); renderStatus(); renderPqCard(); } }, 'Got it')))))),
+        h('strong', {}, raw(t('New Pocket Query: {name}', { name: item.name }))),
+        item.received ? h('span', { class: 'muted small block' }, raw(t('Came {when}', { when: when(item.received) }))) : null),
+      h('div', { class: 'button-row pqmail-item__actions' },
+        h('a', {
+          class: 'button button--small button--accent pqmail-download', href: item.link, target: '_blank', rel: 'noopener', referrerpolicy: 'no-referrer',
+          'aria-label': t('Download {name} on geocaching.com', { name: item.name }),
+        }, 'Download'),
+        share
+          ? null
+          : h('label', { class: 'button button--small pqmail-import', for: 'gpx-input' }, 'Import GPX or zip'),
+        h('button', {
+          type: 'button', class: 'link-button', 'aria-label': t('Done: {name}', { name: item.name }),
+          onclick: () => { markDone(item); renderStatus(); renderPqCard(); },
+        }, 'Done')),
+      h('p', { class: 'muted small pqmail-item__how' }, share
+        ? 'Download opens geocaching.com in the browser, where you are logged in. Then share the downloaded file to Pocket Brain.'
+        : 'Download opens geocaching.com in the browser, where you are logged in. Then import the downloaded file here.')))),
   );
 }

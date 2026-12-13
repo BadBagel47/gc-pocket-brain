@@ -777,6 +777,9 @@ function addExamineLinks(descNode, images, code, back) {
   descNode.querySelectorAll('.listing__img').forEach((a, i) => {
     const img = images[i];
     if (!img) return;
+    // Only the first MAX_PICTURES pictures (picturesOf) are kept on the device (Q19); a
+    // picture further down is fetched for the image tools but not kept.
+    const keep = names.has(img.url);
     const pic = { url: img.url, name: names.get(img.url) || tr('Picture {n}', { n: i + 1 }) };
     const btn = h('button', {
       type: 'button', class: 'link-button listing__examine', 'aria-label': tr('Examine the picture: {name}', { name: pic.name }),
@@ -785,7 +788,7 @@ function addExamineLinks(descNode, images, code, back) {
         btn.setAttribute('aria-busy', 'true');
         toast('Fetching the picture…', { duration: 0 });
         try {
-          const { blob } = await loadPicture(code, pic);
+          const { blob } = await loadPicture(code, pic, { keep });
           toast('', { duration: 1 });
           openInImageTools(blob, pic.name, 'exif', back);
         } catch (e) {
