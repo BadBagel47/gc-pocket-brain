@@ -67,6 +67,7 @@ Project language: English (product text and README)
 - 2026-12-12: Interface lift (F-035): the owner chose all 25 proposals of the interface review (D-004); the navigation page gets no line of turn words such as "Turn slightly right" (UI-07).
 - 2026-12-12: Pocket Queries by e-mail (F-020): revived with Cloudflare (INFRA's plan, see BACKLOG); AgentMail is the reserve. Hidden-clue search (F-036) runs only when the user taps a button.
 - 2026-12-13: Listing pictures (Q16): the e-mail Worker (F-020) is only for the owner (personal key) and also fetches a cache's pictures when the owner taps "Search for hidden clues" (F-038: the pictures are checked with the image tools and kept on the phone; "Examine the picture" per picture); sharing a picture to the app on Android is for everyone (F-037). Nothing is fetched automatically.
+- 2026-12-13: E-mail and pictures (F-020, F-038): the app looks for a new Pocket Query when opened (with a key) and imports on a tap (Q17); findings from pictures stay behind the spoiler guard (Q18); at most 30 pictures per cache, 5 MB per picture, removed with the cache, 200 MB in all, oldest removed first (Q19).
 - 2026-11-28: Spoiler guard with "just a hint" is on by default and can be turned off in Settings.
 - 2026-11-28: Design style "Field notebook" (row A of the sketches). Contour rings are perfect circles and always drawn behind content.
 - 2026-11-28: geocachingtoolbox.com is used as a checklist of tools; all code and text are our own.
