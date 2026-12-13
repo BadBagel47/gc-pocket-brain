@@ -7,7 +7,8 @@ compatibility_date = "2025-06-01"
 workers_dev = false
 preview_urls = false
 
-# Pocket Query zips (7 days) and link-only records. The owner creates the namespace once
+# Pocket Query mails as they came (7 days, at most 20), link-only records and the forward
+# counter. The owner creates the namespace once
 # (Cloudflare dashboard → Storage & Databases → KV → Create, name "pocketbrain-pq") and puts
 # its id here in place of the placeholder; see worker/README.md. The id is not a secret.
 [[kv_namespaces]]
@@ -24,9 +25,12 @@ AUTHSERV_ID = "mx.cloudflare.net"
 
 # Logs are on only for the Worker's own line per mail ("kept", "forwarded" or "dropped" and
 # a short reason; never sender, subject or content). Cloudflare's automatic request logs
-# are off, so no API request (with its key or picture address) is stored.
+# and traces are off, so no API request (with its key or picture address) is stored.
 [observability]
 enabled = true
 
 [observability.logs]
 invocation_logs = false
+
+[observability.traces]
+enabled = false
