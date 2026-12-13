@@ -119,7 +119,7 @@ export async function listPocketQueries(key, opts = {}) {
     .slice(0, 50)
     .map((i) => ({
       id: i.id,
-      name: String(i.name || 'Pocket Query').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120) || 'Pocket Query',
+      name: String(i.name || 'Pocket Query').replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 120) || 'Pocket Query',
       received: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(i.received)) ? String(i.received) : '',
       link: pqDownloadLink(i.id),
     }))

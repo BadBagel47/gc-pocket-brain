@@ -358,7 +358,8 @@ export function pqName(subject) {
   const m = /pocket\s*query\s*[:\-–]\s*(.+)$/i.exec(s);
   const name = m ? m[1] : '';
   // Plain text only, short enough for KV metadata (1 kB).
-  return name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 120) || 'Pocket Query';
+  // Control and bidi characters (e.g. U+202E) could make a name read differently.
+  return name.replace(/[\u0000-\u001f\u007f<>\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 120) || 'Pocket Query';
 }
 
 /**

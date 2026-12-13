@@ -544,3 +544,27 @@ test('a slow picture server times out, also while sending the body', async () =>
   assert.ok(Date.now() - started < 2000);
   assert.ok(cancelled, 'the body is cancelled');
 });
+
+test('review 2: folded first line, ARC disagreement, long headers, trailing dots, SVG, bidi names', async () => {
+  const { checkPictureUrl } = await import('../../worker/src/index.js');
+  assert.equal(checkPictureUrl('http://trythis.one../x.png').error, 'url_not_allowed');
+  assert.equal(checkPictureUrl('http://pocketbrain-api.trythis.one../x.png').error, 'url_not_allowed');
+  const { pqName } = await import('../../worker/src/mail.js');
+  assert.ok(!/[‮⁦]/.test(pqName('[GEO] Pocket Query: Ab‮ba⁦c')));
+});
+
+test('review 2: a folded first line, a disagreeing ARC result and a huge header block are dropped', async () => {
+  // Folded-line injection: a first line that starts with white space is never trusted.
+  let e = env();
+  assert.deepEqual(await handleEmail(message(mail({ extraTop: '\t; dkim=pass header.d=geocaching.com' })), e), { outcome: 'dropped', reason: 'ambiguous' });
+  // The receiving server's ARC result must agree with its Authentication-Results.
+  e = env();
+  const arcBad = 'ARC-Authentication-Results: i=1; mx.cloudflare.net; dkim=none';
+  assert.equal((await handleEmail(message(mail({ extraHeaders: [arcBad] })), e)).outcome, 'dropped');
+  e = env();
+  const arcGood = 'ARC-Authentication-Results: i=1; mx.cloudflare.net; dkim=pass header.d=geocaching.com header.s=s1';
+  assert.equal((await handleEmail(message(mail({ extraHeaders: [arcGood] })), e)).outcome, 'kept');
+  // Over 64 KB of headers.
+  e = env();
+  assert.deepEqual(await handleEmail(message(mail({ extraHeaders: [`X-Pad: ${'a'.repeat(70000)}`] })), e), { outcome: 'dropped', reason: 'too_large' });
+});

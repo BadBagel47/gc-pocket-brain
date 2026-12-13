@@ -21,13 +21,14 @@
 
 import {
   bytesToBinary, splitHeaderBody, parseHeaders, parseAuthResults, dkimPassForGeocaching, firstAuthResults,
-  subjectOf, classifyGeocachingMail, addressedToUs, pqDownloadLink, GUID, PQ_ADDRESS,
+  subjectOf, classifyGeocachingMail, addressedToUs, pqDownloadLink, GUID, PQ_ADDRESS, headerValues,
 } from './mail.js';
 
 export const ALLOWED_ORIGIN = 'https://pocketbrain.trythis.one';
 export const PQ_TTL = 7 * 24 * 60 * 60; // seconds a notice is kept
 export const MAX_ENTRIES = 20; // notices kept at most; the oldest goes first
 export const MAX_RAW_SIZE = 1024 * 1024; // larger mail is dropped unread (notices are small)
+const MAX_HEADER = 64 * 1024; // header blocks above this cost too much CPU and are never a notice
 export const READ_MAX = 256 * 1024; // at most this much of a mail is read
 export const REFRESH_AFTER = 12 * 60 * 60 * 1000; // the same link again after this counts as a new run
 export const FORWARD_LIMIT = 5; // forwards per FORWARD_WINDOW
@@ -150,6 +151,11 @@ export async function handleEmail(message, env, now = Date.now()) {
     return drop('unreadable');
   }
   const { header } = splitHeaderBody(s);
+  // Long header blocks cost CPU on the free plan and are never a real notice.
+  if (header.length > MAX_HEADER) return drop('too_large');
+  // A first line that starts with white space would be glued onto the header above it,
+  // possibly onto the receiving server's own result line (folded-line injection).
+  if (/^[ \t]/.test(header)) return drop('ambiguous');
   // Only the top Authentication-Results header counts: the receiving server (Cloudflare)
   // adds it above anything the sender may have written into the mail.
   const authValue = firstAuthResults(header) || firstOfJoined(message.headers?.get?.('authentication-results'));
@@ -158,6 +164,13 @@ export async function handleEmail(message, env, now = Date.now()) {
   const want = String(env.AUTHSERV_ID ?? 'mx.cloudflare.net').trim().toLowerCase();
   if (!want || auth.authservId !== want) return drop('authserv');
   if (!dkimPassForGeocaching(auth)) return drop('not_verified');
+  // When the receiving server also wrote an ARC result (i=1), it must agree: a sender
+  // cannot reach both lines with one trick.
+  const arc = firstArcResults(header, want);
+  if (arc !== null) {
+    const arcParsed = parseAuthResults(arc);
+    if (!arcParsed || !dkimPassForGeocaching(arcParsed)) return drop('not_verified');
+  }
   if (!addressedToUs(parseHeaders(header))) return drop('recipient');
   if (!env.PQ) return drop('no_storage');
 
@@ -277,13 +290,22 @@ export function isPrivateIPv4(host) {
  * subdomains, wildcard-DNS services (nip.io, sslip.io …), private IPv4 ranges and every IPv6
  * address written as a number.
  */
+/** The receiving server's own ARC-Authentication-Results (i=1) result part, or null when there is none. */
+function firstArcResults(header, authservId) {
+  for (const v of headerValues(parseHeaders(header), 'arc-authentication-results')) {
+    const m = /^\s*i\s*=\s*1\s*;\s*(.*)$/s.exec(v);
+    if (m && m[1].trim().toLowerCase().startsWith(authservId)) return m[1];
+  }
+  return null;
+}
+
 export function checkPictureUrl(raw) {
   if (typeof raw !== 'string' || !raw || raw.length > 2048) return { error: 'bad_url' };
   let url;
   try { url = new URL(raw); } catch { return { error: 'bad_url' }; }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return { error: 'bad_url' };
   if (url.username || url.password || url.port) return { error: 'url_not_allowed' };
-  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  const host = url.hostname.toLowerCase().replace(/\.+$/, ''); // all trailing dots (trythis.one.. too)
   if (!host || host.startsWith('[') || host.includes(':')) return { error: 'url_not_allowed' };
   if (host === 'localhost' || !host.includes('.') || PRIVATE_SUFFIXES.some((s) => host.endsWith(s))) return { error: 'url_not_allowed' };
   if (BLOCKED_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`))) return { error: 'url_not_allowed' };
@@ -329,7 +351,8 @@ export async function fetchPicture(raw, fetchImpl = fetch, { timeout = PICTURE_T
     }
     if (!res.ok) { res.body?.cancel?.().catch(() => {}); return { error: 'upstream_status', status: res.status }; }
     const type = (res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-    if (!/^image\/[a-z0-9.+-]{1,60}$/.test(type)) { res.body?.cancel?.().catch(() => {}); return { error: 'not_an_image' }; }
+    // SVG is no help to the pixel tools and can carry script: refused like other non-pictures.
+    if (!/^image\/[a-z0-9.+-]{1,60}$/.test(type) || type === 'image/svg+xml') { res.body?.cancel?.().catch(() => {}); return { error: 'not_an_image' }; }
     if (Number(res.headers.get('Content-Length')) > PICTURE_MAX) { res.body?.cancel?.().catch(() => {}); return { error: 'too_large' }; }
     let bytes;
     try {
