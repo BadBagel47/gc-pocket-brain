@@ -1379,3 +1379,18 @@ body[data-route="map"] #view-map { padding-top: 0; }
 .clue-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-3); }
 .gc-clue { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-2); background: var(--card); }
 .gc-clue__text { overflow-wrap: anywhere; }
+
+/* Pictures in the hidden-clue search (F-038) */
+.gc-clue--picture { border-color: var(--dashed); }
+.clue-progress { margin: var(--sp-2) 0 0; }
+.listing__examine { margin: 2px var(--sp-2) 2px 0; font-size: var(--fs-help); vertical-align: middle; }
+
+/* Pocket Queries by e-mail (F-020) */
+.pqmail { margin-bottom: var(--sp-4); display: grid; gap: var(--sp-2); }
+.pqmail-list { display: grid; gap: var(--sp-3); padding-left: 0; list-style: none; margin: 0; }
+.pqmail-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.pqmail-item + .pqmail-item { border-top: 1px dashed var(--line-soft); padding-top: var(--sp-3); }
+.pqmail-item__text { min-width: 0; overflow-wrap: anywhere; }
+.pqmail-item__link { flex-basis: 100%; }
+.pqmail-item__link p { margin: 0 0 var(--sp-1); }
+.listing__picrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }

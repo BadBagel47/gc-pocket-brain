@@ -13,6 +13,7 @@ import { setPendingPicture } from './ui/mediabase.js';
 import { initFieldNotes } from './ui/fieldnotes.js';
 import { initEvents, renderEvents } from './ui/events.js';
 import { renderRecent } from './ui/recent.js';
+import { initPqMail, renderPqCard } from './ui/pqmail.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
 export const APP_VERSION = '0.12.0';
@@ -132,6 +133,7 @@ async function showRoute({ focus = false } = {}) {
     if (route === 'imported') {
       if (params.get('shared') === '1') await receiveShared();
       await renderImported();
+      renderPqCard();
     }
   } catch (e) {
     toast(/newer version/.test(e?.message || '') ? e.message : 'Something went wrong opening this page.');
@@ -374,6 +376,7 @@ initAsk({ toast: showToast });
 initNav({ toast: showToast });
 initFieldNotes({ toast: showToast });
 initEvents({ toast: showToast });
+initPqMail({ toast: showToast });
 window.addEventListener('pb-db-blocked', () => showToast('Close other Pocket Brain tabs or windows to finish the update.', { duration: 0 }));
 $('#solve-ask').addEventListener('click', () => openAsk({ text: $('#clue').value }));
 initMap({ toast: showToast });

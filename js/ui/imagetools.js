@@ -113,9 +113,9 @@ export function exifPage(form, output, { session, renderOutput, chain }) {
     field('Shortest text to list', minSel),
     status,
   );
+  empty();
   // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
   { const handed = takePendingPicture(); if (handed) ((f) => { file = f; run(); })(handed); }
-  empty();
 }
 
 // ---------- Colour layers ----------
@@ -211,13 +211,12 @@ export function layersPage(form, output, { session }) {
     field('Zoom', zoomSel),
     status,
   );
-  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
-  { const handed = takePendingPicture(); if (handed) (load)(handed); }
   wrap.hidden = true;
   output.replaceChildren(wrap, found,
     h('p', { class: 'muted small media-hint' }, 'Tip: the lowest bit planes (0 and 1) show text hidden in tiny colour differences; "Random colours" shows shapes in areas that look like one colour.'),
     h('p', { class: 'muted small media-hint' }, 'The browser loses the colour of fully transparent pixels and rounds it in partly transparent ones, so bits hidden there cannot be shown.'));
-  draw();
+  draw();  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) load(handed); }
 }
 
 // ---------- QR and barcode reader ----------
@@ -239,7 +238,7 @@ function scaledCanvas(source, w, hgt, maxSide) {
 }
 
 /** All codes on a canvas: the browser's detector first, else jsQR and our barcode reader. */
-async function detectCodes(canvas, { thorough = true } = {}) {
+export async function detectCodes(canvas, { thorough = true } = {}) {
   const results = [];
   const add = (format, text) => { if (text && !results.some((r) => r.text === text && r.format === format)) results.push({ format, text }); };
   const det = await barcodeDetector();
@@ -376,8 +375,8 @@ export function qrPage(form, output, { session, renderOutput, chain }) {
     status,
     privacyNote('Pictures and camera images are read on this device. Nothing is saved or sent, and the camera turns off when a code is found or you leave this page.'),
   );
-  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
-  { const handed = takePendingPicture(); if (handed) (fromFile)(handed); }
   output.replaceChildren(camWrap, results);
   results.replaceChildren(h('div', { class: 'output' }, h('p', { class: 'muted' }, 'Pick a picture of the code, or scan it with the camera.')));
+  // A picture handed over from a share or a cache page (F-037, F-038) loads at once.
+  { const handed = takePendingPicture(); if (handed) (fromFile)(handed); }
 }

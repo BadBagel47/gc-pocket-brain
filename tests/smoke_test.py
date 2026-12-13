@@ -11,10 +11,11 @@ import functools, http.server, io, json, os, re, shutil, socketserver, sys, temp
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from smoke_media import check_media
+from smoke_pq import check_pocket_queries
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "tests" / "output"
-SKIP = {".git", "tests", "docs", "node_modules"}
+SKIP = {".git", "tests", "docs", "node_modules", "worker"}
 
 
 SERVE_ROOT = {}
@@ -996,6 +997,7 @@ def run():
         ctx.close()
 
         check_extras(browser, url, errors)
+        check_pocket_queries(browser, url, check, wait_until, OUT, errors, pq_zip, _cache, _escape)
 
         print("Desktop (1280x800)")
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
