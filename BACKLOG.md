@@ -5,10 +5,13 @@ The detailed tool checklist per version is in [docs/PROJECT.md](docs/PROJECT.md)
 
 ## Proposed runs
 
-Prioritised for: what the owner asked for most recently (2026-12-12).
+Prioritised for: getting pictures from a listing into the image tools.
 
-- **A** – strong model, high level – Pocket Queries by e-mail – waits for the owner's yes to INFRA (Q33)
-  - F-020 – pocketbrain@trythis.one → our Email Worker (only DKIM-checked mail from geocaching.com; everything else forwarded to the owner's address) → the zip kept 7 days in KV → the app fetches it from pocketbrain-api.trythis.one with a personal key kept on the phone
+- **A** – strong model, medium level – Share a picture to the app (for everyone)
+  - F-037 – On Android, Pocket Brain takes a picture shared from another app (long-press → Share → Pocket Brain) and opens it in the image tools; iPhone cannot (web apps get no share target there)
+- **B** – strong model, high level – Pocket Queries by e-mail and the cache's pictures – waits for the owner's yes to INFRA (Q33)
+  - F-020 – pocketbrain@trythis.one → our Email Worker → the zip kept 7 days in KV → the app fetches it with the owner's personal key
+  - F-038 – The same Worker fetches a listing's pictures when the owner taps: "Examine the picture" on each picture, and "Fetch this cache's pictures" to keep them all on the phone for use without coverage; only for the owner's key, only picture files up to a size limit
 
 Parked: F-023 (offline maps), D-003 (check how a geocaching.com list becomes a Pocket Query).
 
@@ -16,6 +19,8 @@ Parked: F-023 (offline maps), D-003 (check how a geocaching.com list becomes a P
 
 | ID | Title | Priority | Version |
 |---|---|---|---|
+| F-037 | Share a picture to the app (owner 2026-12-13, Q16): on Android, accept a picture shared from another app (extend the manifest share target, which already takes GPX/zip) and open it in the image tools (EXIF, colour layers, QR reader); for everyone, no server. iPhone has no share target for web apps | Medium | v2 |
+| F-038 | A cache's pictures through our Worker (owner 2026-12-13, Q16; builds on F-020): geocaching.com's picture server does not let web pages read pictures, so the Worker on pocketbrain-api.trythis.one fetches them – only with the owner's personal key, only picture files, with a size limit, never as an open proxy. On the cache page: "Examine the picture" next to each picture, and "Fetch this cache's pictures" that keeps them on the phone for use without coverage (nothing fetched until tapped) | Medium | v2 |
 | F-020 | Pocket Queries by e-mail (revived 2026-12-12, owner: Cloudflare, AgentMail as reserve). INFRA's plan (2026-12-12): Cloudflare Email Routing for trythis.one is on; INFRA routes pocketbrain@trythis.one to our Worker and sets up pocketbrain-api.trythis.one. We build and run the Worker in this repo (Workers Builds, shared build token, workers_dev = false, preview_urls = false). Only mail with dkim=pass for geocaching.com is taken; everything else goes on with message.forward() to the owner's address (also geocaching.com's confirmation mail). The zip is kept as it came in KV with expirationTtl 7 days (25 MB per mail; owner creates the KV namespace; R2 needs a payment card). One random key (32+ bytes) as a Worker secret set by the owner, sent as Authorization: Bearer, compared in constant time, never logged. API behind the Sweden-only rule (an exception can be added later); CORS only for https://pocketbrain.trythis.one. Large PQs are only e-mailed as links and still need downloading by hand | Medium | v2 |
 | D-003 | Parked: check how to turn a geocaching.com list (e.g. the "solved" list) into a Pocket Query ("Bookmark Pocket Query"), so it can run on a schedule. Until then the list is downloaded as GPX, which the app also imports | Low | Parked |
 | F-023 | Parked 2026-12-08: the map is streamed for now. Offline maps: save a chosen area for use without a connection. Not from tile.openstreetmap.org (its policy forbids offline/bulk download). Proposal to look at later: Thunderforest with the user's own free key (Hobby Project plan, 150,000 tiles a month; its terms allow caching tiles in the browser and on the device for offline use); the key is pasted in Settings like the Claude key. Alternative: own map files built from open map data (Protomaps) | Medium | v2 |
