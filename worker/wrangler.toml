@@ -1,0 +1,32 @@
+name = "pocketbrain"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+# Reached only at https://pocketbrain-api.trythis.one (behind the Sweden-only rule) and by
+# Email Routing for pocketbrain-pq@trythis.one. trythis-infra connects both after the first
+# deploy: no routes here, no workers.dev or preview URLs.
+workers_dev = false
+preview_urls = false
+
+# Pocket Query zips (7 days) and link-only records. The owner creates the namespace once
+# (Cloudflare dashboard → Storage & Databases → KV → Create, name "pocketbrain-pq") and puts
+# its id here in place of the placeholder; see worker/README.md. The id is not a secret.
+[[kv_namespaces]]
+binding = "PQ"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+# The receiving server's name in the Authentication-Results header that is trusted
+# (Cloudflare Email Routing). Empty = accept the top header whatever server wrote it.
+AUTHSERV_ID = "mx.cloudflare.net"
+
+# Secrets, set by the owner (never in this file): API_KEY (the app's key, 32+ random
+# bytes) and FORWARD_TO (the owner's address for other geocaching.com mail).
+
+# Logs are on only for the Worker's own line per mail ("kept", "forwarded" or "dropped" and
+# a short reason; never sender, subject or content). Cloudflare's automatic request logs
+# are off, so no API request (with its key or picture address) is stored.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
