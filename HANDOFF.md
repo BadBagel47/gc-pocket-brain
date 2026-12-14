@@ -1,6 +1,6 @@
 # HANDOFF
 
-Rules version: v1.14
+Rules version: v1.17 (adapted 2026-12-14)
 Inventory: 2026-11-28
 Project language: English (product text and README)
 
@@ -129,4 +129,8 @@ Project language: English (product text and README)
 - Done (2026-12-07): GitHub Pages turned on (branch `main`, root). The site loads at https://badbagel47.github.io/gc-pocket-brain/.
 
 ## Pending adaptation
-None.
+From rules v1.15–v1.17 (2026-12-14), waiting for the owner:
+- 1.1 Security settings (owner, one time): secret scanning with push protection and CodeQL default setup are off (checked 2026-12-14; Dependabot security updates are on, no open Dependabot alerts). Turn on at https://github.com/BadBagel47/gc-pocket-brain/settings/security_analysis
+- 2.1 Check the app against WEB.md's new points (v1.16: symbols centred on text, no zoom when tapping text fields, no text selection on long press of buttons, hover only with a mouse, right keyboard and autofill, tap targets of about 44 px, reduced motion) and put what is found in the backlog.
+- 2.2 Check product text against the "no filler" rule (v1.17, e.g. long descriptions under settings) and put proposals in the backlog; nothing is removed without a go-ahead.
+- 2.3 Design choice (WEB.md v1.16): record that Pocket Brain keeps its own design ("Field notebook", 2026-11-28) rather than the shared base design. Recommendation: own design.
