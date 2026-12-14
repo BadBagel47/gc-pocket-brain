@@ -5,6 +5,8 @@ Inventory: 2026-11-28
 Project language: English (product text and README)
 
 ## Current state
+- Versions 0.13.1–0.13.4 (2026-12-13): the line under "My caches"/"Imported caches" removed so the switch stays put, key fields in Settings spaced like other fields (B-008); Tools first in the bottom menu and the solver tab renamed Brain with a brain icon (F-041); the app opens on Tools; framed controls take the colour of the surface they sit on via `--surface`, so the contour rings no longer show through (B-007).
+- E-mail Worker (F-020) live test, 2026-12-13: the owner's setup steps 1–8 are done; geocaching.com's address confirmation arrived and was forwarded (`forwarded`/`geocaching` in the Worker log), so Email Routing, the DKIM check and forwarding work. Waiting for the first real Pocket Query notice (none had reached the Worker yet).
 - Version 0.13.0 (2026-12-13, released): Pocket Query notices by e-mail (F-020: Worker in `worker/`, app side in Settings, on open and on the Imported page) and pictures in the hidden-clue search (F-038: store `gcpics`, DB version 3). Rebuilt the same day after decision Q20 and a security review (see "E-mail Worker (F-020)"); released in the app, but not live until the owner has done the one-time steps and the MUST-DO live test. Also fixed: a shared picture (F-037) was hidden again by the import page drawing behind it.
 - Version 0.12.1 (2026-12-13): a shared picture (F-037) is no longer hidden again by the import page drawing behind it.
 - Version 0.12.0 (2026-12-13): pictures shared to the app on Android open in the image tools (F-037; the manifest share target also accepts images; `setPendingPicture()` in js/ui/mediabase.js hands a picture to the image tools).
