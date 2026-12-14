@@ -184,6 +184,7 @@ function resultRow(result, index, guard, toast) {
       const open = head.getAttribute('aria-expanded') !== 'true';
       head.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
+      if (open) panel.classList.add('open-in');
       if (open && !panel.childNodes.length) panel.append(...[coordTag(result), answerArea(result, { guard, best: false, toast })].filter(Boolean));
     },
   },

@@ -157,9 +157,23 @@ export function buzz(ms = 30) {
 }
 
 /** Copy text and report through the given toast function. */
+// The button last pressed, so a copy can confirm itself on it (F-039 M10).
+let lastPressed = null;
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => { lastPressed = e.target?.closest?.('button, a'); }, true);
+
+/** A short pulse on the button that did something, next to the toast. */
+export function pulse(el = lastPressed) {
+  if (!el?.isConnected) return;
+  el.classList.remove('did-it');
+  void el.offsetWidth; // restart the animation
+  el.classList.add('did-it');
+  setTimeout(() => el.classList.remove('did-it'), 700);
+}
+
 export async function copyText(text, toast) {
   try {
     await navigator.clipboard.writeText(text);
+    pulse();
     toast('Copied');
   } catch {
     toast('Copying is blocked here – select the text and copy it by hand.');
@@ -192,8 +206,14 @@ export function openSheet({ title, content = [], onClose = null, label = '', bac
   const close = () => {
     if (closed) return;
     closed = true;
-    if (dialog.open) dialog.close();
-    dialog.remove();
+    // A short fade out (F-039 M4), except for people who asked for less motion.
+    if (dialog.open && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dialog.classList.add('is-closing');
+      setTimeout(() => { if (dialog.open) dialog.close(); dialog.remove(); }, 160);
+    } else {
+      if (dialog.open) dialog.close();
+      dialog.remove();
+    }
     onClose?.();
     if (opener && opener.isConnected) opener.focus?.();
   };

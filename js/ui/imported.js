@@ -400,10 +400,13 @@ export async function renderImported() {
     more.hidden = true;
     return;
   }
-  list.replaceChildren(...shown.slice(0, state.shown).map(({ c, s, d }) => h('a', { class: `cache-card cache-card--${s}`, href: `#/gc/${encodeURIComponent(c.code)}` },
+  // Cards that were not in the list before come in softly (F-039 M7); the rest stay put.
+  const before = new Set([...list.querySelectorAll('.cache-card')].map((el) => el.getAttribute('href')));
+  let fresh = 0;
+  list.replaceChildren(...shown.slice(0, state.shown).map(({ c, s, d }) => h('a', { class: `cache-card cache-card--${s}${before.has(`#/gc/${encodeURIComponent(c.code)}`) ? '' : ` card-in card-in--${Math.min(fresh++, 8)}`}`, href: `#/gc/${encodeURIComponent(c.code)}` },
     h('div', { class: 'cache-card__top' },
       h('span', { class: 'cache-card__code' }, raw([c.code, c.type, c.difficulty ? `D${c.difficulty}/T${c.terrain ?? '?'}` : ''].filter(Boolean).join(' · '))),
-      statusMark(s)),
+      freshStamp(statusMark(s), c.code, s)),
     h('div', { class: 'cache-card__row' },
       h('span', { class: 'cache-card__name' }, raw(c.name)),
       Number.isFinite(d) ? h('span', { class: 'cache-card__dist' }, formatDistance(d)) : null),
@@ -448,10 +451,17 @@ export async function showImported(code) {
 
 // The picture part of the hidden-clue search (F-038): findings, a note when it is done, the
 // progress line and a run number (a new run or another cache stops the one before).
-const PIC_UI = () => ({ picClues: null, picNote: '', picProgress: '', picBusy: false, picRun: 0 });
+const PIC_UI = () => ({ picClues: null, picNote: '', picProgress: '', picShare: 0, picBusy: false, picRun: 0 });
 
 // What the user opened on a cache page (B-003): a change redraws the page, which must
 // not close a shown hint, a whole log, an opened section or the log choice again.
+// The cache just marked found: its FOUND stamp lands on the card the next time the list shows (F-039 M9).
+let freshFound = '';
+function freshStamp(mark, code, status) {
+  if (mark && status === 'found' && code === freshFound) { mark.classList.add('stamp--new'); freshFound = ''; }
+  return mark;
+}
+
 const pageUi = { code: null, hint: false, logs: new Set(), details: new Set(), logOpen: false, clues: null, clueShown: new Set(), ...PIC_UI() };
 
 // A wide screen shows the cache page in two columns (UI-24): what you read on the left,
@@ -689,7 +699,7 @@ function renderPage(cache, folder) {
       'aria-pressed': String(status === id || (id === 'none' && status === 'in-progress')),
       // "Not started" on a cache the file says is found is kept as a choice; otherwise it clears the mark.
       onclick: () => {
-        if (id === 'found' && status !== 'found') buzz();
+        if (id === 'found' && status !== 'found') { buzz(); freshFound = cache.code; }
         save({ status: id === 'none' && !cache.foundInFile ? '' : id }, `#gc-page [data-status="${id}"]`);
       },
       dataset: { status: id },
@@ -819,6 +829,7 @@ async function searchPictures(code, pics, back) {
   for (let i = 0; i < pics.length && live(); i += 1) {
     const pic = pics[i];
     pageUi.picProgress = tr('Fetching picture {i} of {n}', { i: i + 1, n: pics.length });
+    pageUi.picShare = (i + 1) / pics.length / 2; // fetching is the first half of the bar
     redrawClues?.();
     let blob;
     try {
@@ -831,6 +842,7 @@ async function searchPictures(code, pics, back) {
     }
     if (!live()) return;
     pageUi.picProgress = tr('Checking picture {i} of {n}', { i: i + 1, n: pics.length });
+    pageUi.picShare = 0.5 + (i + 1) / pics.length / 2;
     redrawClues?.();
     try {
       for (const f of await examinePicture(blob)) pageUi.picClues.push({ ...f, picture: pic.name, url: pic.url });
@@ -907,7 +919,13 @@ function clueSearch(cache, descNode, comments, guard, back, images = []) {
         buttons(f.text, open));
     }));
     if (items.length) parts.push(h('ul', { class: 'clue-list' }, items));
-    if (pageUi.picProgress) parts.push(h('p', { class: 'muted small clue-progress', role: 'status' }, raw(pageUi.picProgress)));
+    if (pageUi.picProgress) {
+      // A bar that fills (F-039 M11) under the line that says what is going on.
+      const fill = h('i', { class: 'progress-bar__fill' });
+      fill.style.width = `${Math.round(pageUi.picShare * 100)}%`;
+      parts.push(h('p', { class: 'muted small clue-progress', role: 'status' }, raw(pageUi.picProgress)),
+        h('span', { class: 'progress-bar', 'aria-hidden': 'true' }, fill));
+    }
     if (pageUi.picClues && !pageUi.picBusy) {
       parts.push(h('p', { class: 'muted small clue-progress', role: 'status' },
         raw([found.length ? tn('{n} finding in the pictures.', '{n} findings in the pictures.', found.length) : tr('Nothing found in the pictures.'), pageUi.picNote].filter(Boolean).join(' '))));

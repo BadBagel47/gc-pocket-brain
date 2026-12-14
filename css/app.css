@@ -1410,3 +1410,106 @@ body[data-route="map"] #view-map { padding-top: 0; }
 .pqmail-item__actions { align-items: center; margin-top: 0; }
 .pqmail-item__how { flex-basis: 100%; margin: 0; }
 .listing__picrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }
+
+/* ---------- Motion (F-039): short, never in the way, and off with "reduce motion" ---------- */
+@keyframes pb-rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pb-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pb-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pb-pop-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes pb-sheet-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes pb-sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px); } }
+@keyframes pb-slide-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes pb-slide-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(28px); } }
+@keyframes pb-did-it { 0% { transform: none; box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.55); } 30% { transform: scale(0.96); } 100% { transform: none; box-shadow: 0 0 0 10px rgba(39, 174, 96, 0); } }
+@keyframes pb-stamp-in { 0% { opacity: 0; transform: rotate(-8deg) scale(1.8); } 60% { opacity: 1; transform: rotate(-8deg) scale(0.92); } 100% { transform: rotate(-8deg) scale(1); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* M1: page changes. The bottom bar and its marker are their own layers, so they stay put. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+  html[data-nav="forward"]::view-transition-old(root) { animation: pb-fade-out 140ms ease both; }
+  html[data-nav="forward"]::view-transition-new(root) { animation: pb-slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html[data-nav="back"]::view-transition-old(root) { animation: pb-slide-out 200ms ease both; z-index: 1; }
+  html[data-nav="back"]::view-transition-new(root) { animation: pb-fade-in 200ms ease both; }
+  ::view-transition-group(nav-marker), ::view-transition-group(tabswitch-pill) { animation-duration: 260ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* M4: sheets rise in over a fading backdrop; the map's panel and point card come up from the buttons. */
+  .sheet[open] { animation: pb-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .sheet[open]::backdrop { animation: pb-fade-in 220ms ease; }
+  .sheet.is-closing { animation: pb-sheet-out 160ms ease forwards; }
+  .sheet.is-closing::backdrop { animation: pb-fade-out 160ms ease forwards; }
+  .map-panel:not([hidden]) { animation: pb-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: bottom right; }
+  .map-readout:not([hidden]) { animation: pb-rise-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* M5: Brain's best guess and the next results come in one after another; a tapped row opens softly. */
+  .result--best { animation: pb-rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .result-rows > .result-row { animation: pb-rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .result-rows > .result-row:nth-child(1) { animation-delay: 60ms; }
+  .result-rows > .result-row:nth-child(2) { animation-delay: 100ms; }
+  .result-rows > .result-row:nth-child(3) { animation-delay: 140ms; }
+  .result-rows > .result-row:nth-child(4) { animation-delay: 180ms; }
+  .result-rows > .result-row:nth-child(5) { animation-delay: 220ms; }
+  .result-rows > .result-row:nth-child(6) { animation-delay: 260ms; }
+  .result-rows > .result-row:nth-child(n+7) { animation-delay: 300ms; }
+  .result-row__panel.open-in:not([hidden]) { animation: pb-rise-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* M6: folded sections open and close smoothly where the browser can (::details-content). */
+  :root { interpolate-size: allow-keywords; }
+  details::details-content {
+    block-size: 0; overflow-y: clip;
+    transition: block-size 220ms cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; }
+
+  /* M7: cards new to a list come in softly, a little after each other. */
+  .card-in { animation: pb-rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .card-in--1 { animation-delay: 30ms; } .card-in--2 { animation-delay: 60ms; } .card-in--3 { animation-delay: 90ms; }
+  .card-in--4 { animation-delay: 120ms; } .card-in--5 { animation-delay: 150ms; } .card-in--6 { animation-delay: 180ms; }
+  .card-in--7 { animation-delay: 210ms; } .card-in--8 { animation-delay: 240ms; }
+
+  /* M8: a new stage or value slides in. */
+  .row-in { animation: pb-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+  /* M9: the FOUND stamp lands like the FINAL stamp. */
+  .stamp--new { animation: pb-stamp-in 450ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+  /* M10: the button that copied pulses once, next to the toast. */
+  .did-it { animation: pb-did-it 600ms ease-out; }
+
+  /* M12: empty states fade in with their drawing. */
+  .empty { animation: pb-rise-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+
+/* M2: the orange marker glides along the bottom bar to the active tab. */
+.nav-marker {
+  position: absolute; top: 0; left: 0; width: 28px; height: 4px; margin-left: -14px;
+  border-radius: 0 0 3px 3px; background: var(--orange); pointer-events: none; view-transition-name: nav-marker;
+}
+.nav-marker.is-placed { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.mainnav { view-transition-name: mainnav; }
+.navlink[aria-current="page"]::before { display: none; }
+@media (min-width: 900px) { .nav-marker { display: none; } }
+
+/* M3: two-way switches get a pill that slides to the chosen side. */
+.segmented:not(.segmented--wrap) { position: relative; isolation: isolate; }
+.segmented:not(.segmented--wrap):not(.tabswitch)::before, .tabswitch .seg-pill {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0;
+  width: calc(100% / var(--seg-n, 2)); background: var(--selected);
+  transform: translateX(calc(100% * var(--seg-i, 0))); opacity: var(--seg-on, 0);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tabswitch .seg-pill { view-transition-name: tabswitch-pill; }
+.segmented:has(> button:nth-of-type(3)) { --seg-n: 3; }
+.segmented:has(> button:nth-of-type(4)) { --seg-n: 4; }
+.segmented:has(> :is(button, a):is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"])) { --seg-on: 1; }
+.segmented:has(> :is(button, a):nth-of-type(2):is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"])) { --seg-i: 1; }
+.segmented:has(> button:nth-of-type(3):is([aria-selected="true"], [aria-pressed="true"])) { --seg-i: 2; }
+.segmented:has(> button:nth-of-type(4):is([aria-selected="true"], [aria-pressed="true"])) { --seg-i: 3; }
+.segmented:not(.segmented--wrap) > :is(button, a):is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .nav-marker.is-placed, .segmented::before, .tabswitch .seg-pill { transition: none; }
+}
+/* M11: a bar that fills while pictures are fetched and checked. */
+.progress-bar { display: block; height: 6px; margin-top: var(--sp-1); border-radius: 3px; background: var(--track); overflow: hidden; }
+.progress-bar__fill { display: block; height: 100%; width: 0; background: var(--green); transition: width 200ms ease-out; }

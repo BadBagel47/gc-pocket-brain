@@ -26,7 +26,10 @@ export function initCaches(opts) {
     if (!box) return;
     box.open = true;
     detailsOpen = true;
-    box.querySelector('input')?.focus();
+    // While the section is still opening (F-039 M6) its fields cannot take focus yet: try again after.
+    const input = box.querySelector('input');
+    input?.focus();
+    if (input && document.activeElement !== input) setTimeout(() => input.focus(), 260);
   });
   document.getElementById('backup-export').addEventListener('click', async () => {
     try {
@@ -386,6 +389,8 @@ function renderValues() {
     box.replaceChildren(h('p', { class: 'muted small', style: 'margin-top:10px' }, 'Values show up here when the formula has letters in it.'));
     return;
   }
+  // Rows that were not there before slide in (F-039 M8); the first drawing does not move.
+  const before = new Set([...box.querySelectorAll('[data-key]')].map((el) => el.dataset.key));
   const stages = current.stages || [];
   const groups = [{ id: '', name: stages.length ? 'Not in a stage' : '' }, ...stages];
   const byStage = (stageId) => vars.filter((l) => (valueFor(l).stage || '') === stageId || (stageId === '' && !stages.some((s) => s.id === valueFor(l).stage)));
@@ -410,8 +415,9 @@ function renderValues() {
           },
         }, icon(ICONS.trash, { size: 18 })))
       : g.name ? h('div', { class: 'stage__head' }, h('span', { class: 'stage__name muted' }, g.name)) : null;
-    return h('div', { class: 'stage' }, head, letters.map((letter) => valueRow(letter, stages)));
+    return h('div', { class: 'stage', dataset: { key: `s:${g.id}` } }, head, letters.map((letter) => valueRow(letter, stages)));
   }).filter(Boolean));
+  if (before.size) for (const el of box.querySelectorAll('[data-key]')) if (!before.has(el.dataset.key)) el.classList.add('row-in');
 }
 
 function valueRow(letter, stages) {
@@ -421,7 +427,7 @@ function valueRow(letter, stages) {
   label.addEventListener('input', () => { v.label = label.value; scheduleSave(); });
   const value = h('input', { class: 'input value-row__value', type: 'text', inputmode: 'numeric', placeholder: '?', 'aria-label': tr('Value of {letter}', { letter }) });
   value.value = v.value ?? '';
-  const row = h('div', { class: `value-row${v.value === '' ? ' value-row--missing' : ''}` },
+  const row = h('div', { class: `value-row${v.value === '' ? ' value-row--missing' : ''}`, dataset: { key: `v:${letter}` } },
     h('span', { class: 'value-row__letter', 'aria-hidden': 'true' }, letter), label, value);
   value.addEventListener('input', () => {
     v.value = value.value.trim();

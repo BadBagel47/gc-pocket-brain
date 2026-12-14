@@ -16,7 +16,7 @@ import { renderRecent } from './ui/recent.js';
 import { initPqMail, renderPqCard } from './ui/pqmail.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.15.0';
+export const APP_VERSION = '0.16.0';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.
@@ -154,6 +154,7 @@ async function showRoute({ focus = false } = {}) {
     if (link.dataset.route === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  placeNavMarker();
   const heading = $(`#view-${route} h1`);
   const title = ['tool', 'cache', 'gc', 'nav'].includes(route) ? heading.textContent : t(TITLES[route]);
   for (const link of $$('[data-switch]')) {
@@ -200,12 +201,46 @@ async function receiveShared() {
   }
 }
 
+// Page changes (F-039 M1): a sub-page slides in from the side and back out, tabs cross-fade,
+// with the browser's View Transitions where it has them; never when less motion is asked for.
+let shownKey = '';
+let shownDepth = 0;
+function routeShape() {
+  const { route, id } = parseHash();
+  return { key: `${route}/${id || ''}`, depth: PARENT[route] && route !== 'imported' ? 1 : 0 };
+}
+function navigate() {
+  const { key, depth } = routeShape();
+  const kind = depth > shownDepth ? 'forward' : depth < shownDepth ? 'back' : 'tab';
+  const animate = shownKey && key !== shownKey && typeof document.startViewTransition === 'function'
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  shownKey = key; shownDepth = depth;
+  if (!animate) return showRoute({ focus: true });
+  document.documentElement.dataset.nav = kind;
+  const transition = document.startViewTransition(() => showRoute({ focus: true }));
+  transition.finished.finally(() => { delete document.documentElement.dataset.nav; });
+}
+
+/** The orange marker in the bottom bar glides to the active tab (F-039 M2). */
+function placeNavMarker() {
+  const marker = $('#nav-marker');
+  const link = $('.navlink[aria-current="page"]');
+  if (!marker || !link) return;
+  const nav = marker.parentElement.getBoundingClientRect();
+  const box = link.getBoundingClientRect();
+  marker.style.transform = `translateX(${Math.round(box.left - nav.left + box.width / 2)}px)`;
+  // The first placement jumps; only later moves glide.
+  if (!marker.classList.contains('is-placed')) requestAnimationFrame(() => marker.classList.add('is-placed'));
+}
+
 function initRouting() {
   window.addEventListener('hashchange', () => {
     // Only "#/route" hashes are routes; anything else (e.g. in-page anchors) is ignored.
     if (location.hash && !location.hash.startsWith('#/')) return;
-    showRoute({ focus: true });
+    navigate();
   });
+  window.addEventListener('resize', placeNavMarker);
+  ({ key: shownKey, depth: shownDepth } = routeShape());
   showRoute();
 
   // Skip link: move focus to the content without touching the route.

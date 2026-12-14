@@ -360,6 +360,10 @@ def run():
             page.wait_for_selector(view, state="visible", timeout=3000)
             check(page.locator(view).is_visible(), f"{route} view opens from the menu")
             check(page.locator(f'.navlink[data-route="{route}"]').get_attribute("aria-current") == "page", f"{route} is marked as current")
+            if route == "caches":
+                link_box = page.locator('.navlink[data-route="caches"]').bounding_box()
+                check(wait_until(lambda: abs(page.locator("#nav-marker").bounding_box()["x"] + 14 - (link_box["x"] + link_box["width"] / 2)) < 3),
+                      "the orange marker glides to the active tab (F-039)")
             page.screenshot(path=str(OUT / f"phone-{route}.png"))
             check_no_stray_text(page, f"the {route} tab")
             if route == "map":
@@ -485,7 +489,7 @@ def run():
         check(page.locator("#tools-list .tool-section__title", has_text="Automatic solvers").is_visible()
               and not page.locator('#tools-list a[href="#/tools/bwt"]').is_visible(), "a group has sub-headings, and the rarer ciphers fold away")
         page.locator("#tools-list summary").click()
-        check(page.locator('#tools-list a[href="#/tools/bwt"]').is_visible(), "the folded ciphers open")
+        check(wait_until(lambda: page.locator('#tools-list a[href="#/tools/bwt"]').is_visible()), "the folded ciphers open")
         page.goto(url + "#/tools/caesar?text=NBJMDBSB%20HSFFUJOHT")
         page.wait_for_selector("#tool-output table")
         check("MAILCARA GREETINGS" in page.locator("#tool-output tr.is-likely").inner_text() and page.locator("#tool-output .likely-badge").count() == 1,
@@ -608,7 +612,7 @@ def run():
         check("Solved" in page.locator("#cache-sub").inner_text() and page.locator(".final-stamp").count() == 1
               and page.locator(".final-stamp--new").count() == 0, "the line under the title shows the status; the stamp is not pressed again")
         page.locator("#cache-edit").click()
-        check(page.locator("#folder-details").evaluate("d => d.open") and page.evaluate("document.activeElement === document.querySelector('#folder-details input')"),
+        check(page.locator("#folder-details").evaluate("d => d.open") and wait_until(lambda: page.evaluate("document.activeElement === document.querySelector('#folder-details input')")),
               "the pencil opens the cache details")
         page.locator('[data-key="mode-paste"]').click()
         page.get_by_label("Your notes").fill("Final is at N 59° 5A.BCD E 017° 3E.(A+C)(D-1)0\nA = 4\nB: 1, C is 3, D=7 and E är 3")
@@ -755,7 +759,8 @@ def run():
         page.keyboard.press("Enter")
         check("ends in …cdef" in page.locator("#claude-key-state").inner_text(), "the key is saved on the device")
         page.goto(url + "#/solve")
-        check(page.locator("#solve-ask").is_visible(), "with a key, the Solve tab shows Ask Claude")
+        page.wait_for_selector("#view-solve", state="visible")
+        check(wait_until(lambda: page.locator("#solve-ask").is_visible()), "with a key, the Solve tab shows Ask Claude")
         sent = {}
         def answer_claude(route):
             if route.request.method == "OPTIONS":
@@ -918,8 +923,9 @@ def run():
         # geo-kit (F-027): its screens cover only the navigation area, never the back button
         page.wait_for_selector("#nav-body .gk-card")
         back = page.locator("#nav-back").bounding_box()
-        check(page.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('#nav-back')",
-                            [back["x"] + back["width"] / 2, back["y"] + back["height"] / 2]), "geo-kit's screen leaves the back button reachable")
+        # (wait for the page change to finish: during it the old and new pages are pictures on top)
+        check(wait_until(lambda: page.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('#nav-back')",
+                                               [back["x"] + back["width"] / 2, back["y"] + back["height"] / 2])), "geo-kit's screen leaves the back button reachable")
         page.locator("#nav-body .gk-btn--primary").click()
         # A simulated compass that wavers a little: the arrow turns and gets an accuracy cone
         page.evaluate("""() => new Promise((done) => { let i = 0; const id = setInterval(() => {

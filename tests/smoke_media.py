@@ -231,7 +231,7 @@ def check_media(p, url, launch, check, wait_until, out, errors):
     check("after the end of the picture" in text, "EXIF: text appended after the picture is noticed")
     check(page.locator('#tool-output a[href^="#/map?p=59.8631"]').count() == 1, "EXIF: the position can be shown on the map")
     page.locator("#tool-output details summary").click()
-    check("THE FINAL IS BEHIND THE OAK" in page.locator("#tool-output details").inner_text(), "EXIF: readable text in the file is listed")
+    check(wait_until(lambda: "THE FINAL IS BEHIND THE OAK" in page.locator("#tool-output details").inner_text()), "EXIF: readable text in the file is listed")
     page.evaluate(HIDE)
     # A fresh load of the preview's address fails once it is revoked (fetch is blocked by the CSP).
     preview_ok = page.evaluate("((src) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src + '#' + Math.random(); }))(document.querySelector('.media-preview').src)")
