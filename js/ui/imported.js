@@ -1,7 +1,7 @@
 // Imported caches from geocaching.com GPX files (F-018): import, the list with
 // search and filters, and one cache page with description, hint, waypoints and logs.
 
-import { readImport, findOwnFinderIds, isEventType } from '../lib/gpx.js';
+import { readImport, findOwnFinderIds, isEventType, compareNewest } from '../lib/gpx.js';
 import { listImported, getImported, saveImported, setImportedMark, clearImported, listCaches, saveCache, newCache } from '../lib/store.js';
 import { formatDMM, inverse, formatDistance, parseCoordinate } from '../lib/coords.js';
 import { orderedWaypoints, moveWaypoint } from '../lib/route.js';
@@ -378,6 +378,7 @@ export async function renderImported() {
   const pos = state.position;
   for (const x of shown) x.d = pos && x.c.lat != null ? inverse(pos, { lat: x.c.lat, lon: x.c.lon }).distance : Infinity;
   if (pos && state.sort === 'near') shown.sort((a, b) => a.d - b.d);
+  else if (state.sort === 'new') shown.sort((a, b) => compareNewest(a.c, b.c));
   else shown.sort((a, b) => a.c.name.localeCompare(b.c.name, 'sv'));
   lastCount = shown.length;
   updateFilterSheet();

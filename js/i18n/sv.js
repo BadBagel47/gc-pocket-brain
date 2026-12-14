@@ -368,6 +368,7 @@ export const SV = Object.freeze({
   "Not started": "Inte påbörjad",
   "Solved, not found": "Lösta, inte hittade",
   "Sort by": "Sortera efter",
+  "Newest first": "Nyast först",
   "Nearest to me": "Närmast mig",
   "Show more": "Visa fler",
   "Show more ({n} left)": "Visa fler ({n} kvar)",

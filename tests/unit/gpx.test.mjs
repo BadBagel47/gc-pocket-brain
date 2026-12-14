@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { parseXml, child, childText, decodeEntities } from '../../js/lib/xml.js';
 import { unzip, isZip } from '../../js/lib/unzip.js';
-import { parseGpx, readImport, cacheTypeName, compareWaypoints, findOwnFinderIds, isEventType } from '../../js/lib/gpx.js';
+import { parseGpx, readImport, cacheTypeName, compareWaypoints, findOwnFinderIds, isEventType, publishedDate, compareNewest } from '../../js/lib/gpx.js';
 
 const enc = new TextEncoder();
 
@@ -172,4 +172,18 @@ test('a waypoints file on its own returns its waypoints for caches imported befo
   const r = await readImport([{ name: 'wpts.gpx', bytes: enc.encode(WPTS) }]);
   assert.equal(r.caches.length, 0);
   assert.equal(r.orphans.length, 4);
+});
+
+test('newest first: the publish log when it is in the file, otherwise the placed date (F-040)', () => {
+  const xml = `<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/0" version="1.0">${cacheWpt({ code: 'GCNEW01', name: 'Fresh', type: 'Traditional Cache', logs: [{ type: 'Found it', id: '1', who: 'A' }, { type: 'Publish Listing', id: '2', who: 'Reviewer' }] })}</gpx>`;
+  const [c] = parseGpx(xml).caches;
+  assert.equal(c.summary.published, '2026-11-02');
+  assert.equal(publishedDate([{ type: 'Found it', date: '2026-01-01T00:00:00' }]), '');
+  const list = [
+    { name: 'Old', placed: '2019-02-07T00:00:00', published: '' },
+    { name: 'None', placed: '', published: '' },
+    { name: 'New', placed: '2019-02-07T00:00:00', published: '2026-11-02' },
+    { name: 'Mid', placed: '2024-05-01T00:00:00', published: '' },
+  ];
+  assert.deepEqual(list.sort(compareNewest).map((x) => x.name), ['New', 'Mid', 'Old', 'None']);
 });

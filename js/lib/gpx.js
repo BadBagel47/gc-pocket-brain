@@ -89,6 +89,7 @@ function readCache(wpt, gs) {
       container: clip(childText(gs, 'container'), 40),
       owner: clip(childText(gs, 'placed_by') || childText(gs, 'owner'), 100),
       placed: clip(childText(wpt, 'time'), 30),
+      published: publishedDate(logs),
       country: clip(childText(gs, 'country'), 80),
       state: clip(childText(gs, 'state'), 80),
       available: bool(gs.attrs.available, true),
@@ -107,6 +108,26 @@ function readCache(wpt, gs) {
       logs,
     },
   };
+}
+
+/** The date of the "Publish Listing" log, when it is among the logs in the file (F-040). */
+export function publishedDate(logs) {
+  const log = (logs || []).find((l) => /^publish listing$/i.test(String(l.type || '').trim()));
+  return /^\d{4}-\d{2}-\d{2}/.test(log?.date || '') ? log.date.slice(0, 10) : '';
+}
+
+/**
+ * Newest first (F-040): by the publish date when the file has it, otherwise the placed date.
+ * Caches without either come last; equal dates by name.
+ */
+export function compareNewest(a, b) {
+  const day = (c) => {
+    const d = c.published || c.placed || '';
+    return /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : '';
+  };
+  const x = day(a); const y = day(b);
+  if (x !== y) return !x ? 1 : !y ? -1 : y.localeCompare(x);
+  return String(a.name || '').localeCompare(String(b.name || ''), 'sv');
 }
 
 function readWaypoint(wpt) {

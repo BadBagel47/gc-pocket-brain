@@ -391,7 +391,9 @@ export async function saveImported(caches, { markSolved = false, source = '', or
     const before = known.get(summary.code);
     // A file without the waypoints file keeps the waypoints imported earlier.
     const waypoints = summary.waypoints?.length ? summary.waypoints : before?.waypoints || [];
-    summaries.push({ ...summary, waypoints, importedAt: now, source: String(source).slice(0, 200) });
+    // A later file may no longer hold the publish log (only the five latest logs come): keep the date.
+    const published = summary.published || before?.published || '';
+    summaries.push({ ...summary, waypoints, published, importedAt: now, source: String(source).slice(0, 200) });
     details.push(detail);
     if (!before) added += 1;
     const mark = marks.get(summary.code);

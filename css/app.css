@@ -230,7 +230,8 @@ body[data-page="sub"] main { padding-top: calc(var(--sp-2) + env(safe-area-inset
   display: flex; justify-content: space-around;
   background: var(--paper-2); --surface: var(--paper-2);
   border-top: 1.5px solid var(--ink);
-  padding: 6px max(4px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  /* Even space above the icons and under the labels (B-006); the bar stays --nav-h high. */
+  padding: 8px max(4px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
 }
 .mainnav .brand--nav, .mainnav .nav-note { display: none; }
 
