@@ -18,14 +18,16 @@ Prioritised for: getting pictures from a listing into the image tools.
 - **D** – strong model, normal level – motion in the interface (F-039, owner 2026-12-13: "use animations wherever possible so it feels fresh")
   - F-039 – the twelve places listed in F-039 (M1–M12); all short (150–300 ms), all off with the phone's "reduce motion" setting
 
-- **E** – strong model, normal level – the map: gestures like Google Maps, markers that stand out, buttons together, projection on the map (F-043–F-046)
+- **E** – strong model, normal level – the map: gestures like Google Maps, markers that stand out, buttons together (F-043–F-045)
   - F-043 – double tap to zoom in, double tap-hold-swipe for one-handed zoom, two-finger tap to zoom out; a single tap waits until a double tap is ruled out
   - F-044 – brighter marker colours with a white edge, so they stand out from the map and each other
   - F-045 – Layers, My position and zoom in one column at the bottom right
-  - F-046 – projection in a panel on the map, with the target drawn live, tap-to-set and several legs
 
 - **F** – medium model, normal level – tools missing compared with geocachingtoolbox.com (F-047)
   - F-047 – Brainfuck and Ook!, Incomplete coordinates (all possible points, also on the map), a fuller text analysis
+
+- **G** – strong model, normal level – projection on the map (F-046, broken out of E by the owner 2026-12-14)
+  - F-046 – projection in a panel on the map, with the target drawn live, tap-to-set and several legs
 
 Parked: F-023 (offline maps), F-042 (geo-kit's map part).
 
