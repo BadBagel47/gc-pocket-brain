@@ -411,8 +411,9 @@ function renderOutput(result, chain = null) {
   if (result.symbols) box.append(renderSymbolText(result.symbols.alphabet, result.symbols.text));
   if (result.note) box.append(h('p', { class: 'muted small output__note' }, raw(result.note)));
   const actions = h('div', { class: 'output__actions' },
-    copyValue ? h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(result.rows ? result.rows[0][1] : copyValue, toastFn) }, icon(ICONS.copy, { size: 16 }), result.rows ? 'Copy first line' : 'Copy') : null,
+    copyValue ? h('button', { type: 'button', class: 'button button--small', onclick: () => copyText(result.rows && !result.table ? result.rows[0][1] : copyValue, toastFn) }, icon(ICONS.copy, { size: 16 }), result.rows && !result.table ? 'Copy first line' : 'Copy') : null,
     result.point ? h('a', { class: 'button button--small', href: `#/map?p=${result.point.lat.toFixed(6)},${result.point.lon.toFixed(6)}` }, icon(ICONS.pin, { size: 16 }), 'Show on map') : null,
+    result.points?.length ? h('a', { class: 'button button--small', href: `#/map?pts=${result.points.slice(0, 200).map((p) => `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`).join(';')}` }, icon(ICONS.pin, { size: 16 }), 'Show all on the map') : null,
     chain && chainValues(result).length ? h('button', { type: 'button', class: 'button button--small', onclick: () => openChain(result, chain) }, icon(ICONS.arrow, { size: 16 }), 'Send to a tool') : null);
   if (actions.childNodes.length) box.append(actions);
   return box;

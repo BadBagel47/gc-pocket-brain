@@ -70,4 +70,27 @@ export function letterFrequency(text, alphabetId = 'en') {
   return [...counts].map(([letter, count]) => ({ letter, count, percent: (count / total) * 100 }));
 }
 
+const SV_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ';
+
+/** Counts and sums for the text analysis: A=1 … Z=26, Å=27 Ä=28 Ö=29; vowels are AEIOUYÅÄÖ. */
+export function textStats(text) {
+  const chars = [...String(text)];
+  const stats = { characters: chars.length, noSpaces: 0, letters: 0, digits: 0, words: 0, vowels: 0, consonants: 0, letterSum: 0, digitSum: 0 };
+  for (const ch of chars) {
+    if (!/\s/.test(ch)) stats.noSpaces += 1;
+    const n = SV_LETTERS.indexOf(ch.toUpperCase()) + 1;
+    if (n) {
+      stats.letters += 1;
+      stats.letterSum += n;
+      if ('AEIOUYÅÄÖ'.includes(ch.toUpperCase())) stats.vowels += 1; else stats.consonants += 1;
+    } else if (ch >= '0' && ch <= '9') {
+      stats.digits += 1;
+      stats.digitSum += Number(ch);
+    }
+  }
+  // A word is a run of non-space characters that holds a letter or a digit (not a lone dash).
+  stats.words = String(text).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  return stats;
+}
+
 export { mod };

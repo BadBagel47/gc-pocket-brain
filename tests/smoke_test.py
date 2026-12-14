@@ -286,6 +286,15 @@ def check_extras(browser, url, errors):
             page.wait_for_selector("#tool-output .rows")
             out = page.locator("#tool-output").inner_text()
             check("N 52° 09.310 E 005° 23.232" in out and "X 155000 Y 463000" in out, "RD grid numbers convert both ways")
+            # F-047: Brainfuck runs, incomplete coordinates list the candidates and link them to the map
+            import urllib.parse as _u
+            page.goto(url + "#/tools/brainfuck?text=" + _u.quote("++++++++[>+++++++++<-]>.+."))
+            page.wait_for_selector("#tool-output")
+            check(wait_until(lambda: "HI" in page.locator("#tool-output").inner_text()), "Brainfuck prints what the program writes")
+            page.goto(url + "#/tools/incomplete?text=" + _u.quote("N 59° 51.78? E 017° 38.164"))
+            check(wait_until(lambda: "10 of 10" in page.locator("#tool-output").inner_text()), "incomplete coordinates list every candidate")
+            link = page.get_by_role("link", name="Show all on the map")
+            check(link.count() == 1 and link.get_attribute("href").count(";") == 9, "the candidates link to the map together")
         ctx.close()
 
     # Swedish: every new text is translated

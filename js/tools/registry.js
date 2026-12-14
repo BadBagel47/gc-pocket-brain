@@ -1,8 +1,9 @@
 // All tools, described as data: inputs and a run() that returns the output.
 // Output shapes: { text } | { rows: [[label, value], …] } | { table: { head, rows } } | { error }
-// A result may also carry { point: { lat, lon } } to offer "Show on map".
+// A result may also carry { point: { lat, lon } } to offer "Show on map",
+// or { points: [{ lat, lon, label }] } (at most 200) to offer "Show all on the map".
 
-import { caesar, allCaesar, rot13, rot47, atbash, vigenere, reverse, reverseWords, letterFrequency } from '../lib/ciphers.js';
+import { caesar, allCaesar, rot13, rot47, atbash, vigenere, reverse, reverseWords, letterFrequency, textStats } from '../lib/ciphers.js';
 import { decodeMorse, encodeMorse, looksLikeMorse, decodeNato, NATO, MORSE } from '../lib/morse.js';
 import {
   lettersToNumbers, numbersToLetters, wordValue, textToCodes, codesToText, extractNumbers, convertBaseList, baseToText,
@@ -19,6 +20,8 @@ import {
   parseDate, dateInfo, daysBetween,
 } from '../lib/mathtools.js';
 import { gcCodeToId, gcIdToCode } from '../lib/gccode.js';
+import { runBrainfuck, ookToBrainfuck, looksLikeOok } from '../lib/esolang.js';
+import { findIncomplete, MAX_CANDIDATES, MAX_ROWS } from '../lib/incomplete.js';
 import { findPattern, findAnagrams } from '../lib/words.js';
 import { scoreText, letterOrder } from '../lib/language.js';
 import { crackVigenere, parseKeyLengths, MAX_KEY_LENGTH } from '../lib/vigcrack.js';
@@ -142,14 +145,17 @@ export const TOOLS = [
     inputs: [TEXT_INPUT], run: ({ text }) => (text ? { rows: [['Whole text', reverse(text)], ['Each word', reverseWords(text)]] } : null),
   },
   {
-    id: 'frequency', group: 'text', title: 'Letter frequency', keywords: 'frequency analysis count letters text analysis',
-    desc: 'Counts each letter – useful for spotting a substitution cipher.',
+    id: 'frequency', group: 'text', title: 'Letter frequency and text analysis', keywords: 'frequency analysis count letters text analysis characters words vowels consonants digits sum statistics',
+    desc: 'Counts characters, words, vowels and the sum of the letter values, then each letter – useful for spotting a substitution cipher.',
     inputs: [TEXT_INPUT, ALPHABET_INPUT],
     run: ({ text, alphabet }) => {
       if (!text) return null;
       const rows = letterFrequency(text, alphabet).filter((r) => r.count).sort((a, b) => b.count - a.count)
         .map((r) => [r.letter, String(r.count), `${r.percent.toFixed(1)} %`]);
-      return { table: { head: ['Letter', 'Count', 'Share'], rows } };
+      const s = textStats(text);
+      const summary = [['Characters', s.characters], ['Characters without spaces', s.noSpaces], ['Letters', s.letters], ['Digits', s.digits], ['Words', s.words],
+        ['Vowels', s.vowels], ['Consonants', s.consonants], ['Sum of letter values (A=1)', s.letterSum], ['Sum of digits', s.digitSum]].map(([k, v]) => [k, String(v)]);
+      return { rows: summary, table: { head: ['Letter', 'Count', 'Share'], rows } };
     },
   },
 
@@ -255,6 +261,24 @@ export const TOOLS = [
       if (looksLikeKenny(text)) return { text: kennyDecode(text) };
       const out = kennyEncode(text);
       return out ? { text: out } : { error: 'Type m, p and f in groups of three, or text to encode.' };
+    },
+  },
+  {
+    id: 'brainfuck', group: 'text', title: 'Brainfuck and Ook!', keywords: 'brainfuck ook orangutan esoteric programming language interpreter bf',
+    desc: 'Runs a Brainfuck or Ook! program and shows what it prints. It tells the two apart by itself. A program that never ends is stopped after 5 000 000 steps.',
+    inputs: [{ ...TEXT_INPUT, label: 'Program', placeholder: 'e.g. ++++++++[>++++++++<-]>+.' },
+      { id: 'input', label: 'Input for the program (optional)', type: 'text', placeholder: 'Read by the , command' }],
+    run: ({ text, input }) => {
+      if (!text.trim()) return null;
+      let program = text;
+      if (looksLikeOok(text)) {
+        try { program = ookToBrainfuck(text); } catch { return { error: 'The Ook! signs must come in pairs.' }; }
+      }
+      let r;
+      try { r = runBrainfuck(program, input || ''); } catch { return { error: 'The brackets do not match: every [ needs a ] and the other way round.' }; }
+      const note = r.stopped === 'steps' ? tr('Stopped after {n} steps – the program may loop forever.', { n: r.steps.toLocaleString('en').replace(/,/g, ' ') })
+        : r.stopped === 'output' ? tr('Stopped after {n} characters of output.', { n: r.output.length.toLocaleString('en').replace(/,/g, ' ') }) : '';
+      return { text: r.output || tr('(the program printed nothing)'), note };
     },
   },
   {
@@ -1024,6 +1048,37 @@ export const TOOLS = [
       const rows = [];
       r.points.forEach((p, i) => rows.push([r.points.length === 1 ? 'Point (the circles touch)' : (i ? 'Second point' : 'First point'), formatDMM(p)], ['Decimal', formatDD(p)]));
       return { point: r.points[0], rows };
+    },
+  },
+  {
+    id: 'incomplete', group: 'coords', title: 'Incomplete coordinates', keywords: 'incomplete coordinates unknown digits question mark missing letters mystery candidates',
+    desc: 'Lists every coordinate that fits when some digits are unknown. Write each unknown digit as ? or as a letter (the same letter is the same digit everywhere). Give a reference point and a distance to keep only the nearby ones.',
+    inputs: [{ id: 'text', label: 'Coordinate with unknown digits', type: 'text', placeholder: 'e.g. N 59° 5?.4?2 E 017° 3?.?17' },
+      { id: 'ref', label: 'Reference coordinate (optional)', type: 'text', placeholder: 'e.g. N 59° 51.787 E 017° 38.164' },
+      { id: 'max', label: 'Largest distance in metres (optional)', type: 'text', inputmode: 'decimal', placeholder: 'e.g. 5000' }],
+    run: ({ text, ref, max }) => {
+      if (!text.trim()) return null;
+      let reference = null; let maxDistance = null;
+      if (ref.trim()) {
+        reference = parseCoordinate(ref);
+        if (!reference) return { error: 'Could not read the reference coordinate.' };
+      }
+      if (max.trim()) {
+        maxDistance = Number(max.replace(',', '.').replace(/\s/g, ''));
+        if (!Number.isFinite(maxDistance) || maxDistance < 0) return { error: 'The distance must be a number of metres.' };
+      }
+      const r = findIncomplete(text, { reference, maxDistance: reference ? maxDistance : null });
+      if (!r.list.length) return { error: tr(r.truncated ? 'No valid coordinate among the first {n} tried.' : 'No valid coordinate fits.', { n: r.generated }) };
+      const shown = r.list.slice(0, MAX_ROWS);
+      const rows = shown.map((c) => [formatDMM(c), ...(reference ? [formatDistance(c.distance)] : [])]);
+      const notes = [tr('{shown} of {n} coordinates shown.', { shown: shown.length, n: r.list.length })];
+      if (r.truncated) notes.push(tr('There are {total} ways to fill in the digits. Only the first {n} were tried, so the list is incomplete. Write more of the digits to narrow it down.', { total: r.total.toLocaleString('en').replace(/,/g, ' '), n: MAX_CANDIDATES }));
+      if (r.list.length > MAX_ROWS) notes.push(tr('Only the first {n} are listed.', { n: MAX_ROWS }));
+      return {
+        table: { head: reference ? ['Coordinate', 'Distance'] : ['Coordinate'], rows },
+        points: shown.map((c) => ({ lat: c.lat, lon: c.lon, label: formatDMM(c) })),
+        note: notes.join(' '),
+      };
     },
   },
   {

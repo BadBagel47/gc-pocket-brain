@@ -129,6 +129,16 @@ export async function showMap(params) {
       placed = true;
     }
   }
+  // Several points from a tool (at most 200): small markers, and the map fits them all.
+  const pts = (params.get('pts') || '').split(';').slice(0, 200).map(parseCoordinate).filter(Boolean);
+  if (pts.length) {
+    for (const pt of pts) {
+      L.circleMarker([pt.lat, pt.lon], { radius: 6, color: INK, weight: 2, fillColor: '#C4621D', fillOpacity: 1 })
+        .bindPopup(formatDMM(pt)).addTo(layer);
+    }
+    map.fitBounds(pts.map((pt) => [pt.lat, pt.lon]), { padding: [30, 30], maxZoom: 16, animate: false });
+    placed = true;
+  }
   // The first time, show all caches.
   if (!placed && !map._pbFitted && bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15, animate: false });
   map._pbFitted = true;
