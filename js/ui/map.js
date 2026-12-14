@@ -10,10 +10,14 @@ import { routeOf } from '../lib/route.js';
 import { h, icon, ICONS, copyText, raw } from './dom.js';
 import { t } from '../i18n.js';
 import { statusOf, navHref } from './imported.js';
+import { attachMapGestures } from './mapgestures.js';
 
 const UPPSALA = [59.8586, 17.6389];
 const INK = '#1E2A22';
-const COLORS = { Mystery: '#2F6FB5', Multi: '#C4621D', Traditional: '#2F5D3A', event: '#8A3FA0', other: '#545C4E', found: '#9AA39A', dnf: '#D9A21B' };
+// Bright fills with a white edge, so the dots stand out from the map's greens and greys
+// and from each other (F-044). The legend in css/app.css (.dot--*) uses the same colours.
+const COLORS = { Mystery: '#2F80ED', Multi: '#F08A24', Traditional: '#27AE60', event: '#B04FD8', other: '#64748B', found: '#A3ABA3', dnf: '#F2C230' };
+const EDGE = '#FFFFFF';
 const STATUS_TEXT = { none: 'Not started', 'in-progress': 'In progress', solved: 'Solved', found: 'Found', dnf: 'Did not find' };
 let map = null;
 let layer = null; // folders, requested point, your position
@@ -29,6 +33,9 @@ const view = { showImported: true, hideFound: false };
 export function initMap(opts) {
   toast = opts.toast;
   document.getElementById('map-locate').addEventListener('click', locate);
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('map-zoom-in').addEventListener('click', () => map?.setZoom(Math.round(map.getZoom()) + 1, { animate: !reduced() }));
+  document.getElementById('map-zoom-out').addEventListener('click', () => map?.setZoom(Math.round(map.getZoom()) - 1, { animate: !reduced() }));
   window.addEventListener('online', () => { document.getElementById('map-offline').hidden = true; });
   const showImported = document.getElementById('map-show-imported');
   const hideFound = document.getElementById('map-hide-found');
@@ -93,8 +100,9 @@ export async function showMap(params) {
   }
   if (!map) {
     // Canvas markers keep a map with a thousand caches smooth on a phone.
-    map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(UPPSALA, 12);
-    L.control.zoom({ zoomInTitle: t('Zoom in'), zoomOutTitle: t('Zoom out'), position: 'topleft' }).addTo(map);
+    // Our own zoom buttons sit with the other map buttons (F-045); double tap is ours (F-043).
+    // zoomSnap 0 lets the one-finger zoom and pinch stop between whole zoom levels.
+    map = L.map('map', { zoomControl: false, doubleClickZoom: false, zoomSnap: 0, attributionControl: true, preferCanvas: true }).setView(UPPSALA, 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: t('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
@@ -102,9 +110,13 @@ export async function showMap(params) {
     importedLayer = L.layerGroup().addTo(map);
     layer = L.layerGroup().addTo(map);
     routeLayer = L.layerGroup().addTo(map);
-    map.on('click', (e) => {
-      if (!document.getElementById('map-panel').hidden) { setPanel(false); return; } // a tap beside the panel closes it
-      showReadout({ lat: e.latlng.lat, lon: e.latlng.lng });
+    // The zoom level on the element, for the smoke test and nothing else.
+    map.on('zoomend', () => { map.getContainer().dataset.zoom = map.getZoom().toFixed(2); });
+    attachMapGestures(map, L, {
+      onTap: (point) => {
+        if (!document.getElementById('map-panel').hidden) { setPanel(false); return; } // a tap beside the panel closes it
+        showReadout(point);
+      },
     });
   }
   // The tab was hidden while the map was created: let it measure itself again.
@@ -180,11 +192,11 @@ async function drawImported(L) {
         h('a', { href: navHref(at, c.name, `#/map?gc=${encodeURIComponent(c.code)}`) }, 'Navigate'),
         c.waypoints?.length || route.final ? h('a', { href: `#/map?gc=${encodeURIComponent(c.code)}` }, 'Show route') : null));
     L.circleMarker([at.lat, at.lon], {
-      radius: solved ? 8 : 6,
-      color: INK,
-      weight: solved ? 3 : 1.5,
+      radius: solved ? 8 : 6.5,
+      color: solved ? INK : EDGE, // a dark ring marks your own solved final
+      weight: solved ? 3 : 2,
       fillColor: fill,
-      fillOpacity: status === 'found' ? 0.75 : 1,
+      fillOpacity: status === 'found' ? 0.85 : 1,
     }).bindPopup(popup).addTo(importedLayer);
     if (route.final && route.listed && status !== 'found') {
       L.polyline([[route.listed.lat, route.listed.lon], [route.final.lat, route.final.lon]], { color: fill, weight: 2, dashArray: '6 6', interactive: false }).addTo(importedLayer);
@@ -246,12 +258,12 @@ async function drawCaches(L, importedCodes = new Set()) {
     const link = `#/caches/${encodeURIComponent(c.id)}`;
     const popup = () => h('div', {}, h('strong', {}, raw(title)), h('br'), h('a', { href: link }, 'Open folder'));
     if (listed) {
-      L.circleMarker([listed.lat, listed.lon], { radius: 6, color: '#545C4E', weight: 2, fillColor: '#FBF8F0', fillOpacity: 1, dashArray: final ? '3' : null })
+      L.circleMarker([listed.lat, listed.lon], { radius: 6.5, color: INK, weight: 2, fillColor: '#FBF8F0', fillOpacity: 1, dashArray: final ? '3' : null })
         .bindPopup(popup).addTo(layer);
       bounds.push([listed.lat, listed.lon]);
     }
     if (final) {
-      L.circleMarker([final.lat, final.lon], { radius: 8, color: INK, weight: 2, fillColor: '#2F5D3A', fillOpacity: 1 })
+      L.circleMarker([final.lat, final.lon], { radius: 8, color: INK, weight: 3, fillColor: COLORS.Traditional, fillOpacity: 1 })
         .bindPopup(popup).addTo(layer);
       bounds.push([final.lat, final.lon]);
       if (listed) L.polyline([[listed.lat, listed.lon], [final.lat, final.lon]], { color: '#2F5D3A', weight: 2, dashArray: '6 6' }).addTo(layer);
@@ -296,8 +308,11 @@ function locate() {
     const { latitude: lat, longitude: lon, accuracy } = pos.coords;
     if (!map || !window.L) return;
     if (meMarker) meMarker.remove();
-    meMarker = window.L.circleMarker([lat, lon], { radius: 8, color: '#FFFFFF', weight: 3, fillColor: '#2563EB', fillOpacity: 1 })
-      .bindPopup(t('You are here (±{m} m)', { m: Math.round(accuracy) })).addTo(layer);
+    // You: a larger blue dot in a pale accuracy circle, so it is not taken for a Mystery.
+    meMarker = window.L.featureGroup([
+      window.L.circle([lat, lon], { radius: Math.min(accuracy, 500), color: '#1A73E8', weight: 1, opacity: 0.5, fillColor: '#1A73E8', fillOpacity: 0.12, interactive: false }),
+      window.L.circleMarker([lat, lon], { radius: 9, color: EDGE, weight: 3, fillColor: '#1A73E8', fillOpacity: 1 }),
+    ]).bindPopup(t('You are here (±{m} m)', { m: Math.round(accuracy) })).addTo(layer);
     map.setView([lat, lon], Math.max(map.getZoom(), 16));
     showReadout({ lat, lon }, t('You are here (±{m} m)', { m: Math.round(accuracy) }));
   }, (err) => {

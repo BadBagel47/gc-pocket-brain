@@ -16,7 +16,7 @@ import { renderRecent } from './ui/recent.js';
 import { initPqMail, renderPqCard } from './ui/pqmail.js';
 
 // Keep in step with CACHE_VERSION in sw.js (checked by tests/smoke_test.py).
-export const APP_VERSION = '0.14.0';
+export const APP_VERSION = '0.15.0';
 
 const ROUTES = ['solve', 'tools', 'map', 'caches', 'imported', 'events', 'nav', 'more'];
 // Sub-pages and the tab they belong to.

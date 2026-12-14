@@ -370,6 +370,9 @@ def run():
                       "the map fills the screen from the top to the menu (UI-08)")
                 check(page.locator("#map-layers-btn").is_visible() and page.locator("#map-locate").is_visible() and not page.locator("#map-panel").is_visible(),
                       "the map's layers sit behind a button (UI-08)")
+                zin = page.locator("#map-zoom-in").bounding_box()
+                check(page.locator("#map-zoom-out").is_visible() and zin["x"] > wrap["width"] - 90 and zin["y"] > wrap["height"] / 2,
+                      "the map buttons sit together at the bottom right (F-045)")
             if route == "caches":
                 # UI-15: an empty list explains itself and has the way on inside the box
                 check(page.locator("#cache-list .empty-state").is_visible() and page.locator("#cache-list .empty-state #new-cache").is_visible(),
@@ -871,6 +874,40 @@ def run():
         page.keyboard.press("Escape")
         check(not page.locator("#map-panel").is_visible() and page.locator("#map-layers-btn").get_attribute("aria-expanded") == "false", "Escape closes the layers")
         page.screenshot(path=str(OUT / "phone-map-route.png"))
+        # F-043: gestures like the big map apps, with synthetic touch pointers on the map
+        ptr = """([type, id, x, y]) => { const el = document.querySelector('#map'); const r = el.getBoundingClientRect();
+          el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 })); }"""
+        zoom = lambda: float(page.locator("#map").get_attribute("data-zoom") or "nan")
+        page.click("#map-zoom-out"); wait_until(lambda: abs(zoom() - round(zoom())) < 0.01 and zoom() < 17)
+        page.locator("#map-readout .map-readout__close").click() if page.locator("#map-readout").is_visible() else None
+        z0 = round(zoom())
+        for args in (["pointerdown", 1, 150, 200], ["pointerup", 1, 150, 200]):
+            page.evaluate(ptr, args)
+        page.wait_for_timeout(120)
+        for args in (["pointerdown", 1, 152, 201], ["pointerup", 1, 152, 201]):
+            page.evaluate(ptr, args)
+        check(wait_until(lambda: abs(zoom() - (z0 + 1)) < 0.05), "a double tap zooms in (F-043)")
+        page.wait_for_timeout(500)
+        check(not page.locator("#map-readout").is_visible(), "a double tap does not also read a coordinate")
+        for args in (["pointerdown", 1, 130, 200], ["pointerdown", 2, 190, 200], ["pointerup", 1, 130, 200], ["pointerup", 2, 190, 200]):
+            page.evaluate(ptr, args)
+        check(wait_until(lambda: abs(zoom() - z0) < 0.05), "a two-finger tap zooms out (F-043)")
+        page.wait_for_timeout(400)
+        for args in (["pointerdown", 1, 150, 200], ["pointerup", 1, 150, 200]):
+            page.evaluate(ptr, args)
+        page.wait_for_timeout(120)
+        page.evaluate(ptr, ["pointerdown", 1, 150, 200])
+        for y in range(205, 325, 15):
+            page.evaluate(ptr, ["pointermove", 1, 150, y])
+        page.evaluate(ptr, ["pointerup", 1, 150, 320])
+        check(wait_until(lambda: zoom() > z0 + 0.6), "double tap, hold and drag down zooms in with one finger (F-043)")
+        page.wait_for_timeout(500)
+        check(not page.locator("#map-readout").is_visible(), "the one-finger zoom does not read a coordinate")
+        page.evaluate(ptr, ["pointerdown", 1, 60, 420]); page.evaluate(ptr, ["pointerup", 1, 60, 420])
+        check(not page.locator("#map-readout").is_visible(), "a single tap waits until a double tap is ruled out")
+        check(wait_until(lambda: page.locator("#map-readout").is_visible()), "a single tap reads the coordinate")
+        z1 = zoom(); page.click("#map-zoom-in")
+        check(wait_until(lambda: abs(zoom() - (round(z1) + 1)) < 0.05), "the zoom button zooms in")
         page.goto(url + "#/nav?to=59.8600,17.6400&name=Smoke%20multi&back=%23%2Fgc%2FGCTEST2")
         page.wait_for_selector("#view-nav", state="visible")
         wait_until(lambda: page.locator("#nav-distance").inner_text().strip() != "–", seconds=8)
